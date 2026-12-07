@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 from systemone_pathfinder.akinator import AkinatorSearcher, Hypothesis
 from systemone_pathfinder.binary_bayes import ProbabilisticBinarySearch

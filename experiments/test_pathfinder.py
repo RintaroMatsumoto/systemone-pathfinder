@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 from typing import Any, Dict, List
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 from systemone_pathfinder.akinator import AkinatorSearcher, Hypothesis
 from systemone_pathfinder.binary_bayes import ProbabilisticBinarySearch
@@ -374,6 +374,115 @@ class TestSPRTAndBinaryBayesAndAkinator(unittest.TestCase):
         b_lo, b_hi = bootstrap_ci([1.0, 2.0, 3.0, 4.0, 5.0])
         self.assertLessEqual(b_lo, 3.0)
         self.assertGreaterEqual(b_hi, 3.0)
+
+
+class TestProvidersCliAndMcp(unittest.TestCase):
+    """5 プロバイダ・JSON パーサ・CLI (`sys1-find`)・MCP JSON-RPC サーバーの統合テスト。"""
+
+    def test_provider_factory_and_json_parser(self) -> None:
+        from systemone_pathfinder.config import PathfinderConfig
+        from systemone_pathfinder.providers import (
+            GeminiDecisionClient,
+            OpenAICompatibleDecisionClient,
+            _parse_json_answers,
+            create_client,
+        )
+
+        # Mock / SystemOne / Gemini / OpenAI-compat のファクトリ生成
+        for prov, cls, key in (
+            ("mock", MockDecisionClient, ""),
+            ("gemini", GeminiDecisionClient, "dummy-key"),
+            ("openai_compat", OpenAICompatibleDecisionClient, "dummy-key"),
+        ):
+            cfg = PathfinderConfig(
+                provider=prov,  # type: ignore[arg-type]
+                endpoint="http://127.0.0.1:8001",
+                model="test-model",
+                api_key=key,
+                aws_region="us-east-1",
+                timeout_sec=5.0,
+                temperature=1.0,
+                prob_epsilon=1e-6,
+                stop_threshold=0.75,
+                max_expansions=10,
+                max_depth=3,
+            )
+            self.assertIsInstance(create_client(cfg), cls)
+
+        # Markdown コードフェンス付き JSON からの確率正規化パース
+        raw = '```json\n{"branch": {"probabilities": {"c_0": 0.6, "c_1": 0.2}}, "rel": {"noul": 0.88}}\n```'
+        questions = {
+            "branch": {"type": "choice", "criteria": {"c_0": "A", "c_1": "B"}},
+            "rel": {"type": "noul", "instructions": "relevant?"},
+        }
+        parsed = _parse_json_answers(raw, questions)
+        self.assertAlmostEqual(sum(parsed["branch"]["probabilities"].values()), 1.0, places=6)
+        self.assertEqual(parsed["branch"]["choice"], "c_0")
+        self.assertAlmostEqual(parsed["rel"]["noul"], 0.88, places=6)
+
+    def test_mcp_jsonrpc_initialize_list_and_call(self) -> None:
+        import json
+        from systemone_pathfinder.config import PathfinderConfig
+        from systemone_pathfinder.mcp_server import handle_jsonrpc_message
+
+        cfg = PathfinderConfig(
+            provider="mock",
+            endpoint="",
+            model="mock",
+            api_key="",
+            aws_region="us-east-1",
+            timeout_sec=5.0,
+            temperature=1.0,
+            prob_epsilon=1e-6,
+            stop_threshold=0.75,
+            max_expansions=5,
+            max_depth=3,
+        )
+
+        init_resp = handle_jsonrpc_message({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}, cfg)
+        assert init_resp is not None
+        self.assertIn("protocolVersion", init_resp["result"])
+
+        list_resp = handle_jsonrpc_message({"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}}, cfg)
+        assert list_resp is not None
+        tool_names = [t["name"] for t in list_resp["result"]["tools"]]
+        self.assertEqual(tool_names, ["search_tree", "bisect_history", "health_check"])
+
+        call_resp = handle_jsonrpc_message(
+            {
+                "jsonrpc": "2.0",
+                "id": 3,
+                "method": "tools/call",
+                "params": {"name": "health_check", "arguments": {}},
+            },
+            cfg,
+        )
+        assert call_resp is not None
+        payload = json.loads(call_resp["result"]["content"][0]["text"])
+        self.assertTrue(payload["healthy"])
+        self.assertEqual(payload["provider"], "mock")
+
+    def test_cli_health_tree_and_bisect(self) -> None:
+        import io
+        import json
+        from contextlib import redirect_stdout
+        from systemone_pathfinder.cli import main as cli_main
+
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            rc = cli_main(["health", "--provider", "mock", "--json"])
+        self.assertEqual(rc, 0)
+        self.assertTrue(json.loads(buf.getvalue())["healthy"])
+
+        buf = io.StringIO()
+        repo_root = Path(__file__).resolve().parent.parent
+        with redirect_stdout(buf):
+            rc = cli_main(
+                ["bisect", "--provider", "mock", "--file", str(repo_root / "README.md"), "--query", "SPRT", "--json"]
+            )
+        self.assertEqual(rc, 0)
+        out = json.loads(buf.getvalue())
+        self.assertGreaterEqual(out["total_items"], 1)
 
 
 if __name__ == "__main__":

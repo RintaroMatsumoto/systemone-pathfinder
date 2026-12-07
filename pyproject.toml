@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "systemone-pathfinder"
 version = "0.2.0"
-description = "Zero-index RAG-less tree/graph search, Beta-density SPRT, and Burnashev-Zigangirov Bayesian binary search powered by calibrated System 1 decision models (/v1/systemone)."
+description = "Zero-index RAG-less tree/graph search, Beta-density SPRT, Burnashev-Zigangirov binary search, CLI, and MCP stdio server for local & cloud System 1 decision models."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
@@ -16,10 +16,11 @@ keywords = [
     "system-one",
     "decision-model",
     "strands-decider",
+    "jev",
     "rag-less",
     "tree-search",
     "sprt",
-    "calibration",
+    "mcp",
 ]
 classifiers = [
     "Development Status :: 4 - Beta",
@@ -35,6 +36,16 @@ classifiers = [
 ]
 dependencies = []
 
+[project.optional-dependencies]
+aws = ["boto3>=1.34"]
+
+[project.scripts]
+sys1-find = "systemone_pathfinder.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/RintaroMatsumoto/systemone-pathfinder"
+Repository = "https://github.com/RintaroMatsumoto/systemone-pathfinder"
+
 [tool.setuptools.packages.find]
-where = ["experiments"]
+where = ["src"]
 include = ["systemone_pathfinder*"]

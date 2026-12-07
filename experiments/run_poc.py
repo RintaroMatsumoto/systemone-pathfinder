@@ -7,6 +7,8 @@ import logging
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+
 from systemone_pathfinder.client import DecisionClient, MockDecisionClient, SystemOneHttpClient
 from systemone_pathfinder.config import load_config
 from systemone_pathfinder.tree_search import FileSystemTreeAdapter, Pathfinder

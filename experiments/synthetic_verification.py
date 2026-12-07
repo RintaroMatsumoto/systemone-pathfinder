@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 from systemone_pathfinder.binary_bayes import ProbabilisticBinarySearch
 from systemone_pathfinder.calibration import apply_temperature_scaling, clip_prob
