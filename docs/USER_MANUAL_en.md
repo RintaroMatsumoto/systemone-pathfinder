@@ -4,7 +4,7 @@
 
 > [!IMPORTANT]
 > **Key Premise & Relationship with Existing RAG**
-> - **A Decision Model is ALWAYS called at runtime.** The `--provider mock` flag is strictly an offline dummy for testing/CI and cannot perform semantic search. Live search requires a local or cloud model (typically taking a few seconds across several API calls). If simple keyword search (`grep` / `SQLite FTS5`) suffices, use that directly—it is orders of magnitude faster.
+> - **A Decision Model is ALWAYS called at runtime.** The `--provider mock` flag is strictly an offline dummy for testing/CI and cannot perform semantic search. Live search requires a local or cloud model (typically ~1–3 seconds with fast cloud APIs or lightweight models). If simple keyword search (`grep` / `SQLite FTS5`) suffices, use that directly—it is orders of magnitude faster.
 > - **No Conflict with Existing RAG:** `systemone-pathfinder` is strictly read-only and creates no database or index files. When running alongside an existing Vector + FTS5 RAG system (e.g., inside an MCP-enabled coding agent), route **already-indexed corpora and chat logs** to your existing RAG, and reserve `sys1-find` for **(1) unindexed/one-off folders** (`search_tree`) and **(2) ordered change-point localization** (`bisect_history` over git commits or changelogs).
 
 ---
