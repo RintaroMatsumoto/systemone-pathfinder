@@ -1,0 +1,1850 @@
+{
+  "corpus": {
+    "name": "Python Standard Library (excluding site-packages/test/tkinter)",
+    "total_py_files": 505,
+    "root_branching_factor": 179,
+    "total_queries": 40,
+    "positive_queries": 28,
+    "negative_queries": 12
+  },
+  "positive_comparison": {
+    "brute_force_grep": {
+      "n_queries": 28,
+      "recall_at_1": 0.357,
+      "recall_at_1_ci95": [
+        0.186,
+        0.559
+      ],
+      "recall_at_3": 0.643,
+      "recall_at_3_ci95": [
+        0.441,
+        0.814
+      ],
+      "mcnemar_vs_s1_r1_p": 0.387695,
+      "build_ms": 0.0,
+      "avg_search_ms": 18.9,
+      "search_ms_ci95": [
+        18.1,
+        19.7
+      ],
+      "wilcoxon_latency_vs_s1_p": 4e-06,
+      "avg_expansions": 0.0,
+      "avg_leaf_checks": 0.0,
+      "avg_api_calls": 0.0,
+      "false_rejection_rate_sprt": 0.0,
+      "details": [
+        {
+          "query": "Asynchronous task scheduling, coroutines, and Future management in event loops",
+          "expected": "asyncio/tasks.py",
+          "top1": "asyncio/base_events.py",
+          "r1": false,
+          "r3": false,
+          "build_ms": 0.0,
+          "search_ms": 22.06
+        },
+        {
+          "query": "Async network socket stream reader and writer abstractions",
+          "expected": "asyncio/streams.py",
+          "top1": "asyncio/streams.py",
+          "r1": true,
+          "r3": true,
+          "build_ms": 0.0,
+          "search_ms": 18.58
+        },
+        {
+          "query": "Specialized container datatypes like deque, Counter, and OrderedDict",
+          "expected": "collections/__init__.py",
+          "top1": "collections/__init__.py",
+          "r1": true,
+          "r3": true,
+          "build_ms": 0.0,
+          "search_ms": 21.27
+        },
+        {
+          "query": "Thread pool executor for concurrent asynchronous worker execution",
+          "expected": "concurrent/futures/thread.py",
+          "top1": "concurrent/futures/_base.py",
+          "r1": false,
+          "r3": false,
+          "build_ms": 0.0,
+          "search_ms": 19.36
+        },
+        {
+          "query": "Process pool executor for parallel CPU-bound execution across processes",
+          "expected": "concurrent/futures/process.py",
+          "top1": "compileall.py",
+          "r1": false,
+          "r3": true,
+          "build_ms": 0.0,
+          "search_ms": 20.5
+        },
+        {
+          "query": "Reading and writing comma-separated tabular data files",
+          "expected": "csv.py",
+          "top1": "_compression.py",
+          "r1": false,
+          "r3": false,
+          "build_ms": 0.0,
+          "search_ms": 15.01
+        },
+        {
+          "query": "Calendar dates, times, timestamps, and timedelta arithmetic",
+          "expected": "datetime.py",
+          "top1": "zoneinfo/_zoneinfo.py",
+          "r1": false,
+          "r3": false,
+          "build_ms": 0.0,
+          "search_ms": 19.5
+        },
+        {
+          "query": "Constructing plain text MIME email message bodies",
+          "expected": "email/mime/text.py",
+          "top1": "email/base64mime.py",
+          "r1": false,
+          "r3": false,
+          "build_ms": 0.0,
+          "search_ms": 20.41
+        },
+        {
+          "query": "Parsing raw email headers and message payloads from strings or bytes",
+          "expected": "email/parser.py",
+          "top1": "email/policy.py",
+          "r1": false,
+          "r3": false,
+          "build_ms": 0.0,
+          "search_ms": 20.84
+        },
+        {
+          "query": "Compressing and decompressing gzip archive files",
+          "expected": "gzip.py",
+          "top1": "shutil.py",
+          "r1": false,
+          "r3": false,
+          "build_ms": 0.0,
+          "search_ms": 14.48
+        },
+        {
+          "query": "Cryptographic message digests such as SHA-256 and MD5",
+          "expected": "hashlib.py",
+          "top1": "hmac.py",
+          "r1": false,
+          "r3": false,
+          "build_ms": 0.0,
+          "search_ms": 17.3
+        },
+        {
+          "query": "Streaming event-driven HTML and XHTML markup parser",
+          "expected": "html/parser.py",
+          "top1": "_markupbase.py",
+          "r1": false,
+          "r3": true,
+          "build_ms": 0.0,
+          "search_ms": 17.07
+        },
+        {
+          "query": "Low-level HTTP protocol client connection and request sending",
+          "expected": "http/client.py",
+          "top1": "http/client.py",
+          "r1": true,
+          "r3": true,
+          "build_ms": 0.0,
+          "search_ms": 18.85
+        },
+        {
+          "query": "Simple built-in HTTP web server and request handler classes",
+          "expected": "http/server.py",
+          "top1": "http/server.py",
+          "r1": true,
+          "r3": true,
+          "build_ms": 0.0,
+          "search_ms": 20.52
+        },
+        {
+          "query": "HTTP state management and Set-Cookie header parsing utilities",
+          "expected": "http/cookies.py",
+          "top1": "http/cookiejar.py",
+          "r1": false,
+          "r3": true,
+          "build_ms": 0.0,
+          "search_ms": 19.36
+        },
+        {
+          "query": "Inspecting installed package metadata, versions, and entry points",
+          "expected": "importlib/metadata/__init__.py",
+          "top1": "importlib/metadata/__init__.py",
+          "r1": true,
+          "r3": true,
+          "build_ms": 0.0,
+          "search_ms": 21.0
+        },
+        {
+          "query": "Deserializing JSON strings into Python objects and custom decoders",
+          "expected": "json/decoder.py",
+          "top1": "json/encoder.py",
+          "r1": false,
+          "r3": false,
+          "build_ms": 0.0,
+          "search_ms": 20.37
+        },
+        {
+          "query": "Serializing Python data structures into JSON formatted text",
+          "expected": "json/encoder.py",
+          "top1": "ast.py",
+          "r1": false,
+          "r3": true,
+          "build_ms": 0.0,
+          "search_ms": 18.14
+        },
+        {
+          "query": "Rotating file handlers, socket handlers, and SMTP handlers for logging",
+          "expected": "logging/handlers.py",
+          "top1": "logging/handlers.py",
+          "r1": true,
+          "r3": true,
+          "build_ms": 0.0,
+          "search_ms": 17.93
+        },
+        {
+          "query": "Worker process pool with map and apply_async for multiprocessing",
+          "expected": "multiprocessing/pool.py",
+          "top1": "multiprocessing/pool.py",
+          "r1": true,
+          "r3": true,
+          "build_ms": 0.0,
+          "search_ms": 15.8
+        },
+        {
+          "query": "Object-oriented local filesystem paths with Posix and Windows variants",
+          "expected": "pathlib/_local.py",
+          "top1": "pathlib/_abc.py",
+          "r1": false,
+          "r3": true,
+          "build_ms": 0.0,
+          "search_ms": 19.58
+        },
+        {
+          "query": "Regular expression pattern compilation and string matching",
+          "expected": "re/__init__.py",
+          "top1": "re/__init__.py",
+          "r1": true,
+          "r3": true,
+          "build_ms": 0.0,
+          "search_ms": 17.03
+        },
+        {
+          "query": "DB-API 2.0 interface for embedded relational SQL databases",
+          "expected": "sqlite3/dbapi2.py",
+          "top1": "sqlite3/__init__.py",
+          "r1": false,
+          "r3": true,
+          "build_ms": 0.0,
+          "search_ms": 20.79
+        },
+        {
+          "query": "Spawning external OS child processes and capturing stdout/stderr pipes",
+          "expected": "subprocess.py",
+          "top1": "asyncio/events.py",
+          "r1": false,
+          "r3": true,
+          "build_ms": 0.0,
+          "search_ms": 22.2
+        },
+        {
+          "query": "Reading and writing POSIX tar archives with optional compression",
+          "expected": "tarfile.py",
+          "top1": "tarfile.py",
+          "r1": true,
+          "r3": true,
+          "build_ms": 0.0,
+          "search_ms": 19.22
+        },
+        {
+          "query": "Base TestCase class with assertion methods for unit testing",
+          "expected": "unittest/case.py",
+          "top1": "unittest/case.py",
+          "r1": true,
+          "r3": true,
+          "build_ms": 0.0,
+          "search_ms": 19.98
+        },
+        {
+          "query": "Splitting, joining, and percent-encoding URL components",
+          "expected": "urllib/parse.py",
+          "top1": "pathlib/_local.py",
+          "r1": false,
+          "r3": true,
+          "build_ms": 0.0,
+          "search_ms": 14.31
+        },
+        {
+          "query": "Opening URLs and fetching web resources with HTTP openers",
+          "expected": "urllib/request.py",
+          "top1": "http/__init__.py",
+          "r1": false,
+          "r3": false,
+          "build_ms": 0.0,
+          "search_ms": 18.78
+        }
+      ]
+    },
+    "sqlite_fts5": {
+      "n_queries": 28,
+      "recall_at_1": 0.607,
+      "recall_at_1_ci95": [
+        0.406,
+        0.785
+      ],
+      "recall_at_3": 0.893,
+      "recall_at_3_ci95": [
+        0.718,
+        0.977
+      ],
+      "mcnemar_vs_s1_r1_p": 0.007385,
+      "build_ms": 3745.19,
+      "avg_search_ms": 0.7,
+      "search_ms_ci95": [
+        0.7,
+        0.8
+      ],
+      "wilcoxon_latency_vs_s1_p": 4e-06,
+      "avg_expansions": 0.0,
+      "avg_leaf_checks": 0.0,
+      "avg_api_calls": 0.0,
+      "false_rejection_rate_sprt": 0.0,
+      "details": [
+        {
+          "query": "Asynchronous task scheduling, coroutines, and Future management in event loops",
+          "expected": "asyncio/tasks.py",
+          "top1": "asyncio/base_events.py",
+          "r1": false,
+          "r3": false,
+          "build_ms": 3745.19,
+          "search_ms": 0.8
+        },
+        {
+          "query": "Async network socket stream reader and writer abstractions",
+          "expected": "asyncio/streams.py",
+          "top1": "asyncio/streams.py",
+          "r1": true,
+          "r3": true,
+          "build_ms": 3745.19,
+          "search_ms": 0.51
+        },
+        {
+          "query": "Specialized container datatypes like deque, Counter, and OrderedDict",
+          "expected": "collections/__init__.py",
+          "top1": "collections/__init__.py",
+          "r1": true,
+          "r3": true,
+          "build_ms": 3745.19,
+          "search_ms": 0.61
+        },
+        {
+          "query": "Thread pool executor for concurrent asynchronous worker execution",
+          "expected": "concurrent/futures/thread.py",
+          "top1": "concurrent/futures/process.py",
+          "r1": false,
+          "r3": true,
+          "build_ms": 3745.19,
+          "search_ms": 0.64
+        },
+        {
+          "query": "Process pool executor for parallel CPU-bound execution across processes",
+          "expected": "concurrent/futures/process.py",
+          "top1": "concurrent/futures/process.py",
+          "r1": true,
+          "r3": true,
+          "build_ms": 3745.19,
+          "search_ms": 0.57
+        },
+        {
+          "query": "Reading and writing comma-separated tabular data files",
+          "expected": "csv.py",
+          "top1": "csv.py",
+          "r1": true,
+          "r3": true,
+          "build_ms": 3745.19,
+          "search_ms": 0.59
+        },
+        {
+          "query": "Calendar dates, times, timestamps, and timedelta arithmetic",
+          "expected": "datetime.py",
+          "top1": "zoneinfo/_zoneinfo.py",
+          "r1": false,
+          "r3": false,
+          "build_ms": 3745.19,
+          "search_ms": 0.5
+        },
+        {
+          "query": "Constructing plain text MIME email message bodies",
+          "expected": "email/mime/text.py",
+          "top1": "email/mime/text.py",
+          "r1": true,
+          "r3": true,
+          "build_ms": 3745.19,
+          "search_ms": 0.41
+        },
+        {
+          "query": "Parsing raw email headers and message payloads from strings or bytes",
+          "expected": "email/parser.py",
+          "top1": "email/policy.py",
+          "r1": false,
+          "r3": false,
+          "build_ms": 3745.19,
+          "search_ms": 1.06
+        },
+        {
+          "query": "Compressing and decompressing gzip archive files",
+          "expected": "gzip.py",
+          "top1": "zipapp.py",
+          "r1": false,
+          "r3": true,
+          "build_ms": 3745.19,
+          "search_ms": 0.48
+        },
+        {
+          "query": "Cryptographic message digests such as SHA-256 and MD5",
+          "expected": "hashlib.py",
+          "top1": "hashlib.py",
+          "r1": true,
+          "r3": true,
+          "build_ms": 3745.19,
+          "search_ms": 0.73
+        },
+        {
+          "query": "Streaming event-driven HTML and XHTML markup parser",
+          "expected": "html/parser.py",
+          "top1": "html/parser.py",
+          "r1": true,
+          "r3": true,
+          "build_ms": 3745.19,
+          "search_ms": 0.57
+        },
+        {
+          "query": "Low-level HTTP protocol client connection and request sending",
+          "expected": "http/client.py",
+          "top1": "http/server.py",
+          "r1": false,
+          "r3": true,
+          "build_ms": 3745.19,
+          "search_ms": 0.99
+        },
+        {
+          "query": "Simple built-in HTTP web server and request handler classes",
+          "expected": "http/server.py",
+          "top1": "wsgiref/simple_server.py",
+          "r1": false,
+          "r3": true,
+          "build_ms": 3745.19,
+          "search_ms": 0.63
+        },
+        {
+          "query": "HTTP state management and Set-Cookie header parsing utilities",
+          "expected": "http/cookies.py",
+          "top1": "http/cookies.py",
+          "r1": true,
+          "r3": true,
+          "build_ms": 3745.19,
+          "search_ms": 0.7
+        },
+        {
+          "query": "Inspecting installed package metadata, versions, and entry points",
+          "expected": "importlib/metadata/__init__.py",
+          "top1": "importlib/metadata/__init__.py",
+          "r1": true,
+          "r3": true,
+          "build_ms": 3745.19,
+          "search_ms": 0.67
+        },
+        {
+          "query": "Deserializing JSON strings into Python objects and custom decoders",
+          "expected": "json/decoder.py",
+          "top1": "json/__init__.py",
+          "r1": false,
+          "r3": true,
+          "build_ms": 3745.19,
+          "search_ms": 0.86
+        },
+        {
+          "query": "Serializing Python data structures into JSON formatted text",
+          "expected": "json/encoder.py",
+          "top1": "json/encoder.py",
+          "r1": true,
+          "r3": true,
+          "build_ms": 3745.19,
+          "search_ms": 0.6
+        },
+        {
+          "query": "Rotating file handlers, socket handlers, and SMTP handlers for logging",
+          "expected": "logging/handlers.py",
+          "top1": "logging/handlers.py",
+          "r1": true,
+          "r3": true,
+          "build_ms": 3745.19,
+          "search_ms": 0.83
+        },
+        {
+          "query": "Worker process pool with map and apply_async for multiprocessing",
+          "expected": "multiprocessing/pool.py",
+          "top1": "multiprocessing/pool.py",
+          "r1": true,
+          "r3": true,
+          "build_ms": 3745.19,
+          "search_ms": 1.05
+        },
+        {
+          "query": "Object-oriented local filesystem paths with Posix and Windows variants",
+          "expected": "pathlib/_local.py",
+          "top1": "pathlib/__init__.py",
+          "r1": false,
+          "r3": true,
+          "build_ms": 3745.19,
+          "search_ms": 1.24
+        },
+        {
+          "query": "Regular expression pattern compilation and string matching",
+          "expected": "re/__init__.py",
+          "top1": "re/__init__.py",
+          "r1": true,
+          "r3": true,
+          "build_ms": 3745.19,
+          "search_ms": 0.6
+        },
+        {
+          "query": "DB-API 2.0 interface for embedded relational SQL databases",
+          "expected": "sqlite3/dbapi2.py",
+          "top1": "sqlite3/__init__.py",
+          "r1": false,
+          "r3": true,
+          "build_ms": 3745.19,
+          "search_ms": 0.66
+        },
+        {
+          "query": "Spawning external OS child processes and capturing stdout/stderr pipes",
+          "expected": "subprocess.py",
+          "top1": "asyncio/base_subprocess.py",
+          "r1": false,
+          "r3": true,
+          "build_ms": 3745.19,
+          "search_ms": 0.67
+        },
+        {
+          "query": "Reading and writing POSIX tar archives with optional compression",
+          "expected": "tarfile.py",
+          "top1": "tarfile.py",
+          "r1": true,
+          "r3": true,
+          "build_ms": 3745.19,
+          "search_ms": 0.76
+        },
+        {
+          "query": "Base TestCase class with assertion methods for unit testing",
+          "expected": "unittest/case.py",
+          "top1": "unittest/case.py",
+          "r1": true,
+          "r3": true,
+          "build_ms": 3745.19,
+          "search_ms": 0.87
+        },
+        {
+          "query": "Splitting, joining, and percent-encoding URL components",
+          "expected": "urllib/parse.py",
+          "top1": "urllib/parse.py",
+          "r1": true,
+          "r3": true,
+          "build_ms": 3745.19,
+          "search_ms": 0.86
+        },
+        {
+          "query": "Opening URLs and fetching web resources with HTTP openers",
+          "expected": "urllib/request.py",
+          "top1": "urllib/request.py",
+          "r1": true,
+          "r3": true,
+          "build_ms": 3745.19,
+          "search_ms": 0.65
+        }
+      ]
+    },
+    "tfidf_vector_rag": {
+      "n_queries": 28,
+      "recall_at_1": 0.214,
+      "recall_at_1_ci95": [
+        0.083,
+        0.41
+      ],
+      "recall_at_3": 0.643,
+      "recall_at_3_ci95": [
+        0.441,
+        0.814
+      ],
+      "mcnemar_vs_s1_r1_p": 1.0,
+      "build_ms": 255.12,
+      "avg_search_ms": 8.5,
+      "search_ms_ci95": [
+        8.1,
+        8.9
+      ],
+      "wilcoxon_latency_vs_s1_p": 4e-06,
+      "avg_expansions": 0.0,
+      "avg_leaf_checks": 0.0,
+      "avg_api_calls": 0.0,
+      "false_rejection_rate_sprt": 0.0,
+      "details": [
+        {
+          "query": "Asynchronous task scheduling, coroutines, and Future management in event loops",
+          "expected": "asyncio/tasks.py",
+          "top1": "asyncio/base_tasks.py",
+          "r1": false,
+          "r3": true,
+          "build_ms": 255.12,
+          "search_ms": 9.2
+        },
+        {
+          "query": "Async network socket stream reader and writer abstractions",
+          "expected": "asyncio/streams.py",
+          "top1": "asyncio/selector_events.py",
+          "r1": false,
+          "r3": true,
+          "build_ms": 255.12,
+          "search_ms": 8.2
+        },
+        {
+          "query": "Specialized container datatypes like deque, Counter, and OrderedDict",
+          "expected": "collections/__init__.py",
+          "top1": "collections/__init__.py",
+          "r1": true,
+          "r3": true,
+          "build_ms": 255.12,
+          "search_ms": 7.72
+        },
+        {
+          "query": "Thread pool executor for concurrent asynchronous worker execution",
+          "expected": "concurrent/futures/thread.py",
+          "top1": "concurrent/futures/thread.py",
+          "r1": true,
+          "r3": true,
+          "build_ms": 255.12,
+          "search_ms": 7.4
+        },
+        {
+          "query": "Process pool executor for parallel CPU-bound execution across processes",
+          "expected": "concurrent/futures/process.py",
+          "top1": "concurrent/futures/process.py",
+          "r1": true,
+          "r3": true,
+          "build_ms": 255.12,
+          "search_ms": 8.42
+        },
+        {
+          "query": "Reading and writing comma-separated tabular data files",
+          "expected": "csv.py",
+          "top1": "_pyio.py",
+          "r1": false,
+          "r3": false,
+          "build_ms": 255.12,
+          "search_ms": 7.36
+        },
+        {
+          "query": "Calendar dates, times, timestamps, and timedelta arithmetic",
+          "expected": "datetime.py",
+          "top1": "calendar.py",
+          "r1": false,
+          "r3": false,
+          "build_ms": 255.12,
+          "search_ms": 7.65
+        },
+        {
+          "query": "Constructing plain text MIME email message bodies",
+          "expected": "email/mime/text.py",
+          "top1": "email/mime/__init__.py",
+          "r1": false,
+          "r3": true,
+          "build_ms": 255.12,
+          "search_ms": 7.05
+        },
+        {
+          "query": "Parsing raw email headers and message payloads from strings or bytes",
+          "expected": "email/parser.py",
+          "top1": "http/client.py",
+          "r1": false,
+          "r3": false,
+          "build_ms": 255.12,
+          "search_ms": 9.78
+        },
+        {
+          "query": "Compressing and decompressing gzip archive files",
+          "expected": "gzip.py",
+          "top1": "fileinput.py",
+          "r1": false,
+          "r3": false,
+          "build_ms": 255.12,
+          "search_ms": 7.0
+        },
+        {
+          "query": "Cryptographic message digests such as SHA-256 and MD5",
+          "expected": "hashlib.py",
+          "top1": "mailbox.py",
+          "r1": false,
+          "r3": true,
+          "build_ms": 255.12,
+          "search_ms": 8.5
+        },
+        {
+          "query": "Streaming event-driven HTML and XHTML markup parser",
+          "expected": "html/parser.py",
+          "top1": "calendar.py",
+          "r1": false,
+          "r3": false,
+          "build_ms": 255.12,
+          "search_ms": 7.11
+        },
+        {
+          "query": "Low-level HTTP protocol client connection and request sending",
+          "expected": "http/client.py",
+          "top1": "socketserver.py",
+          "r1": false,
+          "r3": false,
+          "build_ms": 255.12,
+          "search_ms": 8.17
+        },
+        {
+          "query": "Simple built-in HTTP web server and request handler classes",
+          "expected": "http/server.py",
+          "top1": "http/__init__.py",
+          "r1": false,
+          "r3": false,
+          "build_ms": 255.12,
+          "search_ms": 8.69
+        },
+        {
+          "query": "HTTP state management and Set-Cookie header parsing utilities",
+          "expected": "http/cookies.py",
+          "top1": "collections/__init__.py",
+          "r1": false,
+          "r3": true,
+          "build_ms": 255.12,
+          "search_ms": 7.56
+        },
+        {
+          "query": "Inspecting installed package metadata, versions, and entry points",
+          "expected": "importlib/metadata/__init__.py",
+          "top1": "encodings/__init__.py",
+          "r1": false,
+          "r3": true,
+          "build_ms": 255.12,
+          "search_ms": 8.28
+        },
+        {
+          "query": "Deserializing JSON strings into Python objects and custom decoders",
+          "expected": "json/decoder.py",
+          "top1": "json/__init__.py",
+          "r1": false,
+          "r3": true,
+          "build_ms": 255.12,
+          "search_ms": 8.17
+        },
+        {
+          "query": "Serializing Python data structures into JSON formatted text",
+          "expected": "json/encoder.py",
+          "top1": "locale.py",
+          "r1": false,
+          "r3": false,
+          "build_ms": 255.12,
+          "search_ms": 7.04
+        },
+        {
+          "query": "Rotating file handlers, socket handlers, and SMTP handlers for logging",
+          "expected": "logging/handlers.py",
+          "top1": "urllib/request.py",
+          "r1": false,
+          "r3": true,
+          "build_ms": 255.12,
+          "search_ms": 9.31
+        },
+        {
+          "query": "Worker process pool with map and apply_async for multiprocessing",
+          "expected": "multiprocessing/pool.py",
+          "top1": "multiprocessing/pool.py",
+          "r1": true,
+          "r3": true,
+          "build_ms": 255.12,
+          "search_ms": 9.12
+        },
+        {
+          "query": "Object-oriented local filesystem paths with Posix and Windows variants",
+          "expected": "pathlib/_local.py",
+          "top1": "pathlib/__init__.py",
+          "r1": false,
+          "r3": false,
+          "build_ms": 255.12,
+          "search_ms": 10.92
+        },
+        {
+          "query": "Regular expression pattern compilation and string matching",
+          "expected": "re/__init__.py",
+          "top1": "re/__init__.py",
+          "r1": true,
+          "r3": true,
+          "build_ms": 255.12,
+          "search_ms": 7.5
+        },
+        {
+          "query": "DB-API 2.0 interface for embedded relational SQL databases",
+          "expected": "sqlite3/dbapi2.py",
+          "top1": "sqlite3/__main__.py",
+          "r1": false,
+          "r3": false,
+          "build_ms": 255.12,
+          "search_ms": 7.99
+        },
+        {
+          "query": "Spawning external OS child processes and capturing stdout/stderr pipes",
+          "expected": "subprocess.py",
+          "top1": "asyncio/subprocess.py",
+          "r1": false,
+          "r3": true,
+          "build_ms": 255.12,
+          "search_ms": 8.24
+        },
+        {
+          "query": "Reading and writing POSIX tar archives with optional compression",
+          "expected": "tarfile.py",
+          "top1": "_pyio.py",
+          "r1": false,
+          "r3": true,
+          "build_ms": 255.12,
+          "search_ms": 11.17
+        },
+        {
+          "query": "Base TestCase class with assertion methods for unit testing",
+          "expected": "unittest/case.py",
+          "top1": "unittest/case.py",
+          "r1": true,
+          "r3": true,
+          "build_ms": 255.12,
+          "search_ms": 8.88
+        },
+        {
+          "query": "Splitting, joining, and percent-encoding URL components",
+          "expected": "urllib/parse.py",
+          "top1": "nturl2path.py",
+          "r1": false,
+          "r3": true,
+          "build_ms": 255.12,
+          "search_ms": 10.8
+        },
+        {
+          "query": "Opening URLs and fetching web resources with HTTP openers",
+          "expected": "urllib/request.py",
+          "top1": "http/cookiejar.py",
+          "r1": false,
+          "r3": true,
+          "build_ms": 255.12,
+          "search_ms": 9.43
+        }
+      ]
+    },
+    "system1_pathfinder_sprt": {
+      "n_queries": 28,
+      "recall_at_1": 0.214,
+      "recall_at_1_ci95": [
+        0.083,
+        0.41
+      ],
+      "recall_at_3": 0.214,
+      "recall_at_3_ci95": [
+        0.083,
+        0.41
+      ],
+      "mcnemar_vs_s1_r1_p": 1.0,
+      "build_ms": 0.0,
+      "avg_search_ms": 10143.3,
+      "search_ms_ci95": [
+        9526.7,
+        10893.7
+      ],
+      "wilcoxon_latency_vs_s1_p": 1.0,
+      "avg_expansions": 2.21,
+      "avg_leaf_checks": 2.25,
+      "avg_api_calls": 22.79,
+      "false_rejection_rate_sprt": 0.714,
+      "details": [
+        {
+          "query": "Asynchronous task scheduling, coroutines, and Future management in event loops",
+          "expected": "asyncio/tasks.py",
+          "top1": "NONE",
+          "r1": false,
+          "r3": false,
+          "build_ms": 0.0,
+          "search_ms": 11447.7,
+          "expansions": 4,
+          "leaf_checks": 2,
+          "api_calls": 26,
+          "stopped_by_sprt": true
+        },
+        {
+          "query": "Async network socket stream reader and writer abstractions",
+          "expected": "asyncio/streams.py",
+          "top1": "NONE",
+          "r1": false,
+          "r3": false,
+          "build_ms": 0.0,
+          "search_ms": 8660.1,
+          "expansions": 1,
+          "leaf_checks": 1,
+          "api_calls": 19,
+          "stopped_by_sprt": true
+        },
+        {
+          "query": "Specialized container datatypes like deque, Counter, and OrderedDict",
+          "expected": "collections/__init__.py",
+          "top1": "collections/__init__.py",
+          "r1": true,
+          "r3": true,
+          "build_ms": 0.0,
+          "search_ms": 8644.2,
+          "expansions": 2,
+          "leaf_checks": 1,
+          "api_calls": 19,
+          "stopped_by_sprt": false
+        },
+        {
+          "query": "Thread pool executor for concurrent asynchronous worker execution",
+          "expected": "concurrent/futures/thread.py",
+          "top1": "NONE",
+          "r1": false,
+          "r3": false,
+          "build_ms": 0.0,
+          "search_ms": 8654.6,
+          "expansions": 1,
+          "leaf_checks": 1,
+          "api_calls": 19,
+          "stopped_by_sprt": true
+        },
+        {
+          "query": "Process pool executor for parallel CPU-bound execution across processes",
+          "expected": "concurrent/futures/process.py",
+          "top1": "NONE",
+          "r1": false,
+          "r3": false,
+          "build_ms": 0.0,
+          "search_ms": 10761.8,
+          "expansions": 4,
+          "leaf_checks": 2,
+          "api_calls": 25,
+          "stopped_by_sprt": true
+        },
+        {
+          "query": "Reading and writing comma-separated tabular data files",
+          "expected": "csv.py",
+          "top1": "csv.py",
+          "r1": true,
+          "r3": true,
+          "build_ms": 0.0,
+          "search_ms": 8623.3,
+          "expansions": 1,
+          "leaf_checks": 1,
+          "api_calls": 19,
+          "stopped_by_sprt": false
+        },
+        {
+          "query": "Calendar dates, times, timestamps, and timedelta arithmetic",
+          "expected": "datetime.py",
+          "top1": "_pydatetime.py",
+          "r1": false,
+          "r3": false,
+          "build_ms": 0.0,
+          "search_ms": 8792.1,
+          "expansions": 1,
+          "leaf_checks": 1,
+          "api_calls": 19,
+          "stopped_by_sprt": false
+        },
+        {
+          "query": "Constructing plain text MIME email message bodies",
+          "expected": "email/mime/text.py",
+          "top1": "NONE",
+          "r1": false,
+          "r3": false,
+          "build_ms": 0.0,
+          "search_ms": 10151.7,
+          "expansions": 2,
+          "leaf_checks": 2,
+          "api_calls": 23,
+          "stopped_by_sprt": true
+        },
+        {
+          "query": "Parsing raw email headers and message payloads from strings or bytes",
+          "expected": "email/parser.py",
+          "top1": "NONE",
+          "r1": false,
+          "r3": false,
+          "build_ms": 0.0,
+          "search_ms": 16368.0,
+          "expansions": 3,
+          "leaf_checks": 1,
+          "api_calls": 35,
+          "stopped_by_sprt": true
+        },
+        {
+          "query": "Compressing and decompressing gzip archive files",
+          "expected": "gzip.py",
+          "top1": "NONE",
+          "r1": false,
+          "r3": false,
+          "build_ms": 0.0,
+          "search_ms": 9876.6,
+          "expansions": 1,
+          "leaf_checks": 4,
+          "api_calls": 22,
+          "stopped_by_sprt": true
+        },
+        {
+          "query": "Cryptographic message digests such as SHA-256 and MD5",
+          "expected": "hashlib.py",
+          "top1": "hashlib.py",
+          "r1": true,
+          "r3": true,
+          "build_ms": 0.0,
+          "search_ms": 8710.6,
+          "expansions": 1,
+          "leaf_checks": 1,
+          "api_calls": 19,
+          "stopped_by_sprt": false
+        },
+        {
+          "query": "Streaming event-driven HTML and XHTML markup parser",
+          "expected": "html/parser.py",
+          "top1": "NONE",
+          "r1": false,
+          "r3": false,
+          "build_ms": 0.0,
+          "search_ms": 10061.5,
+          "expansions": 3,
+          "leaf_checks": 3,
+          "api_calls": 23,
+          "stopped_by_sprt": true
+        },
+        {
+          "query": "Low-level HTTP protocol client connection and request sending",
+          "expected": "http/client.py",
+          "top1": "NONE",
+          "r1": false,
+          "r3": false,
+          "build_ms": 0.0,
+          "search_ms": 10985.4,
+          "expansions": 3,
+          "leaf_checks": 6,
+          "api_calls": 26,
+          "stopped_by_sprt": true
+        },
+        {
+          "query": "Simple built-in HTTP web server and request handler classes",
+          "expected": "http/server.py",
+          "top1": "http/server.py",
+          "r1": true,
+          "r3": true,
+          "build_ms": 0.0,
+          "search_ms": 9195.8,
+          "expansions": 3,
+          "leaf_checks": 1,
+          "api_calls": 21,
+          "stopped_by_sprt": false
+        },
+        {
+          "query": "HTTP state management and Set-Cookie header parsing utilities",
+          "expected": "http/cookies.py",
+          "top1": "NONE",
+          "r1": false,
+          "r3": false,
+          "build_ms": 0.0,
+          "search_ms": 9130.0,
+          "expansions": 3,
+          "leaf_checks": 1,
+          "api_calls": 21,
+          "stopped_by_sprt": true
+        },
+        {
+          "query": "Inspecting installed package metadata, versions, and entry points",
+          "expected": "importlib/metadata/__init__.py",
+          "top1": "NONE",
+          "r1": false,
+          "r3": false,
+          "build_ms": 0.0,
+          "search_ms": 9138.5,
+          "expansions": 1,
+          "leaf_checks": 2,
+          "api_calls": 20,
+          "stopped_by_sprt": true
+        },
+        {
+          "query": "Deserializing JSON strings into Python objects and custom decoders",
+          "expected": "json/decoder.py",
+          "top1": "NONE",
+          "r1": false,
+          "r3": false,
+          "build_ms": 0.0,
+          "search_ms": 9401.8,
+          "expansions": 2,
+          "leaf_checks": 2,
+          "api_calls": 21,
+          "stopped_by_sprt": true
+        },
+        {
+          "query": "Serializing Python data structures into JSON formatted text",
+          "expected": "json/encoder.py",
+          "top1": "NONE",
+          "r1": false,
+          "r3": false,
+          "build_ms": 0.0,
+          "search_ms": 9434.9,
+          "expansions": 2,
+          "leaf_checks": 2,
+          "api_calls": 21,
+          "stopped_by_sprt": true
+        },
+        {
+          "query": "Rotating file handlers, socket handlers, and SMTP handlers for logging",
+          "expected": "logging/handlers.py",
+          "top1": "NONE",
+          "r1": false,
+          "r3": false,
+          "build_ms": 0.0,
+          "search_ms": 11995.7,
+          "expansions": 3,
+          "leaf_checks": 6,
+          "api_calls": 28,
+          "stopped_by_sprt": true
+        },
+        {
+          "query": "Worker process pool with map and apply_async for multiprocessing",
+          "expected": "multiprocessing/pool.py",
+          "top1": "NONE",
+          "r1": false,
+          "r3": false,
+          "build_ms": 0.0,
+          "search_ms": 10449.8,
+          "expansions": 4,
+          "leaf_checks": 1,
+          "api_calls": 24,
+          "stopped_by_sprt": true
+        },
+        {
+          "query": "Object-oriented local filesystem paths with Posix and Windows variants",
+          "expected": "pathlib/_local.py",
+          "top1": "pathlib/__init__.py",
+          "r1": false,
+          "r3": false,
+          "build_ms": 0.0,
+          "search_ms": 9547.2,
+          "expansions": 2,
+          "leaf_checks": 3,
+          "api_calls": 22,
+          "stopped_by_sprt": false
+        },
+        {
+          "query": "Regular expression pattern compilation and string matching",
+          "expected": "re/__init__.py",
+          "top1": "NONE",
+          "r1": false,
+          "r3": false,
+          "build_ms": 0.0,
+          "search_ms": 9835.0,
+          "expansions": 2,
+          "leaf_checks": 4,
+          "api_calls": 23,
+          "stopped_by_sprt": true
+        },
+        {
+          "query": "DB-API 2.0 interface for embedded relational SQL databases",
+          "expected": "sqlite3/dbapi2.py",
+          "top1": "NONE",
+          "r1": false,
+          "r3": false,
+          "build_ms": 0.0,
+          "search_ms": 9874.3,
+          "expansions": 3,
+          "leaf_checks": 3,
+          "api_calls": 23,
+          "stopped_by_sprt": true
+        },
+        {
+          "query": "Spawning external OS child processes and capturing stdout/stderr pipes",
+          "expected": "subprocess.py",
+          "top1": "subprocess.py",
+          "r1": true,
+          "r3": true,
+          "build_ms": 0.0,
+          "search_ms": 8680.2,
+          "expansions": 1,
+          "leaf_checks": 1,
+          "api_calls": 19,
+          "stopped_by_sprt": false
+        },
+        {
+          "query": "Reading and writing POSIX tar archives with optional compression",
+          "expected": "tarfile.py",
+          "top1": "NONE",
+          "r1": false,
+          "r3": false,
+          "build_ms": 0.0,
+          "search_ms": 9948.4,
+          "expansions": 1,
+          "leaf_checks": 4,
+          "api_calls": 22,
+          "stopped_by_sprt": true
+        },
+        {
+          "query": "Base TestCase class with assertion methods for unit testing",
+          "expected": "unittest/case.py",
+          "top1": "NONE",
+          "r1": false,
+          "r3": false,
+          "build_ms": 0.0,
+          "search_ms": 9484.9,
+          "expansions": 2,
+          "leaf_checks": 1,
+          "api_calls": 21,
+          "stopped_by_sprt": true
+        },
+        {
+          "query": "Splitting, joining, and percent-encoding URL components",
+          "expected": "urllib/parse.py",
+          "top1": "NONE",
+          "r1": false,
+          "r3": false,
+          "build_ms": 0.0,
+          "search_ms": 16367.9,
+          "expansions": 3,
+          "leaf_checks": 3,
+          "api_calls": 35,
+          "stopped_by_sprt": true
+        },
+        {
+          "query": "Opening URLs and fetching web resources with HTTP openers",
+          "expected": "urllib/request.py",
+          "top1": "urllib/request.py",
+          "r1": true,
+          "r3": true,
+          "build_ms": 0.0,
+          "search_ms": 9790.7,
+          "expansions": 3,
+          "leaf_checks": 3,
+          "api_calls": 23,
+          "stopped_by_sprt": false
+        }
+      ]
+    },
+    "system1_pathfinder_no_sprt": {
+      "n_queries": 28,
+      "recall_at_1": 0.321,
+      "recall_at_1_ci95": [
+        0.159,
+        0.524
+      ],
+      "recall_at_3": 0.321,
+      "recall_at_3_ci95": [
+        0.159,
+        0.524
+      ],
+      "mcnemar_vs_fts5_r1_p": 0.057373,
+      "mcnemar_vs_sprt_r1_p": 0.25,
+      "build_ms": 0.0,
+      "avg_search_ms": 19552.0,
+      "search_ms_ci95": [
+        15939.4,
+        23096.9
+      ],
+      "avg_expansions": 5.75,
+      "avg_leaf_checks": 21.32,
+      "avg_api_calls": 48.32,
+      "false_rejection_rate_sprt": 0.0,
+      "details": [
+        {
+          "query": "Asynchronous task scheduling, coroutines, and Future management in event loops",
+          "expected": "asyncio/tasks.py",
+          "top1": "NONE",
+          "r1": false,
+          "r3": false,
+          "build_ms": 0.0,
+          "search_ms": 20729.6,
+          "expansions": 8,
+          "leaf_checks": 24,
+          "api_calls": 52,
+          "stopped_by_sprt": false
+        },
+        {
+          "query": "Async network socket stream reader and writer abstractions",
+          "expected": "asyncio/streams.py",
+          "top1": "NONE",
+          "r1": false,
+          "r3": false,
+          "build_ms": 0.0,
+          "search_ms": 22089.3,
+          "expansions": 8,
+          "leaf_checks": 29,
+          "api_calls": 57,
+          "stopped_by_sprt": false
+        },
+        {
+          "query": "Specialized container datatypes like deque, Counter, and OrderedDict",
+          "expected": "collections/__init__.py",
+          "top1": "collections/__init__.py",
+          "r1": true,
+          "r3": true,
+          "build_ms": 0.0,
+          "search_ms": 8675.6,
+          "expansions": 2,
+          "leaf_checks": 1,
+          "api_calls": 19,
+          "stopped_by_sprt": false
+        },
+        {
+          "query": "Thread pool executor for concurrent asynchronous worker execution",
+          "expected": "concurrent/futures/thread.py",
+          "top1": "concurrent/futures/thread.py",
+          "r1": true,
+          "r3": true,
+          "build_ms": 0.0,
+          "search_ms": 13567.3,
+          "expansions": 5,
+          "leaf_checks": 5,
+          "api_calls": 32,
+          "stopped_by_sprt": false
+        },
+        {
+          "query": "Process pool executor for parallel CPU-bound execution across processes",
+          "expected": "concurrent/futures/process.py",
+          "top1": "concurrent/futures/process.py",
+          "r1": true,
+          "r3": true,
+          "build_ms": 0.0,
+          "search_ms": 11229.6,
+          "expansions": 4,
+          "leaf_checks": 3,
+          "api_calls": 26,
+          "stopped_by_sprt": false
+        },
+        {
+          "query": "Reading and writing comma-separated tabular data files",
+          "expected": "csv.py",
+          "top1": "csv.py",
+          "r1": true,
+          "r3": true,
+          "build_ms": 0.0,
+          "search_ms": 8624.3,
+          "expansions": 1,
+          "leaf_checks": 1,
+          "api_calls": 19,
+          "stopped_by_sprt": false
+        },
+        {
+          "query": "Calendar dates, times, timestamps, and timedelta arithmetic",
+          "expected": "datetime.py",
+          "top1": "_pydatetime.py",
+          "r1": false,
+          "r3": false,
+          "build_ms": 0.0,
+          "search_ms": 8732.6,
+          "expansions": 1,
+          "leaf_checks": 1,
+          "api_calls": 19,
+          "stopped_by_sprt": false
+        },
+        {
+          "query": "Constructing plain text MIME email message bodies",
+          "expected": "email/mime/text.py",
+          "top1": "NONE",
+          "r1": false,
+          "r3": false,
+          "build_ms": 0.0,
+          "search_ms": 29053.5,
+          "expansions": 8,
+          "leaf_checks": 34,
+          "api_calls": 72,
+          "stopped_by_sprt": false
+        },
+        {
+          "query": "Parsing raw email headers and message payloads from strings or bytes",
+          "expected": "email/parser.py",
+          "top1": "NONE",
+          "r1": false,
+          "r3": false,
+          "build_ms": 0.0,
+          "search_ms": 28756.1,
+          "expansions": 8,
+          "leaf_checks": 31,
+          "api_calls": 69,
+          "stopped_by_sprt": false
+        },
+        {
+          "query": "Compressing and decompressing gzip archive files",
+          "expected": "gzip.py",
+          "top1": "NONE",
+          "r1": false,
+          "r3": false,
+          "build_ms": 0.0,
+          "search_ms": 30278.7,
+          "expansions": 8,
+          "leaf_checks": 39,
+          "api_calls": 75,
+          "stopped_by_sprt": false
+        },
+        {
+          "query": "Cryptographic message digests such as SHA-256 and MD5",
+          "expected": "hashlib.py",
+          "top1": "hashlib.py",
+          "r1": true,
+          "r3": true,
+          "build_ms": 0.0,
+          "search_ms": 8693.8,
+          "expansions": 1,
+          "leaf_checks": 1,
+          "api_calls": 19,
+          "stopped_by_sprt": false
+        },
+        {
+          "query": "Streaming event-driven HTML and XHTML markup parser",
+          "expected": "html/parser.py",
+          "top1": "NONE",
+          "r1": false,
+          "r3": false,
+          "build_ms": 0.0,
+          "search_ms": 13512.1,
+          "expansions": 8,
+          "leaf_checks": 5,
+          "api_calls": 33,
+          "stopped_by_sprt": false
+        },
+        {
+          "query": "Low-level HTTP protocol client connection and request sending",
+          "expected": "http/client.py",
+          "top1": "NONE",
+          "r1": false,
+          "r3": false,
+          "build_ms": 0.0,
+          "search_ms": 24731.4,
+          "expansions": 8,
+          "leaf_checks": 20,
+          "api_calls": 60,
+          "stopped_by_sprt": false
+        },
+        {
+          "query": "Simple built-in HTTP web server and request handler classes",
+          "expected": "http/server.py",
+          "top1": "http/server.py",
+          "r1": true,
+          "r3": true,
+          "build_ms": 0.0,
+          "search_ms": 9108.5,
+          "expansions": 3,
+          "leaf_checks": 1,
+          "api_calls": 21,
+          "stopped_by_sprt": false
+        },
+        {
+          "query": "HTTP state management and Set-Cookie header parsing utilities",
+          "expected": "http/cookies.py",
+          "top1": "http/cookies.py",
+          "r1": true,
+          "r3": true,
+          "build_ms": 0.0,
+          "search_ms": 9964.4,
+          "expansions": 5,
+          "leaf_checks": 2,
+          "api_calls": 24,
+          "stopped_by_sprt": false
+        },
+        {
+          "query": "Inspecting installed package metadata, versions, and entry points",
+          "expected": "importlib/metadata/__init__.py",
+          "top1": "NONE",
+          "r1": false,
+          "r3": false,
+          "build_ms": 0.0,
+          "search_ms": 16829.9,
+          "expansions": 8,
+          "leaf_checks": 20,
+          "api_calls": 44,
+          "stopped_by_sprt": false
+        },
+        {
+          "query": "Deserializing JSON strings into Python objects and custom decoders",
+          "expected": "json/decoder.py",
+          "top1": "NONE",
+          "r1": false,
+          "r3": false,
+          "build_ms": 0.0,
+          "search_ms": 28138.1,
+          "expansions": 8,
+          "leaf_checks": 32,
+          "api_calls": 69,
+          "stopped_by_sprt": false
+        },
+        {
+          "query": "Serializing Python data structures into JSON formatted text",
+          "expected": "json/encoder.py",
+          "top1": "NONE",
+          "r1": false,
+          "r3": false,
+          "build_ms": 0.0,
+          "search_ms": 38009.6,
+          "expansions": 8,
+          "leaf_checks": 60,
+          "api_calls": 97,
+          "stopped_by_sprt": false
+        },
+        {
+          "query": "Rotating file handlers, socket handlers, and SMTP handlers for logging",
+          "expected": "logging/handlers.py",
+          "top1": "NONE",
+          "r1": false,
+          "r3": false,
+          "build_ms": 0.0,
+          "search_ms": 25335.4,
+          "expansions": 8,
+          "leaf_checks": 39,
+          "api_calls": 66,
+          "stopped_by_sprt": false
+        },
+        {
+          "query": "Worker process pool with map and apply_async for multiprocessing",
+          "expected": "multiprocessing/pool.py",
+          "top1": "NONE",
+          "r1": false,
+          "r3": false,
+          "build_ms": 0.0,
+          "search_ms": 27443.4,
+          "expansions": 8,
+          "leaf_checks": 40,
+          "api_calls": 70,
+          "stopped_by_sprt": false
+        },
+        {
+          "query": "Object-oriented local filesystem paths with Posix and Windows variants",
+          "expected": "pathlib/_local.py",
+          "top1": "pathlib/__init__.py",
+          "r1": false,
+          "r3": false,
+          "build_ms": 0.0,
+          "search_ms": 9641.9,
+          "expansions": 2,
+          "leaf_checks": 3,
+          "api_calls": 22,
+          "stopped_by_sprt": false
+        },
+        {
+          "query": "Regular expression pattern compilation and string matching",
+          "expected": "re/__init__.py",
+          "top1": "tomllib/_re.py",
+          "r1": false,
+          "r3": false,
+          "build_ms": 0.0,
+          "search_ms": 18844.8,
+          "expansions": 5,
+          "leaf_checks": 26,
+          "api_calls": 47,
+          "stopped_by_sprt": false
+        },
+        {
+          "query": "DB-API 2.0 interface for embedded relational SQL databases",
+          "expected": "sqlite3/dbapi2.py",
+          "top1": "NONE",
+          "r1": false,
+          "r3": false,
+          "build_ms": 0.0,
+          "search_ms": 21474.4,
+          "expansions": 8,
+          "leaf_checks": 31,
+          "api_calls": 56,
+          "stopped_by_sprt": false
+        },
+        {
+          "query": "Spawning external OS child processes and capturing stdout/stderr pipes",
+          "expected": "subprocess.py",
+          "top1": "subprocess.py",
+          "r1": true,
+          "r3": true,
+          "build_ms": 0.0,
+          "search_ms": 8686.7,
+          "expansions": 1,
+          "leaf_checks": 1,
+          "api_calls": 19,
+          "stopped_by_sprt": false
+        },
+        {
+          "query": "Reading and writing POSIX tar archives with optional compression",
+          "expected": "tarfile.py",
+          "top1": "NONE",
+          "r1": false,
+          "r3": false,
+          "build_ms": 0.0,
+          "search_ms": 36223.8,
+          "expansions": 8,
+          "leaf_checks": 54,
+          "api_calls": 91,
+          "stopped_by_sprt": false
+        },
+        {
+          "query": "Base TestCase class with assertion methods for unit testing",
+          "expected": "unittest/case.py",
+          "top1": "NONE",
+          "r1": false,
+          "r3": false,
+          "build_ms": 0.0,
+          "search_ms": 31277.1,
+          "expansions": 8,
+          "leaf_checks": 59,
+          "api_calls": 84,
+          "stopped_by_sprt": false
+        },
+        {
+          "query": "Splitting, joining, and percent-encoding URL components",
+          "expected": "urllib/parse.py",
+          "top1": "NONE",
+          "r1": false,
+          "r3": false,
+          "build_ms": 0.0,
+          "search_ms": 28066.8,
+          "expansions": 8,
+          "leaf_checks": 32,
+          "api_calls": 68,
+          "stopped_by_sprt": false
+        },
+        {
+          "query": "Opening URLs and fetching web resources with HTTP openers",
+          "expected": "urllib/request.py",
+          "top1": "urllib/request.py",
+          "r1": true,
+          "r3": true,
+          "build_ms": 0.0,
+          "search_ms": 9736.0,
+          "expansions": 3,
+          "leaf_checks": 3,
+          "api_calls": 23,
+          "stopped_by_sprt": false
+        }
+      ]
+    }
+  },
+  "negative_sprt_ablation": {
+    "n_negative": 12,
+    "no_sprt_avg_calls": 50.58,
+    "sprt_avg_calls": 19.0,
+    "no_sprt_avg_ms": 19559.0,
+    "sprt_avg_ms": 8710.6,
+    "sprt_early_stop_rate": 1.0,
+    "no_sprt_fp_rate": 0.0,
+    "sprt_fp_rate": 0.0,
+    "wilcoxon_calls_p": 0.002497,
+    "details_no_sprt": [
+      {
+        "query": "CUDA GPU tensor kernel scheduler for distributed transformer matrix multiplication",
+        "false_positive": false,
+        "expansions": 8,
+        "leaf_checks": 22,
+        "api_calls": 48,
+        "search_ms": 18643.2
+      },
+      {
+        "query": "Kubernetes pod autoscaling controller communicating over gRPC",
+        "false_positive": false,
+        "expansions": 8,
+        "leaf_checks": 24,
+        "api_calls": 51,
+        "search_ms": 19770.3
+      },
+      {
+        "query": "React virtual DOM reconciliation and JSX fiber tree renderer",
+        "false_positive": false,
+        "expansions": 8,
+        "leaf_checks": 23,
+        "api_calls": 47,
+        "search_ms": 17969.1
+      },
+      {
+        "query": "PostgreSQL B-tree WAL replication and MVCC vacuum daemon",
+        "false_positive": false,
+        "expansions": 8,
+        "leaf_checks": 23,
+        "api_calls": 49,
+        "search_ms": 19217.5
+      },
+      {
+        "query": "WebGL shader compiler and 3D raymarching scene graph engine",
+        "false_positive": false,
+        "expansions": 8,
+        "leaf_checks": 44,
+        "api_calls": 69,
+        "search_ms": 25789.8
+      },
+      {
+        "query": "Bluetooth Low Energy GATT characteristic peripheral broadcaster",
+        "false_positive": false,
+        "expansions": 8,
+        "leaf_checks": 34,
+        "api_calls": 61,
+        "search_ms": 23693.9
+      },
+      {
+        "query": "Bitcoin secp256k1 elliptic curve mining and UTXO mempool validator",
+        "false_positive": false,
+        "expansions": 8,
+        "leaf_checks": 13,
+        "api_calls": 39,
+        "search_ms": 15469.4
+      },
+      {
+        "query": "Apache Kafka partition rebalancing and ZooKeeper consumer group coordinator",
+        "false_positive": false,
+        "expansions": 8,
+        "leaf_checks": 24,
+        "api_calls": 51,
+        "search_ms": 19924.2
+      },
+      {
+        "query": "TensorRT INT8 quantization calibration and ONNX graph fusion optimizer",
+        "false_positive": false,
+        "expansions": 8,
+        "leaf_checks": 37,
+        "api_calls": 61,
+        "search_ms": 22979.8
+      },
+      {
+        "query": "iOS SwiftUI Metal render pipeline and CoreML neural engine bridge",
+        "false_positive": false,
+        "expansions": 8,
+        "leaf_checks": 13,
+        "api_calls": 37,
+        "search_ms": 14578.3
+      },
+      {
+        "query": "Redis Cluster hash slot migration and Raft consensus log engine",
+        "false_positive": false,
+        "expansions": 8,
+        "leaf_checks": 24,
+        "api_calls": 49,
+        "search_ms": 19254.3
+      },
+      {
+        "query": "Terraform HCL state locking backend for AWS S3 and DynamoDB",
+        "false_positive": false,
+        "expansions": 8,
+        "leaf_checks": 21,
+        "api_calls": 45,
+        "search_ms": 17417.6
+      }
+    ],
+    "details_with_sprt": [
+      {
+        "query": "CUDA GPU tensor kernel scheduler for distributed transformer matrix multiplication",
+        "false_positive": false,
+        "stopped_by_sprt": true,
+        "expansions": 1,
+        "leaf_checks": 1,
+        "api_calls": 19,
+        "search_ms": 8657.8
+      },
+      {
+        "query": "Kubernetes pod autoscaling controller communicating over gRPC",
+        "false_positive": false,
+        "stopped_by_sprt": true,
+        "expansions": 1,
+        "leaf_checks": 1,
+        "api_calls": 19,
+        "search_ms": 8655.4
+      },
+      {
+        "query": "React virtual DOM reconciliation and JSX fiber tree renderer",
+        "false_positive": false,
+        "stopped_by_sprt": true,
+        "expansions": 1,
+        "leaf_checks": 1,
+        "api_calls": 19,
+        "search_ms": 8620.2
+      },
+      {
+        "query": "PostgreSQL B-tree WAL replication and MVCC vacuum daemon",
+        "false_positive": false,
+        "stopped_by_sprt": true,
+        "expansions": 1,
+        "leaf_checks": 1,
+        "api_calls": 19,
+        "search_ms": 8546.5
+      },
+      {
+        "query": "WebGL shader compiler and 3D raymarching scene graph engine",
+        "false_positive": false,
+        "stopped_by_sprt": true,
+        "expansions": 1,
+        "leaf_checks": 1,
+        "api_calls": 19,
+        "search_ms": 8778.8
+      },
+      {
+        "query": "Bluetooth Low Energy GATT characteristic peripheral broadcaster",
+        "false_positive": false,
+        "stopped_by_sprt": true,
+        "expansions": 1,
+        "leaf_checks": 1,
+        "api_calls": 19,
+        "search_ms": 8695.6
+      },
+      {
+        "query": "Bitcoin secp256k1 elliptic curve mining and UTXO mempool validator",
+        "false_positive": false,
+        "stopped_by_sprt": true,
+        "expansions": 1,
+        "leaf_checks": 1,
+        "api_calls": 19,
+        "search_ms": 8800.0
+      },
+      {
+        "query": "Apache Kafka partition rebalancing and ZooKeeper consumer group coordinator",
+        "false_positive": false,
+        "stopped_by_sprt": true,
+        "expansions": 1,
+        "leaf_checks": 1,
+        "api_calls": 19,
+        "search_ms": 8665.9
+      },
+      {
+        "query": "TensorRT INT8 quantization calibration and ONNX graph fusion optimizer",
+        "false_positive": false,
+        "stopped_by_sprt": true,
+        "expansions": 1,
+        "leaf_checks": 1,
+        "api_calls": 19,
+        "search_ms": 8660.8
+      },
+      {
+        "query": "iOS SwiftUI Metal render pipeline and CoreML neural engine bridge",
+        "false_positive": false,
+        "stopped_by_sprt": true,
+        "expansions": 1,
+        "leaf_checks": 1,
+        "api_calls": 19,
+        "search_ms": 9163.6
+      },
+      {
+        "query": "Redis Cluster hash slot migration and Raft consensus log engine",
+        "false_positive": false,
+        "stopped_by_sprt": true,
+        "expansions": 1,
+        "leaf_checks": 1,
+        "api_calls": 19,
+        "search_ms": 8508.7
+      },
+      {
+        "query": "Terraform HCL state locking backend for AWS S3 and DynamoDB",
+        "false_positive": false,
+        "stopped_by_sprt": true,
+        "expansions": 1,
+        "leaf_checks": 1,
+        "api_calls": 19,
+        "search_ms": 8773.3
+      }
+    ]
+  }
+}

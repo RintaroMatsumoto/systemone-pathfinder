@@ -1,0 +1,301 @@
+{
+  "tree_temperature": [
+    {
+      "temperature": 1.0,
+      "query": "calibration drift and temperature scaling",
+      "expected": "03_algorithm_catalog.md",
+      "hit": "calibration.py",
+      "matched": false,
+      "expansions": 3,
+      "api_calls": 4,
+      "latency_ms": 1511.0,
+      "cost": 1.052
+    },
+    {
+      "temperature": 1.0,
+      "query": "先行事例と空白地帯の調査",
+      "expected": "02_market_and_gap_survey.md",
+      "hit": "02_market_and_gap_survey.md",
+      "matched": true,
+      "expansions": 2,
+      "api_calls": 3,
+      "latency_ms": 1029.3,
+      "cost": 0.21
+    },
+    {
+      "temperature": 1.0,
+      "query": "SystemOneHttpClient proxy bypass",
+      "expected": "client.py",
+      "hit": "client.py",
+      "matched": true,
+      "expansions": 3,
+      "api_calls": 4,
+      "latency_ms": 1139.9,
+      "cost": 1.213
+    },
+    {
+      "temperature": 1.5,
+      "query": "calibration drift and temperature scaling",
+      "expected": "03_algorithm_catalog.md",
+      "hit": "calibration.py",
+      "matched": false,
+      "expansions": 4,
+      "api_calls": 6,
+      "latency_ms": 1934.3,
+      "cost": 1.306
+    },
+    {
+      "temperature": 1.5,
+      "query": "先行事例と空白地帯の調査",
+      "expected": "02_market_and_gap_survey.md",
+      "hit": "02_market_and_gap_survey.md",
+      "matched": true,
+      "expansions": 2,
+      "api_calls": 3,
+      "latency_ms": 1044.0,
+      "cost": 0.406
+    },
+    {
+      "temperature": 1.5,
+      "query": "SystemOneHttpClient proxy bypass",
+      "expected": "client.py",
+      "hit": "client.py",
+      "matched": true,
+      "expansions": 3,
+      "api_calls": 6,
+      "latency_ms": 1920.6,
+      "cost": 1.975
+    },
+    {
+      "temperature": 2.0,
+      "query": "calibration drift and temperature scaling",
+      "expected": "03_algorithm_catalog.md",
+      "hit": "calibration.py",
+      "matched": false,
+      "expansions": 4,
+      "api_calls": 6,
+      "latency_ms": 1895.8,
+      "cost": 1.589
+    },
+    {
+      "temperature": 2.0,
+      "query": "先行事例と空白地帯の調査",
+      "expected": "02_market_and_gap_survey.md",
+      "hit": "02_market_and_gap_survey.md",
+      "matched": true,
+      "expansions": 2,
+      "api_calls": 3,
+      "latency_ms": 1044.1,
+      "cost": 0.594
+    },
+    {
+      "temperature": 2.0,
+      "query": "SystemOneHttpClient proxy bypass",
+      "expected": "client.py",
+      "hit": "client.py",
+      "matched": true,
+      "expansions": 4,
+      "api_calls": 8,
+      "latency_ms": 2600.0,
+      "cost": 2.501
+    }
+  ],
+  "binary_bayes": {
+    "total_sections": 49,
+    "query": "Strands Decider v2 E2B を M1 で稼働し GPU bf16 で 0.17〜0.47秒を計測した日",
+    "best_index": 47,
+    "best_label": "2026-11-26（木）M1でStrands Decide",
+    "confidence": 0.4195,
+    "steps": 10,
+    "stopped_by_direct_hit": false,
+    "latency_ms": 5736.5,
+    "trace": [
+      {
+        "step": 1,
+        "pivot": "2026-08-30（土）M1 LLM 最適化・ゴミ削除完了",
+        "probs_b_h_a": [
+          0.295,
+          0.053,
+          0.705
+        ],
+        "max_p": 0.029,
+        "direct_hit": false
+      },
+      {
+        "step": 2,
+        "pivot": "2026-09-23（火）M1コンテキスト256K拡張 — ",
+        "probs_b_h_a": [
+          0.381,
+          0.036,
+          0.619
+        ],
+        "max_p": 0.037,
+        "direct_hit": false
+      },
+      {
+        "step": 3,
+        "pivot": "2026-09-23（火）残タスク一括消化 — S01-27",
+        "probs_b_h_a": [
+          0.514,
+          0.03,
+          0.485
+        ],
+        "max_p": 0.039,
+        "direct_hit": false
+      },
+      {
+        "step": 4,
+        "pivot": "2026-09-23（火）KVキャッシュ永続化調査+M1 O",
+        "probs_b_h_a": [
+          0.287,
+          0.023,
+          0.713
+        ],
+        "max_p": 0.055,
+        "direct_hit": false
+      },
+      {
+        "step": 5,
+        "pivot": "2026-09-29（火）M1低速化の原因特定 — 混在K8",
+        "probs_b_h_a": [
+          0.383,
+          0.036,
+          0.618
+        ],
+        "max_p": 0.071,
+        "direct_hit": false
+      },
+      {
+        "step": 6,
+        "pivot": "2026-10-08（木）M1「画面を見る指示でフリーズ」の",
+        "probs_b_h_a": [
+          0.428,
+          0.046,
+          0.572
+        ],
+        "max_p": 0.088,
+        "direct_hit": false
+      },
+      {
+        "step": 7,
+        "pivot": "2026-10-08（木）OmniRouteのAIがOpen",
+        "probs_b_h_a": [
+          0.306,
+          0.03,
+          0.694
+        ],
+        "max_p": 0.134,
+        "direct_hit": false
+      },
+      {
+        "step": 8,
+        "pivot": "2026-10-13（火）M1/M2 のLLMサーバーを停止",
+        "probs_b_h_a": [
+          0.487,
+          0.112,
+          0.513
+        ],
+        "max_p": 0.156,
+        "direct_hit": false
+      },
+      {
+        "step": 9,
+        "pivot": "2026-10-09（金）OmniRoute「6モデルの正体",
+        "probs_b_h_a": [
+          0.348,
+          0.029,
+          0.652
+        ],
+        "max_p": 0.226,
+        "direct_hit": false
+      },
+      {
+        "step": 10,
+        "pivot": "2026-11-26（木）M1にGemma 4 12B QA",
+        "probs_b_h_a": [
+          0.197,
+          0.027,
+          0.803
+        ],
+        "max_p": 0.419,
+        "direct_hit": false
+      }
+    ]
+  },
+  "sprt": [
+    {
+      "case": "存在するテーマ",
+      "mode": "beta_density",
+      "steps_taken": 1,
+      "final_status": "accept_h1",
+      "cumulative_llr": 5.128,
+      "wald_expected_h0_steps": 0.66,
+      "latency_ms": 323.8,
+      "probs": [
+        0.928
+      ]
+    },
+    {
+      "case": "存在しないテーマ",
+      "mode": "beta_density",
+      "steps_taken": 1,
+      "final_status": "accept_h0",
+      "cumulative_llr": -9.495,
+      "wald_expected_h0_steps": 0.66,
+      "latency_ms": 324.9,
+      "probs": [
+        0.009
+      ]
+    }
+  ],
+  "akinator": {
+    "target": "H1_PROXY",
+    "identified": "H1_PROXY",
+    "confidence": 0.6954,
+    "converged": false,
+    "questions_asked": 5,
+    "matrix_build_latency_ms": 2026.9,
+    "trace": [
+      {
+        "step": 1,
+        "question": "Is latency abnormally slow (5 seconds or more per single call)?",
+        "ig_bits": 0.442,
+        "answer_yes": false,
+        "top": "H4_BATCH_DRIFT",
+        "top_p": 0.2669
+      },
+      {
+        "step": 2,
+        "question": "Are two GPU models loaded on M1 at the same time?",
+        "ig_bits": 0.254,
+        "answer_yes": false,
+        "top": "H4_BATCH_DRIFT",
+        "top_p": 0.336
+      },
+      {
+        "step": 3,
+        "question": "Does the issue only appear when a directory has more than 12 children?",
+        "ig_bits": 0.28,
+        "answer_yes": false,
+        "top": "H1_PROXY",
+        "top_p": 0.4495
+      },
+      {
+        "step": 4,
+        "question": "Does the error happen before reaching the M1 server (e.g., HTTP 400 Direct IP not allowed)?",
+        "ig_bits": 0.13,
+        "answer_yes": true,
+        "top": "H1_PROXY",
+        "top_p": 0.6855
+      },
+      {
+        "step": 5,
+        "question": "Does the model execute successfully but return 0.0 or missing confidence for yes/no checks?",
+        "ig_bits": 0.003,
+        "answer_yes": false,
+        "top": "H1_PROXY",
+        "top_p": 0.6954
+      }
+    ]
+  }
+}

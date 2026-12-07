@@ -1,0 +1,496 @@
+{
+  "decontaminated": true,
+  "excluded_files": [
+    "05_publication_drafts.md",
+    "06_formal_verification_plan.md",
+    "benchmark_all.py",
+    "benchmark_opencode_rag_vs_sys1.json",
+    "benchmark_results.json",
+    "benchmark_suite_v2.py",
+    "benchmark_v2_results.json",
+    "benchmark_vs_opencode_rag.py",
+    "synthetic_verification.py",
+    "synthetic_verification_results.json"
+  ],
+  "retrieval_comparison": {
+    "brute_force_grep": {
+      "recall_at_1": 0.333,
+      "recall_at_1_ci95": [
+        0.043,
+        0.777
+      ],
+      "recall_at_3": 0.667,
+      "recall_at_3_ci95": [
+        0.223,
+        0.957
+      ],
+      "mcnemar_vs_s1_r1_p": 0.5,
+      "build_ms": 0.0,
+      "avg_search_ms": 4.2,
+      "avg_expansions": 0.0,
+      "avg_api_calls": 0.0,
+      "details": [
+        {
+          "query": "calibration drift and temperature scaling design",
+          "expected": "03_algorithm_catalog.md",
+          "top1_hit": "02_market_and_gap_survey.md",
+          "recall_at_1": false,
+          "recall_at_3": true,
+          "build_ms": 0.0,
+          "search_ms": 3.07
+        },
+        {
+          "query": "先行事例と空白地帯の調査レポート",
+          "expected": "02_market_and_gap_survey.md",
+          "top1_hit": "04_benchmark_report.md",
+          "recall_at_1": false,
+          "recall_at_3": false,
+          "build_ms": 0.0,
+          "search_ms": 5.09
+        },
+        {
+          "query": "HTTP_PROXY をバイパスしてローカル通信するクライアント実装",
+          "expected": "client.py",
+          "top1_hit": "03_algorithm_catalog.md",
+          "recall_at_1": false,
+          "recall_at_3": false,
+          "build_ms": 0.0,
+          "search_ms": 3.99
+        },
+        {
+          "query": "逐次確率比検定で探索を早期打ち切りするコード",
+          "expected": "sprt.py",
+          "top1_hit": "02_market_and_gap_survey.md",
+          "recall_at_1": false,
+          "recall_at_3": true,
+          "build_ms": 0.0,
+          "search_ms": 4.23
+        },
+        {
+          "query": "エントロピー削減量最大の質問を選ぶ探索",
+          "expected": "akinator.py",
+          "top1_hit": "akinator.py",
+          "recall_at_1": true,
+          "recall_at_3": true,
+          "build_ms": 0.0,
+          "search_ms": 4.42
+        },
+        {
+          "query": "Phase 3 の実機ベンチマーク結果と考察",
+          "expected": "04_benchmark_report.md",
+          "top1_hit": "04_benchmark_report.md",
+          "recall_at_1": true,
+          "recall_at_3": true,
+          "build_ms": 0.0,
+          "search_ms": 4.68
+        }
+      ]
+    },
+    "sqlite_fts5": {
+      "recall_at_1": 0.5,
+      "recall_at_1_ci95": [
+        0.118,
+        0.882
+      ],
+      "recall_at_3": 0.5,
+      "recall_at_3_ci95": [
+        0.118,
+        0.882
+      ],
+      "mcnemar_vs_s1_r1_p": 1.0,
+      "build_ms": 14.86,
+      "avg_search_ms": 0.4,
+      "avg_expansions": 0.0,
+      "avg_api_calls": 0.0,
+      "details": [
+        {
+          "query": "calibration drift and temperature scaling design",
+          "expected": "03_algorithm_catalog.md",
+          "top1_hit": "04_benchmark_report.md",
+          "recall_at_1": false,
+          "recall_at_3": false,
+          "build_ms": 14.86,
+          "search_ms": 1.33
+        },
+        {
+          "query": "先行事例と空白地帯の調査レポート",
+          "expected": "02_market_and_gap_survey.md",
+          "top1_hit": "04_benchmark_report.md",
+          "recall_at_1": false,
+          "recall_at_3": false,
+          "build_ms": 14.86,
+          "search_ms": 0.21
+        },
+        {
+          "query": "HTTP_PROXY をバイパスしてローカル通信するクライアント実装",
+          "expected": "client.py",
+          "top1_hit": "tree_search.py",
+          "recall_at_1": false,
+          "recall_at_3": false,
+          "build_ms": 14.86,
+          "search_ms": 0.24
+        },
+        {
+          "query": "逐次確率比検定で探索を早期打ち切りするコード",
+          "expected": "sprt.py",
+          "top1_hit": "sprt.py",
+          "recall_at_1": true,
+          "recall_at_3": true,
+          "build_ms": 14.86,
+          "search_ms": 0.21
+        },
+        {
+          "query": "エントロピー削減量最大の質問を選ぶ探索",
+          "expected": "akinator.py",
+          "top1_hit": "akinator.py",
+          "recall_at_1": true,
+          "recall_at_3": true,
+          "build_ms": 14.86,
+          "search_ms": 0.23
+        },
+        {
+          "query": "Phase 3 の実機ベンチマーク結果と考察",
+          "expected": "04_benchmark_report.md",
+          "top1_hit": "04_benchmark_report.md",
+          "recall_at_1": true,
+          "recall_at_3": true,
+          "build_ms": 14.86,
+          "search_ms": 0.21
+        }
+      ]
+    },
+    "tfidf_vector_rag": {
+      "recall_at_1": 0.5,
+      "recall_at_1_ci95": [
+        0.118,
+        0.882
+      ],
+      "recall_at_3": 0.833,
+      "recall_at_3_ci95": [
+        0.359,
+        0.996
+      ],
+      "mcnemar_vs_s1_r1_p": 1.0,
+      "build_ms": 15.03,
+      "avg_search_ms": 0.4,
+      "avg_expansions": 0.0,
+      "avg_api_calls": 0.0,
+      "details": [
+        {
+          "query": "calibration drift and temperature scaling design",
+          "expected": "03_algorithm_catalog.md",
+          "top1_hit": "04_benchmark_report.md",
+          "recall_at_1": false,
+          "recall_at_3": false,
+          "build_ms": 15.03,
+          "search_ms": 0.25
+        },
+        {
+          "query": "先行事例と空白地帯の調査レポート",
+          "expected": "02_market_and_gap_survey.md",
+          "top1_hit": "04_benchmark_report.md",
+          "recall_at_1": false,
+          "recall_at_3": true,
+          "build_ms": 15.03,
+          "search_ms": 0.28
+        },
+        {
+          "query": "HTTP_PROXY をバイパスしてローカル通信するクライアント実装",
+          "expected": "client.py",
+          "top1_hit": "client.py",
+          "recall_at_1": true,
+          "recall_at_3": true,
+          "build_ms": 15.03,
+          "search_ms": 0.61
+        },
+        {
+          "query": "逐次確率比検定で探索を早期打ち切りするコード",
+          "expected": "sprt.py",
+          "top1_hit": "sprt.py",
+          "recall_at_1": true,
+          "recall_at_3": true,
+          "build_ms": 15.03,
+          "search_ms": 0.39
+        },
+        {
+          "query": "エントロピー削減量最大の質問を選ぶ探索",
+          "expected": "akinator.py",
+          "top1_hit": "akinator.py",
+          "recall_at_1": true,
+          "recall_at_3": true,
+          "build_ms": 15.03,
+          "search_ms": 0.36
+        },
+        {
+          "query": "Phase 3 の実機ベンチマーク結果と考察",
+          "expected": "04_benchmark_report.md",
+          "top1_hit": "01_research_plan.md",
+          "recall_at_1": false,
+          "recall_at_3": true,
+          "build_ms": 15.03,
+          "search_ms": 0.28
+        }
+      ]
+    },
+    "system1_dijkstra": {
+      "recall_at_1": 0.667,
+      "recall_at_1_ci95": [
+        0.223,
+        0.957
+      ],
+      "recall_at_3": 0.667,
+      "recall_at_3_ci95": [
+        0.223,
+        0.957
+      ],
+      "mcnemar_vs_s1_r1_p": 1.0,
+      "build_ms": 0.0,
+      "avg_search_ms": 9564.0,
+      "avg_expansions": 4.0,
+      "avg_api_calls": 23.0,
+      "details": [
+        {
+          "query": "calibration drift and temperature scaling design",
+          "expected": "03_algorithm_catalog.md",
+          "top1_hit": "calibration.py",
+          "recall_at_1": false,
+          "recall_at_3": false,
+          "build_ms": 0.0,
+          "search_ms": 9685.6,
+          "expansions": 4,
+          "leaf_checks": 19,
+          "api_calls": 23
+        },
+        {
+          "query": "先行事例と空白地帯の調査レポート",
+          "expected": "02_market_and_gap_survey.md",
+          "top1_hit": "02_market_and_gap_survey.md",
+          "recall_at_1": true,
+          "recall_at_3": true,
+          "build_ms": 0.0,
+          "search_ms": 9552.8,
+          "expansions": 4,
+          "leaf_checks": 19,
+          "api_calls": 23
+        },
+        {
+          "query": "HTTP_PROXY をバイパスしてローカル通信するクライアント実装",
+          "expected": "client.py",
+          "top1_hit": "NONE",
+          "recall_at_1": false,
+          "recall_at_3": false,
+          "build_ms": 0.0,
+          "search_ms": 9590.7,
+          "expansions": 4,
+          "leaf_checks": 19,
+          "api_calls": 23
+        },
+        {
+          "query": "逐次確率比検定で探索を早期打ち切りするコード",
+          "expected": "sprt.py",
+          "top1_hit": "sprt.py",
+          "recall_at_1": true,
+          "recall_at_3": true,
+          "build_ms": 0.0,
+          "search_ms": 9525.2,
+          "expansions": 4,
+          "leaf_checks": 19,
+          "api_calls": 23
+        },
+        {
+          "query": "エントロピー削減量最大の質問を選ぶ探索",
+          "expected": "akinator.py",
+          "top1_hit": "akinator.py",
+          "recall_at_1": true,
+          "recall_at_3": true,
+          "build_ms": 0.0,
+          "search_ms": 9543.6,
+          "expansions": 4,
+          "leaf_checks": 19,
+          "api_calls": 23
+        },
+        {
+          "query": "Phase 3 の実機ベンチマーク結果と考察",
+          "expected": "04_benchmark_report.md",
+          "top1_hit": "04_benchmark_report.md",
+          "recall_at_1": true,
+          "recall_at_3": true,
+          "build_ms": 0.0,
+          "search_ms": 9486.2,
+          "expansions": 4,
+          "leaf_checks": 19,
+          "api_calls": 23
+        }
+      ]
+    },
+    "system1_heuristic_bfs": {
+      "recall_at_1": 0.667,
+      "recall_at_1_ci95": [
+        0.223,
+        0.957
+      ],
+      "recall_at_3": 0.667,
+      "recall_at_3_ci95": [
+        0.223,
+        0.957
+      ],
+      "mcnemar_vs_s1_r1_p": 1.0,
+      "build_ms": 0.0,
+      "avg_search_ms": 9533.5,
+      "avg_expansions": 4.0,
+      "avg_api_calls": 23.0,
+      "details": [
+        {
+          "query": "calibration drift and temperature scaling design",
+          "expected": "03_algorithm_catalog.md",
+          "top1_hit": "calibration.py",
+          "recall_at_1": false,
+          "recall_at_3": false,
+          "build_ms": 0.0,
+          "search_ms": 9591.1,
+          "expansions": 4,
+          "leaf_checks": 19,
+          "api_calls": 23
+        },
+        {
+          "query": "先行事例と空白地帯の調査レポート",
+          "expected": "02_market_and_gap_survey.md",
+          "top1_hit": "02_market_and_gap_survey.md",
+          "recall_at_1": true,
+          "recall_at_3": true,
+          "build_ms": 0.0,
+          "search_ms": 9458.4,
+          "expansions": 4,
+          "leaf_checks": 19,
+          "api_calls": 23
+        },
+        {
+          "query": "HTTP_PROXY をバイパスしてローカル通信するクライアント実装",
+          "expected": "client.py",
+          "top1_hit": "NONE",
+          "recall_at_1": false,
+          "recall_at_3": false,
+          "build_ms": 0.0,
+          "search_ms": 9533.9,
+          "expansions": 4,
+          "leaf_checks": 19,
+          "api_calls": 23
+        },
+        {
+          "query": "逐次確率比検定で探索を早期打ち切りするコード",
+          "expected": "sprt.py",
+          "top1_hit": "sprt.py",
+          "recall_at_1": true,
+          "recall_at_3": true,
+          "build_ms": 0.0,
+          "search_ms": 9484.3,
+          "expansions": 4,
+          "leaf_checks": 19,
+          "api_calls": 23
+        },
+        {
+          "query": "エントロピー削減量最大の質問を選ぶ探索",
+          "expected": "akinator.py",
+          "top1_hit": "akinator.py",
+          "recall_at_1": true,
+          "recall_at_3": true,
+          "build_ms": 0.0,
+          "search_ms": 9553.0,
+          "expansions": 4,
+          "leaf_checks": 19,
+          "api_calls": 23
+        },
+        {
+          "query": "Phase 3 の実機ベンチマーク結果と考察",
+          "expected": "04_benchmark_report.md",
+          "top1_hit": "04_benchmark_report.md",
+          "recall_at_1": true,
+          "recall_at_3": true,
+          "build_ms": 0.0,
+          "search_ms": 9580.1,
+          "expansions": 4,
+          "leaf_checks": 19,
+          "api_calls": 23
+        }
+      ]
+    }
+  },
+  "monotonic_binary_search": {
+    "total_versions": 32,
+    "expected": "v0.19.0",
+    "found": "v0.19.0",
+    "matched": true,
+    "confidence": 0.9123,
+    "steps": 6,
+    "stopped_by_direct_hit": true,
+    "latency_ms": 2254.0,
+    "trace": [
+      {
+        "step": 1,
+        "pivot": "v0.16.0",
+        "probs": [
+          0.148,
+          0.008,
+          0.852
+        ],
+        "max_p": 0.054,
+        "direct_hit": false
+      },
+      {
+        "step": 2,
+        "pivot": "v0.23.0",
+        "probs": [
+          0.693,
+          0.014,
+          0.307
+        ],
+        "max_p": 0.079,
+        "direct_hit": false
+      },
+      {
+        "step": 3,
+        "pivot": "v0.20.0",
+        "probs": [
+          0.664,
+          0.018,
+          0.336
+        ],
+        "max_p": 0.115,
+        "direct_hit": false
+      },
+      {
+        "step": 4,
+        "pivot": "v0.18.0",
+        "probs": [
+          0.213,
+          0.01,
+          0.787
+        ],
+        "max_p": 0.198,
+        "direct_hit": false
+      },
+      {
+        "step": 5,
+        "pivot": "v0.22.0",
+        "probs": [
+          0.717,
+          0.016,
+          0.283
+        ],
+        "max_p": 0.3,
+        "direct_hit": false
+      },
+      {
+        "step": 6,
+        "pivot": "v0.19.0",
+        "probs": [
+          0.805,
+          0.912,
+          0.195
+        ],
+        "max_p": 0.912,
+        "direct_hit": true
+      }
+    ]
+  }
+}

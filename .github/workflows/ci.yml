@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Run unit and mathematical identity tests
+        run: python -m unittest discover -s experiments -p "test_*.py" -v
+      - name: Run controlled synthetic verification (H1-H5)
+        run: python experiments/synthetic_verification.py
+      - name: Run CLI mock smoke test
+        run: python experiments/run_poc.py --mode mock --root "." --query "calibration drift" --scoring-mode normalized

@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# Env & Secrets
+.env
+.env.*
+!.env.example
+
+# Logs & Outputs
+*.log
+logs/
+outputs/
+*.db
+*.sqlite
+experiments/benchmark_opencode_rag_vs_sys1.json

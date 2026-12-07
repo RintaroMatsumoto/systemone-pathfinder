@@ -1,0 +1,180 @@
+\documentclass[11pt,twocolumn]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage[margin=0.75in]{geometry}
+\usepackage{microtype}
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\newtheorem{remark}{Remark}
+
+\title{When Does Vectorless Tree Search with Calibrated System 1 Decision Models Work?\\Formal Failure Boundaries, Scale Unification, and Empirical Validation}
+
+\author{
+  Rintaro Matsumoto \\
+  Independent Researcher, Tokyo, Japan \\
+  \texttt{systemone-pathfinder (MIT License)}
+}
+
+\date{December 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Non-autoregressive ``System 1'' decision models (e.g., Strands Decider v2, Jev) return calibrated probabilities without generating text, offering an attractive alternative to autoregressive LLM judges in vectorless tree-search RAG (such as LATTICE or PageIndex). However, turning calibrated probabilities into additive $-\log(p)$ edge costs inside multi-step search and sequential control introduces non-trivial mathematical and statistical failure modes. We formalize four governing propositions covering: (1) multi-hop error accumulation with Hoeffding + Union Bound criticality ($\kappa^2/(8M^2) > \log B$) and the exact partition-function term $\sum \log Z_T(u)$ in temperature scaling; (2) the cross-batch normalization paradox in split \texttt{choice} calls ($\max \hat{p} \ge 1/|b|$) and its resolution via parent-level global normalization of parallel \texttt{noul} queries; (3) Fano's impossibility bound and subcritical branching ($\mu_{\text{false}} < 1$) as the true condition for $O(\log |L|)$ expansion; and (4) a Beta-density-ratio Sequential Probability Ratio Test (SPRT) that preserves Wald's likelihood-ratio identity $\mathbb{E}_{H_0}[\exp(\Delta\Lambda_t)] = 1$ for continuous probability streams, alongside a duplicate-free Burnashev-Zigangirov Bayesian binary search. We validate all theoretical predictions on fixed-seed synthetic trees ($H_1$--$H_5$) and evaluate on a local RTX 3060 running \texttt{strands-decider-e2b} over the Python 3.13 standard library (505 files, root branching $B=179$, $N=40$ queries). Our results show that while System 1 pathfinding is not a universal replacement for lexical/hybrid RAG on opaque source trees (FTS5 R@1 = 0.607 vs.\ System 1 R@1 = 0.321), it provides zero-index exploration, 62.4\% API-call reduction on negative queries via Beta SPRT ($p = 0.0025$), and $O(\log N)$ change-point localization on ordered histories.
+\end{abstract}
+
+\section{Introduction}
+Vector-based Retrieval-Augmented Generation (RAG) requires upfront chunking, embedding computation, and index maintenance. Vectorless tree-search approaches such as LATTICE~\cite{lattice2025} and PageIndex bypass vector databases by navigating hierarchical document structures using language model evaluators. Yet using autoregressive ``System 2'' LLMs as node evaluators incurs high latency, high token cost, and uncalibrated confidence scores.
+
+Recently, non-autoregressive \emph{System 1 decision models}---such as Jev~\cite{jev2026} and AWS Strands Decider v2~\cite{strandsdecider2026}---exposed a standardized \texttt{/v1/systemone} interface returning calibrated Bernoulli (\texttt{noul}) and categorical (\texttt{choice}) probabilities in a single forward pass. While widely used for single-shot routing and guardrails, their behavior as \emph{multi-step additive cost evaluators} in classical search and sequential control has not been rigorously characterized.
+
+Rather than claiming universal superiority over Vector+FTS5 RAG, we ask: \textbf{under what mathematical conditions does zero-index multi-step System 1 search succeed, and where does it provably break down?}
+
+Our contributions are threefold:
+\begin{enumerate}
+  \item \textbf{Theoretical Characterization (Section~\ref{sec:theory})}: We derive four propositions establishing the critical conditions for multi-hop path preservation, cross-batch scale unification, information-theoretic observability, and continuous-probability SPRT stopping.
+  \item \textbf{Unified Algorithm Suite (Section~\ref{sec:algorithms})}: We release \texttt{systemone-pathfinder}, a zero-dependency Python library implementing scale-unified $-\log(p)$ best-first search, integrated Beta-density SPRT, duplicate-free Burnashev-Zigangirov binary search, and information-gain active identification.
+  \item \textbf{Controlled \& Public Empirical Validation (Sections~\ref{sec:synthetic}--\ref{sec:live})}: We verify all five deduced hypotheses ($H_1$--$H_5$) on reproducible synthetic benchmarks and report live RTX 3060 (\texttt{strands-decider-e2b}) results on the 505-file Python standard library ($N=40$ queries), explicitly documenting both strengths and negative boundaries.
+\end{enumerate}
+
+\section{Mathematical Framework}
+\label{sec:theory}
+
+Let $\mathcal{T} = (V, E)$ be a rooted tree (or DAG) with root $r \in V$ and leaf set $L \subset V$. Given query $Q$, let $\pi^* = (v_0, v_1, \dots, v_d)$ with $v_0 = r, v_d = Y^* \in L$ be the ground-truth path, and let $C(u)$ be the children of internal node $u$ with branching factor $B_u = |C(u)|$. Edge probabilities are clipped to $[\epsilon, 1-\epsilon]$ with $\epsilon \in (0, 0.5)$, bounding the log-probability error $\delta_k := \log \hat{p}(e_k) - \log p^*(e_k)$ by $|\delta_k| \le M := \log\frac{1-\epsilon}{\epsilon}$. Edge costs are $w(e_k) = -\log \hat{p}(e_k)$ and cumulative path cost is $g(\pi) = \sum_{k=1}^d w(e_k)$.
+
+\subsection{Multi-Hop Error Accumulation and Temperature Scaling}
+
+\begin{proposition}[Path Preservation \& Branching Criticality]
+For a true path $\pi^*$ and competing false path $\pi'$ of depth $d$, $g(\pi^*) < g(\pi')$ holds if and only if
+\begin{equation}
+\Delta_{\mathrm{true}}(\pi^*, \pi') := \sum_{k=1}^d \log \frac{p^*(e_k^*)}{p^*(e_k')} > \sum_{k=1}^d (\delta_k' - \delta_k^*).
+\end{equation}
+\end{proposition}
+
+Note that by Jensen's inequality on the strictly concave logarithm, even an unbiased probability estimator ($\mathbb{E}[\hat{p}] = p^*$) exhibits $\mathbb{E}[\delta_k] < 0$, and sibling edges under a sum-to-one constraint are negatively correlated.
+
+\begin{corollary}[Hoeffding + Union Bound Criticality]
+If $X_k := \delta_k' - \delta_k^*$ are independent across hops with $|X_k| \le 2M$ and effective margin $\Delta_{\mathrm{eff}} := \sum_{k=1}^d (\log \frac{p^*(e_k^*)}{p^*(e_k')} - \mathbb{E}[X_k]) \ge \kappa d$ ($\kappa > 0$), then Hoeffding's inequality and a union bound over at most $B^d - 1$ competing paths yield exponential decay of tree-wide search error whenever
+\begin{equation}
+\frac{\kappa^2}{8M^2} > \log B.
+\end{equation}
+\end{corollary}
+
+\begin{corollary}[Asymmetric Bias vs.\ Unsigned ECE]
+A non-zero Expected Calibration Error (ECE) alone does not necessarily degrade path ranking (e.g., symmetric sharpening $T < 1$ on uniform trees). Path inversion grows monotonically with depth $d$ specifically under \emph{asymmetric overconfidence} on false branches, $\bar{\mu} := \frac{1}{d}\sum_{k=1}^d \mathbb{E}[\delta_k' - \delta_k^*] > 0$, reducing $\kappa$ below the criticality threshold.
+\end{corollary}
+
+\begin{corollary}[Exact Cost under Renormalized Temperature Scaling]
+Applying parent-wise temperature scaling $p_i^{(T)} = p_i^{1/T} / Z_T(u)$ where $Z_T(u) := \sum_{j \in C(u)} p_j^{1/T}$ yields
+\begin{equation}
+g_T(\pi) = \frac{1}{T} g(\pi) + \sum_{k=1}^d \log Z_T(v_{k-1}).
+\end{equation}
+Consequently, $T > 1$ preserves sibling order within the same parent, but \emph{can reverse rankings between same-depth paths} traversing subtrees with different branching factors or entropies, while increasing Min-Heap backtracking even when the heuristic $h(n) = 0$.
+\end{corollary}
+
+\subsection{Cross-Batch Normalization Paradox and Scale Unification}
+
+\begin{proposition}[Cross-Batch Normalization Paradox]
+Suppose $B$ children are partitioned into $K = \lceil B/m \rceil$ batches of size at most $m < B$, and each batch $b$ is scored independently via exclusive softmax (\texttt{choice}, $\sum_{v \in b} \hat{p}(v) = 1$). Even in a completely irrelevant batch where all true probabilities satisfy $p^*(v) \le \epsilon \ll 1/m$, the pigeonhole principle guarantees
+\begin{equation}
+\max_{v \in b} \hat{p}(v) \ge \frac{1}{|b|}.
+\end{equation}
+For small remainder batches ($r = B \bmod m$), this lower bound spikes to $1/r$, causing irrelevant nodes to overtake valid secondary candidates in the global priority queue.
+\end{proposition}
+
+Moreover, mixing unnormalized marginal \texttt{noul} scores ($B > m$) with exclusive \texttt{choice} scores ($2 \le B \le m$) inside the same $-\log(p)$ heap creates an artificial discontinuity at $B=m$. We resolve both issues via \textbf{parent-level global normalization}: parallel \texttt{noul} batches collect raw scores $s(v)$ across all $B$ children, which are then normalized globally per parent as $\hat{p}^{(T)}(v \mid u) = s(v)^{1/T} / \sum_{w \in C(u)} s(w)^{1/T}$ (and $B=1$ receives transition probability $1.0$).
+
+\subsection{Information-Theoretic Observability and Subcritical Branching}
+
+\begin{proposition}[Fano Lower Bound and Subcritical Branching]
+Let $A_k \in \{1, \dots, B\}$ be the true ancestor child at depth $k$ under a uniform prior, and $Z_k$ be the observed node summaries.
+\begin{itemize}
+  \item \textbf{Impossibility}: As $I(A_k; Z_k \mid Q, Z_{<k}) \to 0$, Fano's inequality~\cite{cover2006elements} forces the per-hop error $P_{e,k} \to 1 - 1/B$, degrading expected expansions to $\Omega(|L|)$.
+  \item \textbf{Sufficiency}: A constant mutual information lower bound $I(A_k; Z_k \mid Q) \ge \gamma > 0$ is \emph{insufficient} for $O(\log |L|)$ complexity (e.g., eliminating 1 of 4 branches gives $\gamma = \log_2(4/3) \approx 0.415$ bits yet leaves $\Theta(|L|^{\log_4 3})$ blind search). Expected expansions remain $O(\log |L|)$ when the expected number of false children expanded below the true path cost satisfies the Galton-Watson subcriticality condition $\mu_{\mathrm{false}} < 1$.
+\end{itemize}
+\end{proposition}
+
+\subsection{Beta-Density SPRT for Continuous Probability Streams}
+
+Applying Wald's Bernoulli SPRT boundaries directly to pseudo-Bernoulli expectations $\Delta\tilde{\Lambda}_t = p_t \log\frac{\theta_1}{\theta_0} + (1-p_t)\log\frac{1-\theta_1}{1-\theta_0}$ violates the likelihood-ratio identity: by Jensen's inequality on $\exp(\cdot)$, $\mathbb{E}_{H_0}[\exp(\Delta\tilde{\Lambda}_t)] < 1$ whenever $p_t \in (0,1)$ and $\theta_0 \neq \theta_1$.
+
+\begin{proposition}[Beta-Density SPRT]
+Modeling continuous \texttt{noul} observations $p_t \in (0, 1)$ under $H_0: \mathrm{Beta}(a_0, b_0)$ vs.\ $H_1: \mathrm{Beta}(a_1, b_1)$ with $a_i = \theta_i \kappa$, $b_i = (1-\theta_i)\kappa$, the exact log-density ratio
+\begin{equation}
+\Delta\Lambda_t = \log\frac{\mathrm{B}(a_0, b_0)}{\mathrm{B}(a_1, b_1)} + (a_1 - a_0)\log p_t + (b_1 - b_0)\log(1 - p_t)
+\end{equation}
+satisfies $\mathbb{E}_{H_0}[\exp(\Delta\Lambda_t)] = 1$. Accumulating $\Lambda_t = \sum_{k=1}^t \Delta\Lambda_k$ with Wald~\cite{wald1945sequential} bounds $A = \log\frac{1-\beta}{\alpha}$ (\texttt{ACCEPT\_H1}) and $B = \log\frac{\beta}{1-\alpha}$ (\texttt{ACCEPT\_H0}) preserves $(\alpha, \beta)$ error control under i.i.d.\ sampling, with expected stopping time $\mathbb{E}[N \mid H_0] \approx \frac{(1-\alpha)B + \alpha A}{-D_{\mathrm{KL}}(f_0 \| f_1)}$.
+\end{proposition}
+
+\section{Algorithms}
+\label{sec:algorithms}
+We implement four modules in \texttt{systemone-pathfinder} using only the Python standard library:
+\begin{enumerate}
+  \item \textbf{Scale-Unified Tree/Graph Pathfinder}: Min-Heap best-first search with DAG relaxation (\texttt{best\_g}), optional \texttt{beam\_width}, leaf $h(\text{leaf}) = 0$ heuristic best-first mode, leaf \texttt{noul} sufficiency check, and integrated Beta-density SPRT early stopping.
+  \item \textbf{Burnashev-Zigangirov Bayesian Binary Search}: Prohibits re-querying previously evaluated pivots (eliminating deterministic double-counting) and separates direct point verification (\texttt{is\_here} via \texttt{noul}) from binary interval updates (\texttt{before} vs.\ \texttt{after} clipped at error floor $\eta$)~\cite{burnashev1974interval}.
+  \item \textbf{Beta-Density / Bernoulli SPRT Monitor}: Supports both continuous probability density ratios and binarized Bernoulli observations.
+  \item \textbf{Active Information-Gain Searcher}: Constructs the likelihood matrix $P(q_j=\text{yes} \mid h_i)$ in parallel batches and greedily maximizes Shannon mutual information under conditional independence.
+\end{enumerate}
+
+\section{Controlled Synthetic Verification ($H_1$--$H_5$)}
+\label{sec:synthetic}
+To verify Propositions 1--4 free of corpus artifacts, we evaluate fixed-seed synthetic benchmarks (\texttt{synthetic\_verification.py}):
+\begin{itemize}
+  \item \textbf{$H_1$ (Asymmetric Bias Collapse, $B=4$, $N=50$)}: Calibrated edge scoring maintained $\text{R@1} = 1.000$ across depths $d \in \{2,4,6,8\}$, whereas injecting asymmetric overconfidence on false branches collapsed R@1 from $1.000$ ($d=2$) to $0.240$ ($d=4$), $0.040$ ($d=6$), and $0.000$ ($d=8$) (McNemar $p < 10^{-5}$).
+  \item \textbf{$H_2$ (Cross-Batch Paradox, $m=10$, $N=80$)}: Local \texttt{choice} splitting collapsed at $B=32$ (remainder $r=2$) to $\text{R@1} = 0.013$ and $B=64$ to $0.463$, whereas globally normalized parallel \texttt{noul} maintained $0.662$ and $0.637$ (McNemar $p < 10^{-3}$).
+  \item \textbf{$H_3$ (Observability Phase Transition, $4^4=256$ leaves, $N=50$)}: Increasing parent-label opacity $\rho$ from $0.0$ to $0.8$ increased mean expansions from $4.00$ to $54.86$ and leaf checks from $1.00$ to $31.76$ (Wilcoxon $p < 10^{-6}$).
+  \item \textbf{$H_4$ (Beta SPRT Bounds, $N=500$)}: Under $(\alpha=0.05, \beta=0.10)$ and $(\theta_0=0.35, \theta_1=0.55, \kappa=4)$, empirical Type I/II error rates were $0.016$ and $0.054$ with mean stopping steps $6.28$ ($H_0$) and $7.46$ ($H_1$) vs.\ Wald predictions $4.55$ and $5.67$ (accounting for discrete overshoot).
+  \item \textbf{$H_5$ (Binary Bayes $O(\log N)$ Scaling, 10\% flip noise, $N=40$)}: Across sequence lengths $N \in \{32, 128, 512, 1024\}$, mean steps scaled logarithmically ($8.78 \to 9.88 \to 13.68 \to 15.93$) with $95.0\%$--$100.0\%$ exact-match rate and $0$ duplicate pivot queries.
+\end{itemize}
+
+\section{Live Experiments on RTX 3060}
+\label{sec:live}
+
+We run \texttt{StrandsAgents/strands-decider-E2B-gemma4-v2-2611} (bf16, $\approx 9.8\text{ GB}$ VRAM) on a single RTX 3060 (12 GB) via \texttt{/v1/systemone}.
+
+\subsection{Large-Scale Public Corpus: Python 3.13 Stdlib ($N=40$)}
+To avoid benchmark self-contamination and small-tree exhaustion, we evaluate on the Python 3.13 standard library (\texttt{Lib/}, excluding \texttt{site-packages}, \texttt{test}, \texttt{tkinter}, etc.): \textbf{505 \texttt{.py} files} with root branching factor \textbf{$B=179$}, using 28 positive intent-based queries and 12 negative queries (30\%) absent from the stdlib. Table~\ref{tab:stdlib} summarizes the positive results.
+
+\begin{table}[t]
+\centering
+\caption{Python 3.13 Stdlib Retrieval (505 files, 28 positive queries). CI95 via Clopper-Pearson.}
+\label{tab:stdlib}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+Method & R@1 [95\% CI] & R@3 & Build (ms) & Search (ms) \\
+\midrule
+Brute-Force Grep & 0.357 [0.186, 0.559] & 0.643 & 0.0 & 18.9 \\
+SQLite FTS5 (BM25) & \textbf{0.607} [0.406, 0.785] & \textbf{0.893} & 3745.2 & 0.7 \\
+TF-IDF Vector RAG & 0.214 [0.083, 0.410] & 0.643 & 255.1 & 8.5 \\
+System 1 (No SPRT) & 0.321 [0.159, 0.524] & 0.321 & \textbf{0.0} & 19552.0 \\
+System 1 (+ Beta SPRT) & 0.214 [0.083, 0.410] & 0.214 & \textbf{0.0} & 10143.3 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\textbf{Key Findings from Table~\ref{tab:stdlib} and Negative Ablation}:
+\begin{enumerate}
+  \item \textbf{SPRT Speed--Recall Tradeoff}: On the 12 negative queries, Beta SPRT ($\theta_0=0.20, \theta_1=0.75$) achieved a \textbf{100\% early-stop rate}, reducing mean API calls from $50.58$ ($19.56\text{ s}$) to $19.00$ ($8.71\text{ s}$, Wilcoxon $p = 0.0025$) with $0\%$ false positives. However, on positive queries, this aggressive separation caused a $0.714$ false-rejection rate by halting after 1--2 irrelevant leaf checks before Min-Heap backtracking could recover (reducing R@1 from $0.321$ to $0.214$).
+  \item \textbf{Boundary vs.\ Lexical RAG}: Because our file adapter summarizes leaves by their first non-empty line (often license headers or imports in Python source files), parent/file labels exhibit high opacity ($\rho$), favoring FTS5 BM25 (R@1 $0.607$ vs.\ $0.321$, McNemar $p = 0.057$). Furthermore, scoring $B=179$ root children in 10-question \texttt{noul} batches consumes 18 API calls ($\approx 8.5\text{ s}$) at depth 0 alone.
+\end{enumerate}
+
+\subsection{Ordered-History Binary Search and Active Diagnosis}
+On a 32-version release history with a non-central change point (\texttt{v0.19.0}), Burnashev-Zigangirov binary search located \texttt{v0.19.0} in 6 unique steps ($2.25\text{ s}$, direct-hit confidence $0.9123$). On a 49-section chronological engineering log, it ranked the target date first ($5.74\text{ s}$, 0 duplicate pivots, confidence $0.4195$). On a 5-hypothesis fault diagnosis task, active information-gain search ranked the target hypothesis first ($2.03\text{ s}$ matrix build, confidence $0.6954$, below the $0.85$ auto-stop threshold).
+
+\section{Conclusion and Practical Guidelines}
+System 1 pathfinding is \textbf{not} a general-purpose replacement for indexed lexical/hybrid RAG on opaque source trees or flat logs. Its practical value lies in three targeted regimes: (1) zero-index exploration of semantically structured documentation trees using lightweight/fast System 1 inference; (2) natural-language \texttt{git bisect} via duplicate-free Burnashev-Zigangirov binary search; and (3) statistical early stopping of hopeless agent loops via calibrated Beta-density SPRT---provided $\theta_0, \theta_1$ are tuned conservatively enough to permit backtracking on positive queries.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}
