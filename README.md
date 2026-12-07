@@ -5,7 +5,7 @@
 
 **Zero-dependency Python library, CLI (`sys1-find`), and built-in MCP stdio server for using local & cloud System 1 decision models (`Strands Decider v2`, `Jev`, `Laya`, `Gemini`, `OpenAI-compatible`, `AWS Bedrock`) inside classical search and sequential control algorithms.**
 
-> Technical Report (LaTeX): [paper/main.tex](paper/main.tex) | Publishing Playbook: [docs/07_publishing_playbook.md](docs/07_publishing_playbook.md)
+> [User Manual (English)](docs/USER_MANUAL_en.md) | [日本語 README](README_ja.md) | [日本語マニュアル・用語解説](docs/USER_MANUAL_ja.md) | [Technical Report (LaTeX)](paper/main.tex) | [Publishing Playbook](docs/07_publishing_playbook.md)
 
 ---
 
@@ -104,6 +104,9 @@ result = finder.search("Where is calibration drift handled?", root_id=".")
 
 ## Documentation
 
+- [docs/USER_MANUAL_en.md](docs/USER_MANUAL_en.md) : User Manual (English)
+- [docs/USER_MANUAL_ja.md](docs/USER_MANUAL_ja.md) : User Manual & Glossary (Japanese)
+- [README_ja.md](README_ja.md) : Japanese README
 - [docs/01_research_plan.md](docs/01_research_plan.md) : Research plan & roadmap
 - [docs/02_market_and_gap_survey.md](docs/02_market_and_gap_survey.md) : Literature & gap survey
 - [docs/03_algorithm_catalog.md](docs/03_algorithm_catalog.md) : Algorithm specifications
