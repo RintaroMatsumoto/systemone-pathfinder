@@ -4,7 +4,7 @@
 
 **System 1 Pathfinder（システムワン・パスファインダー）** は、事前のデータベース（Vector DB）や目次インデックスを一切作らずに、手元のフォルダや変更履歴から目的の情報を探し出すための **外部依存ゼロ・Python ライブラリ／CLI（`sys1-find`）／MCP サーバー** です。
 
-文章を生成する代わりに「どれくらい関係がありそうか」という確率だけを素早く返す **System 1 デシジョンモデル**（ローカルの `Strands Decider v2` / `Laya`、クラウドの `Jev` / `Google Gemini` / `OpenAI互換` / `Amazon AWS Bedrock`）を道案内に使います。
+文章を生成する代わりに「どれくらい関係がありそうか」という確率だけを素早く返す **ネイティブ System 1 デシジョンモデル**（ローカルの `Strands Decider v2` / `Laya`、クラウドの `Jev` / Google `gemini-decision-1`）を道案内に使います。
 
 ---
 
@@ -37,7 +37,7 @@ sys1-find tree --provider mock --root "." --query "Beta-density SPRT" --json
 sys1-find bisect --provider mock --git-log --repo "." --query "Beta SPRT" --json
 ```
 
-詳しい使い方・5 プロバイダ（ローカル／クラウド）の切り替え・MCP 設定・**わかりやすい用語解説（英語の略語の読み方つき）** は、**[ユーザーマニュアル (docs/USER_MANUAL_ja.md)](docs/USER_MANUAL_ja.md)** をご覧ください。
+詳しい使い方・3 プロバイダ（`systemone` / `gemini` / `mock`）の切り替え・MCP 設定・**わかりやすい用語解説（英語の略語の読み方つき）** は、**[ユーザーマニュアル (docs/USER_MANUAL_ja.md)](docs/USER_MANUAL_ja.md)** をご覧ください。
 
 ---
 

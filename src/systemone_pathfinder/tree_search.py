@@ -18,6 +18,7 @@
 
 from __future__ import annotations
 
+import ast
 import heapq
 import logging
 import math
@@ -113,6 +114,8 @@ class SearchResult:
     leaf_checks: int = 0
     api_calls: int = 0
     total_latency_ms: float = 0.0
+    total_input_tokens: int = 0
+    total_output_tokens: int = 0
     stopped_by_sprt: bool = False
     trace: List[TraceStep] = field(default_factory=list)
 
@@ -233,6 +236,80 @@ class FileSystemTreeAdapter:
         return ""
 
 
+class AstSummaryTreeAdapter(FileSystemTreeAdapter):
+    """Python ファイルのモジュール docstring とトップレベル定義をオンデマンド抽出する木アダプタ。
+
+    事前インデックス構築は一切行わず（構築時間 0 ms）、ノード訪問時に ast.parse のみで要約を生成する。
+    """
+
+    def _summarize_path(self, path: Path, is_leaf: bool) -> str:
+        """ファイル（.py）またはディレクトリの AST ベース構造要約を返す。"""
+        if is_leaf:
+            if path.suffix.lower() != ".py":
+                return super()._summarize_path(path, is_leaf)
+            try:
+                source = path.read_text(encoding="utf-8", errors="replace")
+                tree = ast.parse(source)
+            except (SyntaxError, OSError, ValueError):
+                return super()._summarize_path(path, is_leaf)
+
+            raw_doc = ast.get_docstring(tree) or ""
+            doc_line = ""
+            for ln in raw_doc.splitlines():
+                stripped = ln.strip()
+                if stripped:
+                    doc_line = stripped[: self._preview_chars]
+                    break
+
+            syms: List[str] = []
+            for node in tree.body:
+                if isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+                    syms.append(node.name)
+                    if len(syms) >= 3:
+                        break
+
+            if doc_line and syms:
+                return f"File {path.name}: {doc_line} [symbols: {', '.join(syms)}]"
+            if doc_line:
+                return f"File {path.name}: {doc_line}"
+            if syms:
+                return f"File {path.name}: [symbols: {', '.join(syms)}]"
+            return super()._summarize_path(path, is_leaf)
+
+        init_doc = ""
+        init_path = path / "__init__.py"
+        if init_path.is_file() and "__init__.py" not in self._exclude_files:
+            try:
+                init_tree = ast.parse(init_path.read_text(encoding="utf-8", errors="replace"))
+                raw_init_doc = ast.get_docstring(init_tree) or ""
+                for ln in raw_init_doc.splitlines():
+                    stripped = ln.strip()
+                    if stripped:
+                        init_doc = stripped[: self._preview_chars]
+                        break
+            except (SyntaxError, OSError, ValueError):
+                init_doc = ""
+
+        try:
+            sample = [
+                e.name
+                for e in sorted(path.iterdir(), key=lambda x: x.name.lower())
+                if not e.name.startswith(".")
+                and e.name not in self._skip_dirs
+                and e.name not in self._exclude_files
+            ][:5]
+        except OSError:
+            sample = []
+
+        if init_doc and sample:
+            return f"Dir {path.name}: {init_doc} [contains: {', '.join(sample)}]"
+        if init_doc:
+            return f"Dir {path.name}: {init_doc}"
+        if sample:
+            return f"Dir {path.name} [contains: {', '.join(sample)}]"
+        return super()._summarize_path(path, is_leaf)
+
+
 class Pathfinder:
     """-log(p) 累積コストと Min-Heap を用いた階層木・グラフ経路探索エンジン。"""
 
@@ -294,6 +371,7 @@ class Pathfinder:
         # グラフ緩和用: 各ノードの既知最小 g_cost を保持（DAG・グラフ対応）
         best_g: Dict[str, float] = {root_node.node_id: 0.0}
         checked_leaves: Set[str] = set()
+        token_acc = [0, 0]
 
         while heap and result.expansions < self._max_expansions and len(result.targets) < top_k:
             _, g_cost, depth, node_id, path = heapq.heappop(heap)
@@ -306,7 +384,7 @@ class Pathfinder:
                 if node_id in checked_leaves:
                     continue
                 checked_leaves.add(node_id)
-                suff_prob, lat = self._check_leaf_sufficiency(query, node)
+                suff_prob, lat = self._check_leaf_sufficiency(query, node, token_acc=token_acc)
                 result.leaf_checks += 1
                 result.api_calls += 1
                 result.total_latency_ms += lat
@@ -339,7 +417,7 @@ class Pathfinder:
                 continue
 
             result.expansions += 1
-            probs_by_id, call_count, lat = self._score_children(query, node, children)
+            probs_by_id, call_count, lat = self._score_children(query, node, children, token_acc=token_acc)
             result.api_calls += call_count
             result.total_latency_ms += lat
 
@@ -383,6 +461,8 @@ class Pathfinder:
                 )
             )
 
+        result.total_input_tokens = token_acc[0]
+        result.total_output_tokens = token_acc[1]
         return result
 
     def _score_children(
@@ -390,10 +470,13 @@ class Pathfinder:
         query: str,
         parent: TreeNode,
         children: Sequence[TreeNode],
+        token_acc: List[int] | None = None,
     ) -> Tuple[Dict[str, float], int, float]:
         """子ノード群を統一された確率尺度で評価し、ノード ID -> 確率マップを返す。"""
         if self._scoring_mode == "noul_independent":
-            raw_scores, calls, total_lat = self._score_children_noul_raw(query, parent, children)
+            raw_scores, calls, total_lat = self._score_children_noul_raw(
+                query, parent, children, token_acc=token_acc
+            )
             scaled = {
                 nid: apply_binary_temperature_scaling(p, self._temperature, self._epsilon)
                 for nid, p in raw_scores.items()
@@ -407,7 +490,9 @@ class Pathfinder:
 
         if len(children) > self._batch_size:
             # 大規模分岐: 並列 noul で全子の絶対関連度を収集した後、親ノード全体でグローバル正規化
-            raw_scores, calls, total_lat = self._score_children_noul_raw(query, parent, children)
+            raw_scores, calls, total_lat = self._score_children_noul_raw(
+                query, parent, children, token_acc=token_acc
+            )
             normalized = apply_temperature_scaling(
                 raw_scores,
                 temperature=self._temperature,
@@ -426,6 +511,9 @@ class Pathfinder:
             }
         }
         resp = self._client.decide(state=state, questions=questions)
+        if token_acc is not None:
+            token_acc[0] += getattr(resp, "input_tokens", 0)
+            token_acc[1] += getattr(resp, "output_tokens", 0)
         ans = resp.answers.get("next_branch", {})
         raw_probs = ans.get("probabilities", {})
         scaled = apply_temperature_scaling(
@@ -444,6 +532,7 @@ class Pathfinder:
         query: str,
         parent: TreeNode,
         children: Sequence[TreeNode],
+        token_acc: List[int] | None = None,
     ) -> Tuple[Dict[str, float], int, float]:
         """複数 noul 質問を並列バッチで評価し、各子ノードの生の独立関連確率を返す。"""
         all_probs: Dict[str, float] = {}
@@ -465,6 +554,9 @@ class Pathfinder:
                 for i, child in enumerate(batch)
             }
             resp = self._client.decide(state=state, questions=questions)
+            if token_acc is not None:
+                token_acc[0] += getattr(resp, "input_tokens", 0)
+                token_acc[1] += getattr(resp, "output_tokens", 0)
             calls += 1
             total_lat += resp.latency_ms
 
@@ -475,7 +567,12 @@ class Pathfinder:
 
         return all_probs, calls, total_lat
 
-    def _check_leaf_sufficiency(self, query: str, leaf: TreeNode) -> Tuple[float, float]:
+    def _check_leaf_sufficiency(
+        self,
+        query: str,
+        leaf: TreeNode,
+        token_acc: List[int] | None = None,
+    ) -> Tuple[float, float]:
         """葉ノードの本文がクエリに答える十分性を持つか noul で判定する。"""
         content = self._adapter.read_leaf_content(leaf.node_id)
         state = f"Query: {query}\nDocument: {leaf.label}\nContent:\n{content}"
@@ -486,6 +583,9 @@ class Pathfinder:
             }
         }
         resp = self._client.decide(state=state, questions=questions)
+        if token_acc is not None:
+            token_acc[0] += getattr(resp, "input_tokens", 0)
+            token_acc[1] += getattr(resp, "output_tokens", 0)
         ans = resp.answers.get("is_sufficient", {})
         prob = self._extract_noul_prob(ans, default=0.0)
         return clip_prob(prob, self._epsilon), resp.latency_ms

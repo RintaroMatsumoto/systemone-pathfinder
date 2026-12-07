@@ -3,7 +3,7 @@
 [![CI](https://github.com/RintaroMatsumoto/systemone-pathfinder/actions/workflows/ci.yml/badge.svg)](https://github.com/RintaroMatsumoto/systemone-pathfinder/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-**Zero-dependency Python library, CLI (`sys1-find`), and built-in MCP stdio server for using local & cloud System 1 decision models (`Strands Decider v2`, `Jev`, `Laya`, `Gemini`, `OpenAI-compatible`, `AWS Bedrock`) inside classical search and sequential control algorithms.**
+**Zero-dependency Python library, CLI (`sys1-find`), and built-in MCP stdio server for using local & cloud native System 1 decision models (`Strands Decider v2`, `Jev`, `Laya`, `Gemini Decisions API`) inside classical search and sequential control algorithms.**
 
 > [User Manual (English)](docs/USER_MANUAL_en.md) | [日本語 README](README_ja.md) | [日本語マニュアル・用語解説](docs/USER_MANUAL_ja.md) | [Technical Report (LaTeX)](paper/main.tex) | [Publishing Playbook](docs/07_publishing_playbook.md)
 
@@ -15,7 +15,7 @@
 pip install -e .
 cp .env.example .env
 
-# 1. Check provider connectivity (local Strands Decider / Jev / Gemini / OpenAI / Bedrock / mock)
+# 1. Check provider connectivity (local Strands Decider / Jev / Gemini Decisions API / mock)
 sys1-find health --provider mock --json
 
 # 2. Zero-index RAG-less tree search
@@ -32,9 +32,7 @@ Switch providers seamlessly via `DECIDER_PROVIDER` in `.env` or `--provider`:
 | `DECIDER_PROVIDER` | Backends | Dependencies |
 | :--- | :--- | :--- |
 | `systemone` *(default)* | Local `Strands Decider v2` / `Laya`, Cloud `Jev` (`/v1/systemone`) | stdlib only |
-| `gemini` | Google Gemini REST API (`GEMINI_API_KEY`) | stdlib only |
-| `openai_compat` | OpenAI / Ollama / vLLM / OpenRouter (`/v1/chat/completions`) | stdlib only |
-| `bedrock` | Amazon AWS Bedrock Converse API (`AWS_REGION`) | optional (`pip install ".[aws]"`) |
+| `gemini` | Google Gemini Decisions API (`v1beta/decisions`, `gemini-decision-1`) | stdlib only |
 | `mock` | Offline rule-based mock for CI & testing | stdlib only |
 
 ### MCP Server Integration (Claude Code / Cursor / OpenCode / Antigravity)

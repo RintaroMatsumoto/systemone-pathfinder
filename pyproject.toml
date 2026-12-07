@@ -36,9 +36,6 @@ classifiers = [
 ]
 dependencies = []
 
-[project.optional-dependencies]
-aws = ["boto3>=1.34"]
-
 [project.scripts]
 sys1-find = "systemone_pathfinder.cli:main"
 

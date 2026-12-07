@@ -30,7 +30,7 @@ from systemone_pathfinder.stats import (
     mcnemar_exact_test,
     wilcoxon_signed_rank_test,
 )
-from systemone_pathfinder.tree_search import Pathfinder, TreeNode
+from systemone_pathfinder.tree_search import AstSummaryTreeAdapter, Pathfinder, TreeNode
 
 
 class InMemoryTreeAdapter:
@@ -377,29 +377,23 @@ class TestSPRTAndBinaryBayesAndAkinator(unittest.TestCase):
 
 
 class TestProvidersCliAndMcp(unittest.TestCase):
-    """5 プロバイダ・JSON パーサ・CLI (`sys1-find`)・MCP JSON-RPC サーバーの統合テスト。"""
+    """3 プロバイダ・AstSummaryTreeAdapter・CLI (`sys1-find`)・MCP JSON-RPC サーバーの統合テスト。"""
 
-    def test_provider_factory_and_json_parser(self) -> None:
+    def test_provider_factory_three_providers(self) -> None:
+        from systemone_pathfinder.client import SystemOneHttpClient
         from systemone_pathfinder.config import PathfinderConfig
-        from systemone_pathfinder.providers import (
-            GeminiDecisionClient,
-            OpenAICompatibleDecisionClient,
-            _parse_json_answers,
-            create_client,
-        )
+        from systemone_pathfinder.providers import GeminiDecisionClient, create_client
 
-        # Mock / SystemOne / Gemini / OpenAI-compat のファクトリ生成
         for prov, cls, key in (
             ("mock", MockDecisionClient, ""),
+            ("systemone", SystemOneHttpClient, ""),
             ("gemini", GeminiDecisionClient, "dummy-key"),
-            ("openai_compat", OpenAICompatibleDecisionClient, "dummy-key"),
         ):
             cfg = PathfinderConfig(
                 provider=prov,  # type: ignore[arg-type]
                 endpoint="http://127.0.0.1:8001",
                 model="test-model",
                 api_key=key,
-                aws_region="us-east-1",
                 timeout_sec=5.0,
                 temperature=1.0,
                 prob_epsilon=1e-6,
@@ -409,16 +403,38 @@ class TestProvidersCliAndMcp(unittest.TestCase):
             )
             self.assertIsInstance(create_client(cfg), cls)
 
-        # Markdown コードフェンス付き JSON からの確率正規化パース
-        raw = '```json\n{"branch": {"probabilities": {"c_0": 0.6, "c_1": 0.2}}, "rel": {"noul": 0.88}}\n```'
-        questions = {
-            "branch": {"type": "choice", "criteria": {"c_0": "A", "c_1": "B"}},
-            "rel": {"type": "noul", "instructions": "relevant?"},
-        }
-        parsed = _parse_json_answers(raw, questions)
-        self.assertAlmostEqual(sum(parsed["branch"]["probabilities"].values()), 1.0, places=6)
-        self.assertEqual(parsed["branch"]["choice"], "c_0")
-        self.assertAlmostEqual(parsed["rel"]["noul"], 0.88, places=6)
+    def test_ast_summary_tree_adapter(self) -> None:
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            pkg = root / "mypkg"
+            pkg.mkdir()
+            (pkg / "__init__.py").write_text('"""Sample package docstring."""\n', encoding="utf-8")
+            good_py = pkg / "worker.py"
+            good_py.write_text(
+                '"""Worker module for async jobs.\n\nMore details.\n"""\n\n'
+                "class JobRunner:\n    pass\n\n"
+                "def run_once():\n    return 1\n\n"
+                "async def run_async():\n    return 2\n",
+                encoding="utf-8",
+            )
+            bad_py = pkg / "broken.py"
+            bad_py.write_text("# Fallback head line\ndef broken(:\n    pass\n", encoding="utf-8")
+
+            adapter = AstSummaryTreeAdapter(root)
+            good_node = adapter.get_node(str(good_py))
+            self.assertTrue(good_node.is_leaf)
+            self.assertIn("Worker module for async jobs.", good_node.summary)
+            self.assertIn("[symbols: JobRunner, run_once, run_async]", good_node.summary)
+
+            bad_node = adapter.get_node(str(bad_py))
+            self.assertTrue(bad_node.is_leaf)
+            self.assertIn("Fallback head line", bad_node.summary)
+
+            pkg_node = adapter.get_node(str(pkg))
+            self.assertFalse(pkg_node.is_leaf)
+            self.assertIn("Sample package docstring.", pkg_node.summary)
 
     def test_mcp_jsonrpc_initialize_list_and_call(self) -> None:
         import json
@@ -430,7 +446,6 @@ class TestProvidersCliAndMcp(unittest.TestCase):
             endpoint="",
             model="mock",
             api_key="",
-            aws_region="us-east-1",
             timeout_sec=5.0,
             temperature=1.0,
             prob_epsilon=1e-6,
@@ -461,6 +476,45 @@ class TestProvidersCliAndMcp(unittest.TestCase):
         payload = json.loads(call_resp["result"]["content"][0]["text"])
         self.assertTrue(payload["healthy"])
         self.assertEqual(payload["provider"], "mock")
+
+    def test_mcp_stdio_subprocess_e2e(self) -> None:
+        import json
+        import subprocess
+
+        requests = "\n".join(
+            [
+                json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}),
+                json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}}),
+                json.dumps(
+                    {
+                        "jsonrpc": "2.0",
+                        "id": 3,
+                        "method": "tools/call",
+                        "params": {"name": "health_check", "arguments": {}},
+                    }
+                ),
+            ]
+        ) + "\n"
+        proc = subprocess.run(
+            ["py", "-m", "systemone_pathfinder.cli", "mcp", "--provider", "mock"],
+            input=requests,
+            text=True,
+            capture_output=True,
+            timeout=15,
+            check=False,
+        )
+        self.assertEqual(proc.returncode, 0, msg=proc.stderr)
+        lines = [ln for ln in proc.stdout.splitlines() if ln.strip()]
+        self.assertEqual(len(lines), 3)
+        r1, r2, r3 = (json.loads(ln) for ln in lines)
+        self.assertEqual(r1["id"], 1)
+        self.assertIn("protocolVersion", r1["result"])
+        self.assertEqual(r2["id"], 2)
+        self.assertEqual([t["name"] for t in r2["result"]["tools"]], ["search_tree", "bisect_history", "health_check"])
+        self.assertEqual(r3["id"], 3)
+        health_payload = json.loads(r3["result"]["content"][0]["text"])
+        self.assertTrue(health_payload["healthy"])
+        self.assertEqual(health_payload["provider"], "mock")
 
     def test_cli_health_tree_and_bisect(self) -> None:
         import io

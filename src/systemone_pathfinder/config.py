@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-ProviderName = Literal["systemone", "gemini", "openai_compat", "bedrock", "mock"]
+ProviderName = Literal["systemone", "gemini", "mock"]
 
 
 @dataclass(frozen=True)
@@ -18,7 +18,6 @@ class PathfinderConfig:
     endpoint: str
     model: str
     api_key: str
-    aws_region: str
     timeout_sec: float
     temperature: float
     prob_epsilon: float
@@ -61,10 +60,10 @@ def load_config(project_root: Path | None = None) -> PathfinderConfig:
         load_dotenv(Path.cwd() / ".env")
 
     raw_provider = os.getenv("DECIDER_PROVIDER", "systemone").strip().lower()
-    if raw_provider not in ("systemone", "gemini", "openai_compat", "bedrock", "mock"):
+    if raw_provider not in ("systemone", "gemini", "mock"):
         raise ValueError(
             f"Unsupported DECIDER_PROVIDER={raw_provider!r}. "
-            "Choose from: systemone, gemini, openai_compat, bedrock, mock"
+            "Choose from: systemone, gemini, mock"
         )
     provider: ProviderName = raw_provider  # type: ignore[assignment]
 
@@ -72,31 +71,23 @@ def load_config(project_root: Path | None = None) -> PathfinderConfig:
     default_endpoint = {
         "systemone": "http://127.0.0.1:8001",
         "gemini": "https://generativelanguage.googleapis.com/v1beta",
-        "openai_compat": "https://api.openai.com/v1",
-        "bedrock": "",
         "mock": "",
     }[provider]
     default_model = {
         "systemone": "strands-decider-e2b",
         "gemini": "gemini-decision-1",
-        "openai_compat": "gpt-4o-mini",
-        "bedrock": "anthropic.claude-3-5-haiku-20241022-v1:0",
         "mock": "mock",
     }[provider]
 
     api_key = os.getenv("DECIDER_API_KEY", "").strip()
-    if not api_key:
-        if provider == "gemini":
-            api_key = os.getenv("GEMINI_API_KEY", "").strip()
-        elif provider == "openai_compat":
-            api_key = os.getenv("OPENAI_API_KEY", "").strip()
+    if not api_key and provider == "gemini":
+        api_key = os.getenv("GEMINI_API_KEY", "").strip()
 
     return PathfinderConfig(
         provider=provider,
         endpoint=os.getenv("DECIDER_ENDPOINT", default_endpoint).rstrip("/"),
         model=os.getenv("DECIDER_MODEL", default_model),
         api_key=api_key,
-        aws_region=os.getenv("AWS_REGION", os.getenv("AWS_DEFAULT_REGION", "us-east-1")),
         timeout_sec=float(os.getenv("DECIDER_TIMEOUT_SEC", "10.0")),
         temperature=float(os.getenv("DECIDER_TEMPERATURE", "1.0")),
         prob_epsilon=float(os.getenv("DECIDER_PROB_EPSILON", "1e-6")),

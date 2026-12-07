@@ -35,22 +35,16 @@ def _apply_cli_overrides(cfg: PathfinderConfig, args: argparse.Namespace) -> Pat
         default_ep = {
             "systemone": "http://127.0.0.1:8001",
             "gemini": "https://generativelanguage.googleapis.com/v1beta",
-            "openai_compat": "https://api.openai.com/v1",
-            "bedrock": "",
             "mock": "",
         }[prov]
         default_model = {
             "systemone": "strands-decider-e2b",
             "gemini": "gemini-decision-1",
-            "openai_compat": "gpt-4o-mini",
-            "bedrock": "anthropic.claude-3-5-haiku-20241022-v1:0",
             "mock": "mock",
         }[prov]
         api_key = cfg.api_key
         if prov == "gemini" and os.getenv("GEMINI_API_KEY"):
             api_key = os.getenv("GEMINI_API_KEY", "").strip()
-        elif prov == "openai_compat" and os.getenv("OPENAI_API_KEY"):
-            api_key = os.getenv("OPENAI_API_KEY", "").strip()
         updates.update({"provider": prov, "endpoint": default_ep, "model": default_model, "api_key": api_key})
 
     if getattr(args, "endpoint", None):
@@ -65,7 +59,7 @@ def _apply_cli_overrides(cfg: PathfinderConfig, args: argparse.Namespace) -> Pat
 def _add_common_provider_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--provider",
-        choices=["systemone", "gemini", "openai_compat", "bedrock", "mock"],
+        choices=["systemone", "gemini", "mock"],
         default=None,
         help="デシジョンモデルプロバイダ（未指定時は DECIDER_PROVIDER または systemone）",
     )

@@ -38,12 +38,6 @@ cd systemone-pathfinder
 pip install -e .
 ```
 
-※ **Amazon（AWS Bedrock）** を使う場合だけ、次のコマンドで `aws` オプションを追加してください。
-
-```bash
-pip install -e ".[aws]"
-```
-
 ---
 
 ## 3. API と接続先の具体的な設定手順
@@ -56,7 +50,7 @@ pip install -e ".[aws]"
 cp .env.example .env
 ```
 
-次に、使いたい AI に合わせて **以下の 5 パターンのどれか 1 つ** を `.env` にそのまま書き込んでください。
+次に、使いたい System 1 プロバイダに合わせて **以下の 3 パターンのどれか 1 つ** を `.env` にそのまま書き込んでください。
 
 ### パターン①：Google Gemini Decisions API (`gemini-decision-1`) を使う場合（クラウドで一番手軽・ネイティブ System 1）
 1. [Google AI Studio](https://aistudio.google.com/) で API キーを発行します。
@@ -71,23 +65,7 @@ cp .env.example .env
    sys1-find health --json
    ```
 
-### パターン②：OpenAI / Ollama（ローカル LLM）/ OpenRouter を使う場合
-- **OpenAI を使う場合**: OpenAI のダッシュボードでキーを発行し、`.env` に書きます。
-  ```ini
-  DECIDER_PROVIDER=openai_compat
-  DECIDER_ENDPOINT=https://api.openai.com/v1
-  DECIDER_MODEL=gpt-4o-mini
-  OPENAI_API_KEY=sk-ここにあなたのAPIキーを貼る
-  ```
-- **手元の Ollama（完全無料ローカル）を使う場合**: Ollama を起動した状態で `.env` に書きます（API キーは空で OK）。
-  ```ini
-  DECIDER_PROVIDER=openai_compat
-  DECIDER_ENDPOINT=http://127.0.0.1:11434/v1
-  DECIDER_MODEL=qwen2.5:7b
-  OPENAI_API_KEY=
-  ```
-
-### パターン③：ローカルの Strands Decider v2 / Laya を使う場合（一番高精度・本来の構成）
+### パターン②：ローカルの Strands Decider v2 / Laya を使う場合（ローカル推論）
 1. 別のターミナル等で `strands-decider serve` 等を起動し、`/v1/systemone` を待ち受けます（例: ポート `8001`）。
 2. `.env` にその URL とモデル名を書きます：
    ```ini
@@ -97,7 +75,7 @@ cp .env.example .env
    DECIDER_API_KEY=
    ```
 
-### パターン④：クラウド版 Jev（`/v1/systemone`）を使う場合
+### パターン③：クラウド版 Jev（`/v1/systemone`）を使う場合
 Jev で取得したエンドポイント URL と API キーを `.env` に書きます：
 ```ini
 DECIDER_PROVIDER=systemone
@@ -105,15 +83,6 @@ DECIDER_ENDPOINT=https://api.jev.ai
 DECIDER_MODEL=jev-v1
 DECIDER_API_KEY=ここにJevのAPIキーを貼る
 ```
-
-### パターン⑤：Amazon AWS Bedrock を使う場合
-1. `pip install -e ".[aws]"` を実行し、`aws configure`（または `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` の環境変数）で AWS 認証を通しておきます。
-2. `.env` にリージョンとモデル ID を書きます：
-   ```ini
-   DECIDER_PROVIDER=bedrock
-   DECIDER_MODEL=anthropic.claude-3-5-haiku-20241022-v1:0
-   AWS_REGION=us-east-1
-   ```
 
 > [!TIP]
 > **コマンド実行時に一時的に切り替えることもできます**

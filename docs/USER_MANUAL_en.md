@@ -39,17 +39,11 @@ cd systemone-pathfinder
 pip install -e .
 ```
 
-If you plan to use **Amazon AWS Bedrock**, install the optional extra:
-
-```bash
-pip install -e ".[aws]"
-```
-
 ---
 
 ## 3. Configuring Local & Cloud Providers (Step-by-Step)
 
-Copy `.env.example` to `.env` in your working directory (or export environment variables) and paste one of the five configurations below:
+Copy `.env.example` to `.env` in your working directory (or export environment variables) and paste one of the configurations below:
 
 1. **Google Gemini Decisions API (`gemini-decision-1`, native System 1)**: Get an API key from [Google AI Studio](https://aistudio.google.com/):
    ```ini
@@ -57,32 +51,19 @@ Copy `.env.example` to `.env` in your working directory (or export environment v
    DECIDER_MODEL=gemini-decision-1
    GEMINI_API_KEY=your-gemini-api-key
    ```
-2. **OpenAI / Ollama (local) / OpenRouter**:
-   ```ini
-   DECIDER_PROVIDER=openai_compat
-   DECIDER_ENDPOINT=https://api.openai.com/v1   # or http://127.0.0.1:11434/v1 for local Ollama
-   DECIDER_MODEL=gpt-4o-mini                  # or qwen2.5:7b for Ollama
-   OPENAI_API_KEY=your-openai-key             # leave empty for local Ollama
-   ```
-3. **Local Strands Decider v2 / Laya (native `/v1/systemone`)**: Start `strands-decider serve` on port `8001`:
+2. **Local Strands Decider v2 / Laya (native `/v1/systemone`)**: Start `strands-decider serve` on port `8001`:
    ```ini
    DECIDER_PROVIDER=systemone
    DECIDER_ENDPOINT=http://127.0.0.1:8001
    DECIDER_MODEL=strands-decider-e2b
    DECIDER_API_KEY=
    ```
-4. **Cloud Jev (`/v1/systemone`)**:
+3. **Cloud Jev (`/v1/systemone`)**:
    ```ini
    DECIDER_PROVIDER=systemone
    DECIDER_ENDPOINT=https://api.jev.ai
    DECIDER_MODEL=jev-v1
    DECIDER_API_KEY=your-jev-api-key
-   ```
-5. **Amazon AWS Bedrock**: Install extras (`pip install -e ".[aws]"`), configure AWS CLI (`aws configure`), and set:
-   ```ini
-   DECIDER_PROVIDER=bedrock
-   DECIDER_MODEL=anthropic.claude-3-5-haiku-20241022-v1:0
-   AWS_REGION=us-east-1
    ```
 
 Verify connectivity anytime with `sys1-find health --json`. You can also override settings per command using `--provider`, `--endpoint`, and `--model`.

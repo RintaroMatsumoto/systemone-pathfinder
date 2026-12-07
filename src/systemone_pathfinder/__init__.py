@@ -13,15 +13,11 @@ from .calibration import (
 from .client import DecisionClient, MockDecisionClient, SystemOneHttpClient, SystemOneResponse
 from .config import PathfinderConfig, ProviderName, load_config
 from .heuristics import keyword_overlap_heuristic
-from .providers import (
-    BedrockDecisionClient,
-    GeminiDecisionClient,
-    OpenAICompatibleDecisionClient,
-    create_client,
-)
+from .providers import GeminiDecisionClient, create_client
 from .sprt import SPRTMode, SPRTMonitor, SPRTStatus
 from .stats import bootstrap_ci, clopper_pearson_ci, mcnemar_exact_test, wilcoxon_signed_rank_test
 from .tree_search import (
+    AstSummaryTreeAdapter,
     FileSystemTreeAdapter,
     FoundTarget,
     Pathfinder,
@@ -37,7 +33,7 @@ __all__ = [
     "__version__",
     "AkinatorResult",
     "AkinatorSearcher",
-    "BedrockDecisionClient",
+    "AstSummaryTreeAdapter",
     "BinarySearchResult",
     "DecisionClient",
     "FileSystemTreeAdapter",
@@ -45,7 +41,6 @@ __all__ = [
     "GeminiDecisionClient",
     "Hypothesis",
     "MockDecisionClient",
-    "OpenAICompatibleDecisionClient",
     "Pathfinder",
     "PathfinderConfig",
     "ProbabilisticBinarySearch",
