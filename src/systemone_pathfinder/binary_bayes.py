@@ -13,12 +13,14 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Sequence, Set, Tuple
+from typing import Any, Dict, List, Literal, Sequence, Set, Tuple
 
 from .calibration import clip_prob
 from .client import DecisionClient
 
 logger = logging.getLogger(__name__)
+
+BinarySearchMode = Literal["point", "transition"]
 
 
 @dataclass(frozen=True)
@@ -63,17 +65,21 @@ class ProbabilisticBinarySearch:
         direct_hit_threshold: float = 0.80,
         max_steps: int = 16,
         prob_epsilon: float = 1e-6,
+        mode: BinarySearchMode = "point",
     ) -> None:
         if not 0.0 < error_floor < 0.5:
             raise ValueError("error_floor must be in (0, 0.5)")
         if not 0.5 <= direct_hit_threshold <= 1.0:
             raise ValueError("direct_hit_threshold must be in [0.5, 1.0]")
+        if mode not in ("point", "transition"):
+            raise ValueError(f"Unsupported mode: {mode!r}. Choose 'point' or 'transition'.")
         self._client = client
         self._eta = error_floor
         self._stop_conf = stop_confidence
         self._direct_hit_thresh = direct_hit_threshold
         self._max_steps = max_steps
         self._epsilon = prob_epsilon
+        self._mode: BinarySearchMode = mode
 
     def search(
         self,
@@ -114,7 +120,10 @@ class ProbabilisticBinarySearch:
         stopped_direct = False
 
         for step_num in range(1, min(self._max_steps, n) + 1):
-            pivot = self._select_unqueried_median(posterior, queried)
+            if self._mode == "transition":
+                pivot = self._select_transition_pivot(posterior, queried)
+            else:
+                pivot = self._select_unqueried_median(posterior, queried)
             if pivot is None:
                 break
             queried.add(pivot)
@@ -124,6 +133,51 @@ class ProbabilisticBinarySearch:
                 f"Ordered Sequence Position: {pivot + 1} of {n} ({item_labels[pivot]})\n"
                 f"Observation at Position:\n{items[pivot][:2500]}"
             )
+
+            if self._mode == "transition":
+                questions = {
+                    "post_transition": {
+                        "type": "noul",
+                        "instructions": (
+                            "Does this observation ALREADY exhibit the post-transition target condition "
+                            "described in the Target Query (i.e., the change occurred AT OR BEFORE this position)?"
+                        ),
+                    }
+                }
+                resp = self._client.decide(state=state, questions=questions)
+                total_lat += resp.latency_ms
+
+                p_post_raw = self._parse_noul_only(resp.answers, "post_transition")
+                q_post = clip_prob(p_post_raw, self._eta)
+                q_pre = 1.0 - q_post
+
+                # 真の初回変化点 i* <= pivot なら pivot は既に変化後 (post)、i* > pivot なら変化前 (pre)
+                updated = [
+                    posterior[i] * (q_post if i <= pivot else q_pre)
+                    for i in range(n)
+                ]
+                norm = sum(updated)
+                if norm > 0.0:
+                    posterior = [v / norm for v in updated]
+
+                map_idx = max(range(n), key=lambda idx: posterior[idx])
+                max_p = posterior[map_idx]
+                trace.append(
+                    BinarySearchStep(
+                        step=step_num,
+                        pivot_index=pivot,
+                        pivot_label=item_labels[pivot],
+                        probs=(q_post, 0.0, q_pre),
+                        max_posterior=max_p,
+                        map_index=map_idx,
+                        latency_ms=resp.latency_ms,
+                        direct_hit=False,
+                    )
+                )
+                if max_p >= self._stop_conf:
+                    break
+                continue
+
             questions = {
                 "is_here": {
                     "type": "noul",
@@ -245,6 +299,31 @@ class ProbabilisticBinarySearch:
             p_here_raw = float(raw_probs["here"])
         p_here = clip_prob(p_here_raw if p_here_raw is not None else self._epsilon, self._epsilon)
         return p_before, p_here, p_after
+
+    def _parse_noul_only(self, answers: Dict[str, Dict[str, Any]], key_name: str) -> float:
+        """transition モード用の単一 noul 確率を安全に抽出する。"""
+        ans = answers.get(key_name, {})
+        for k in ("noul", "probability", "confidence"):
+            if k in ans and ans[k] is not None:
+                return clip_prob(float(ans[k]), self._epsilon)
+        return 0.5
+
+    @staticmethod
+    def _select_transition_pivot(probs: Sequence[float], queried: Set[int]) -> int | None:
+        """transition モード: 累積確率 P(i* <= p) が 0.5 に最も近い未評価ピボット p < n-1 を返す。"""
+        n = len(probs)
+        best_idx: int | None = None
+        best_dist = float("inf")
+        acc = 0.0
+        for idx in range(n - 1):
+            acc += probs[idx]
+            if idx in queried:
+                continue
+            dist = abs(acc - 0.5)
+            if dist < best_dist:
+                best_dist = dist
+                best_idx = idx
+        return best_idx
 
     @staticmethod
     def _select_unqueried_median(probs: Sequence[float], queried: Set[int]) -> int | None:

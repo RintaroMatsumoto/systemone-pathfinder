@@ -28,21 +28,21 @@
 \maketitle
 
 \begin{abstract}
-Non-autoregressive ``System 1'' decision models (e.g., Strands Decider v2, Jev) return calibrated probabilities without generating text, offering an attractive alternative to autoregressive LLM judges in vectorless tree-search RAG (such as LATTICE or PageIndex). However, turning calibrated probabilities into additive $-\log(p)$ edge costs inside multi-step search and sequential control introduces non-trivial mathematical and statistical failure modes. We formalize four governing propositions covering: (1) multi-hop error accumulation with Hoeffding + Union Bound criticality ($\kappa^2/(8M^2) > \log B$) and the exact partition-function term $\sum \log Z_T(u)$ in temperature scaling; (2) the cross-batch normalization paradox in split \texttt{choice} calls ($\max \hat{p} \ge 1/|b|$) and its resolution via parent-level global normalization of parallel \texttt{noul} queries; (3) Fano's impossibility bound and subcritical branching ($\mu_{\text{false}} < 1$) as the true condition for $O(\log |L|)$ expansion; and (4) a Beta-density-ratio Sequential Probability Ratio Test (SPRT) that preserves Wald's likelihood-ratio identity $\mathbb{E}_{H_0}[\exp(\Delta\Lambda_t)] = 1$ for continuous probability streams, alongside a duplicate-free Burnashev-Zigangirov Bayesian binary search. We validate all theoretical predictions on fixed-seed synthetic trees ($H_1$--$H_5$) and evaluate on a local RTX 3060 running \texttt{strands-decider-e2b} over the Python 3.13 standard library (505 files, root branching $B=179$, $N=40$ queries). Our results show that while System 1 pathfinding is not a universal replacement for lexical/hybrid RAG on opaque source trees (FTS5 R@1 = 0.607 vs.\ System 1 R@1 = 0.321), it provides zero-index exploration, 62.4\% API-call reduction on negative queries via Beta SPRT ($p = 0.0025$), and $O(\log N)$ change-point localization on ordered histories.
+Non-autoregressive ``System 1'' decision models (e.g., Gemini Decisions API \texttt{gemini-decision-1}, Strands Decider v2, Jev) return calibrated probabilities without generating output tokens, offering a compelling alternative to autoregressive LLM judges in vectorless tree-search RAG (such as LATTICE or PageIndex). However, converting probabilities into additive $-\log(p)$ edge costs inside multi-step search and sequential control introduces non-trivial mathematical and statistical failure modes. We formalize four governing propositions covering: (1) multi-hop error accumulation with Hoeffding + Union Bound criticality ($\kappa^2/(8M^2) > \log B$) and the exact partition-function term $\sum \log Z_T(u)$ in temperature scaling; (2) the cross-batch normalization paradox in split \texttt{choice} calls ($\max \hat{p} \ge 1/|b|$) and its resolution via parent-level global normalization of parallel \texttt{noul} queries; (3) Fano's impossibility bound and subcritical branching ($\mu_{\text{false}} < 1$) as the true condition for $O(\log |L|)$ expansion; and (4) a Beta-density-ratio Sequential Probability Ratio Test (SPRT) preserving Wald's identity $\mathbb{E}_{H_0}[\exp(\Delta\Lambda_t)] = 1$, alongside a duplicate-free Burnashev-Zigangirov Bayesian binary search separating point matching (\texttt{point}) from monotonic change-point localization (\texttt{transition}). We validate all theoretical predictions on fixed-seed synthetic trees (Exp~0: $H_1$--$H_5$) and execute a six-experiment empirical suite (Exp~1--6) over the 505-file Python 3.13 standard library ($B=179$, $N=100$ queries) comparing cloud System~1 (\texttt{gemini-decision-1}), autoregressive LLMs (\texttt{gemini-3.5-flash-lite} under batched, dense 179-way, and LATTICE-style sparse top-5 prompts), local System~1 (\texttt{strands-decider-e2b}), lexical baselines (\texttt{Grep}, \texttt{SQLite FTS5}, \texttt{TF-IDF}), and Dense/Hybrid RAG (\texttt{gemini-embedding-001} + RRF). Cloud System~1 achieves \textbf{R@1 = 0.9714} (Semantic \textbf{1.0000}) with \textbf{0 output tokens}, outperforming \texttt{SQLite FTS5} ($0.7429$, $p = 0.000402$) and matching/exceeding \texttt{Dense Embedding RAG} ($0.8857$, build $72.9\text{ s}$) with a break-even horizon of $Q^* = 267\text{--}1077$ queries. Against fair sparse top-5 and dense LLM judges, System~1 is \textbf{3.2--6.3$\times$ faster} on positive queries ($p < 10^{-6}$). Beta SPRT eliminates \textbf{88.17\%--90.82\%} of negative-query API calls ($p = 2\times 10^{-6}$) at \textbf{0.0\%} false-rejection rate; \texttt{transition}-mode binary search achieves \textbf{100.0\%} exact match across $N \in \{32,64,128\}$ with 0 duplicate pivots; and a filename-masked ablation (Exp~6) proves that on-demand AST summarization raises R@1 from \textbf{0.4500 to 0.8500} ($p = 0.000402$) while halving search latency ($p = 0.000624$).
 \end{abstract}
 
 \section{Introduction}
-Vector-based Retrieval-Augmented Generation (RAG) requires upfront chunking, embedding computation, and index maintenance. Vectorless tree-search approaches such as LATTICE~\cite{lattice2025} and PageIndex bypass vector databases by navigating hierarchical document structures using language model evaluators. Yet using autoregressive ``System 2'' LLMs as node evaluators incurs high latency, high token cost, and uncalibrated confidence scores.
+Vector-based Retrieval-Augmented Generation (RAG) requires upfront chunking, embedding computation, and index maintenance. Vectorless tree-search approaches such as LATTICE~\cite{lattice2025} and PageIndex bypass vector databases by navigating hierarchical document structures using language model evaluators. Yet using autoregressive ``System 2'' LLMs as node evaluators incurs output-token overhead, latency spikes on negative queries, and uncalibrated confidence scores.
 
-Recently, non-autoregressive \emph{System 1 decision models}---such as Jev~\cite{jev2026} and AWS Strands Decider v2~\cite{strandsdecider2026}---exposed a standardized \texttt{/v1/systemone} interface returning calibrated Bernoulli (\texttt{noul}) and categorical (\texttt{choice}) probabilities in a single forward pass. While widely used for single-shot routing and guardrails, their behavior as \emph{multi-step additive cost evaluators} in classical search and sequential control has not been rigorously characterized.
+Recently, non-autoregressive \emph{System 1 decision models}---such as Google's \texttt{gemini-decision-1} (\texttt{/v1beta/decisions}), Jev~\cite{jev2026}, and AWS Strands Decider v2~\cite{strandsdecider2026} (\texttt{/v1/systemone})---exposed standardized interfaces returning calibrated Bernoulli (\texttt{noul}) and categorical (\texttt{choice}) probabilities in a single forward pass with zero generated tokens. While widely used for single-shot routing and guardrails, their behavior as \emph{multi-step additive cost evaluators} in classical search and sequential control has not been rigorously characterized.
 
-Rather than claiming universal superiority over Vector+FTS5 RAG, we ask: \textbf{under what mathematical conditions does zero-index multi-step System 1 search succeed, and where does it provably break down?}
+Rather than claiming universal superiority over indexed RAG across all regimes, we ask: \textbf{under what mathematical conditions does zero-index multi-step System 1 search succeed, how does it compare fairly against autoregressive LLMs, lexical indexes, and dense embedding RAG, and where does it provably break down?}
 
 Our contributions are threefold:
 \begin{enumerate}
-  \item \textbf{Theoretical Characterization (Section~\ref{sec:theory})}: We derive four propositions establishing the critical conditions for multi-hop path preservation, cross-batch scale unification, information-theoretic observability, and continuous-probability SPRT stopping.
-  \item \textbf{Unified Algorithm Suite (Section~\ref{sec:algorithms})}: We release \texttt{systemone-pathfinder}, a zero-dependency Python library implementing scale-unified $-\log(p)$ best-first search, integrated Beta-density SPRT, duplicate-free Burnashev-Zigangirov binary search, and information-gain active identification.
-  \item \textbf{Controlled \& Public Empirical Validation (Sections~\ref{sec:synthetic}--\ref{sec:live})}: We verify all five deduced hypotheses ($H_1$--$H_5$) on reproducible synthetic benchmarks and report live RTX 3060 (\texttt{strands-decider-e2b}) results on the 505-file Python standard library ($N=40$ queries), explicitly documenting both strengths and negative boundaries.
+  \item \textbf{Theoretical Characterization (Section~\ref{sec:theory})}: We derive four propositions establishing critical conditions for multi-hop path preservation, cross-batch scale unification, information-theoretic observability, and continuous-probability SPRT stopping.
+  \item \textbf{Unified Algorithm Suite (Section~\ref{sec:algorithms})}: We release \texttt{systemone-pathfinder}, a zero-dependency Python library, CLI (\texttt{sys1-find}), and MCP stdio server implementing scale-unified $-\log(p)$ best-first search, on-demand AST summarization (\texttt{AstSummaryTreeAdapter}), integrated Beta-density SPRT, dual-mode (\texttt{point} / \texttt{transition}) Burnashev-Zigangirov binary search, and active information-gain identification.
+  \item \textbf{Controlled \& Large-Scale Empirical Validation (Sections~\ref{sec:synthetic}--\ref{sec:live})}: We verify all five deduced hypotheses (Exp~0: $H_1$--$H_5$) on reproducible synthetic benchmarks and execute six live experiments (Exp~1--6) covering single-step task-separated calibration, 505-file retrieval against both lexical and Dense/Hybrid RAG plus three LLM prompting regimes, SPRT Pareto curves, \texttt{transition}-mode bisect, batch-context sensitivity, and filename-masked observability ablation.
 \end{enumerate}
 
 \section{Mathematical Framework}
@@ -59,7 +59,7 @@ For a true path $\pi^*$ and competing false path $\pi'$ of depth $d$, $g(\pi^*) 
 \end{equation}
 \end{proposition}
 
-Note that by Jensen's inequality on the strictly concave logarithm, even an unbiased probability estimator ($\mathbb{E}[\hat{p}] = p^*$) exhibits $\mathbb{E}[\delta_k] < 0$, and sibling edges under a sum-to-one constraint are negatively correlated.
+By Jensen's inequality on the strictly concave logarithm, even an unbiased probability estimator ($\mathbb{E}[\hat{p}] = p^*$) exhibits $\mathbb{E}[\delta_k] < 0$, and sibling edges under a sum-to-one constraint are negatively correlated.
 
 \begin{corollary}[Hoeffding + Union Bound Criticality]
 If $X_k := \delta_k' - \delta_k^*$ are independent across hops with $|X_k| \le 2M$ and effective margin $\Delta_{\mathrm{eff}} := \sum_{k=1}^d (\log \frac{p^*(e_k^*)}{p^*(e_k')} - \mathbb{E}[X_k]) \ge \kappa d$ ($\kappa > 0$), then Hoeffding's inequality and a union bound over at most $B^d - 1$ competing paths yield exponential decay of tree-wide search error whenever
@@ -90,7 +90,7 @@ Suppose $B$ children are partitioned into $K = \lceil B/m \rceil$ batches of siz
 For small remainder batches ($r = B \bmod m$), this lower bound spikes to $1/r$, causing irrelevant nodes to overtake valid secondary candidates in the global priority queue.
 \end{proposition}
 
-Moreover, mixing unnormalized marginal \texttt{noul} scores ($B > m$) with exclusive \texttt{choice} scores ($2 \le B \le m$) inside the same $-\log(p)$ heap creates an artificial discontinuity at $B=m$. We resolve both issues via \textbf{parent-level global normalization}: parallel \texttt{noul} batches collect raw scores $s(v)$ across all $B$ children, which are then normalized globally per parent as $\hat{p}^{(T)}(v \mid u) = s(v)^{1/T} / \sum_{w \in C(u)} s(w)^{1/T}$ (and $B=1$ receives transition probability $1.0$).
+Mixing unnormalized marginal \texttt{noul} scores ($B > m$) with exclusive \texttt{choice} scores ($2 \le B \le m$) inside the same $-\log(p)$ heap also creates an artificial discontinuity at $B=m$. We resolve both issues via \textbf{parent-level global normalization}: parallel \texttt{noul} batches collect raw scores $s(v)$ across all $B$ children, normalized globally per parent as $\hat{p}^{(T)}(v \mid u) = s(v)^{1/T} / \sum_{w \in C(u)} s(w)^{1/T}$ ($B=1$ receives transition probability $1.0$).
 
 \subsection{Information-Theoretic Observability and Subcritical Branching}
 
@@ -118,61 +118,153 @@ satisfies $\mathbb{E}_{H_0}[\exp(\Delta\Lambda_t)] = 1$. Accumulating $\Lambda_t
 \label{sec:algorithms}
 We implement four modules in \texttt{systemone-pathfinder} using only the Python standard library:
 \begin{enumerate}
-  \item \textbf{Scale-Unified Tree/Graph Pathfinder}: Min-Heap best-first search with DAG relaxation (\texttt{best\_g}), optional \texttt{beam\_width}, leaf $h(\text{leaf}) = 0$ heuristic best-first mode, leaf \texttt{noul} sufficiency check, and integrated Beta-density SPRT early stopping.
-  \item \textbf{Burnashev-Zigangirov Bayesian Binary Search}: Prohibits re-querying previously evaluated pivots (eliminating deterministic double-counting) and separates direct point verification (\texttt{is\_here} via \texttt{noul}) from binary interval updates (\texttt{before} vs.\ \texttt{after} clipped at error floor $\eta$)~\cite{burnashev1974interval}.
+  \item \textbf{Scale-Unified Tree/Graph Pathfinder}: Min-Heap best-first search with DAG relaxation (\texttt{best\_g}), optional \texttt{beam\_width}, leaf $h(\text{leaf}) = 0$ heuristic best-first mode, on-demand \texttt{AstSummaryTreeAdapter} (0~ms build), leaf \texttt{noul} sufficiency check, and integrated Beta-density SPRT early stopping.
+  \item \textbf{Dual-Mode Burnashev-Zigangirov Bayesian Binary Search}: Prohibits re-querying previously evaluated pivots~\cite{burnashev1974interval}. Supports \texttt{point} mode (separating \texttt{is\_here} via \texttt{noul} from \texttt{before}/\texttt{after} interval updates) and \texttt{transition} mode (true \texttt{git bisect} for monotonic predicates: querying $p_{\text{post}} = P(\text{pivot} \ge i^*)$ at the unqueried cumulative-median pivot $p < n-1$ and updating $i \le p$ by $q_{\text{post}}$ vs.\ $i > p$ by $1 - q_{\text{post}}$).
   \item \textbf{Beta-Density / Bernoulli SPRT Monitor}: Supports both continuous probability density ratios and binarized Bernoulli observations.
-  \item \textbf{Active Information-Gain Searcher}: Constructs the likelihood matrix $P(q_j=\text{yes} \mid h_i)$ in parallel batches and greedily maximizes Shannon mutual information under conditional independence.
+  \item \textbf{Active Information-Gain Searcher}: Constructs the likelihood matrix $P(q_j=\text{yes} \mid h_i)$ in parallel batches and greedily maximizes Shannon mutual information.
 \end{enumerate}
 
-\section{Controlled Synthetic Verification ($H_1$--$H_5$)}
+\section{Exp 0: Controlled Synthetic Verification ($H_1$--$H_5$)}
 \label{sec:synthetic}
 To verify Propositions 1--4 free of corpus artifacts, we evaluate fixed-seed synthetic benchmarks (\texttt{synthetic\_verification.py}):
 \begin{itemize}
-  \item \textbf{$H_1$ (Asymmetric Bias Collapse, $B=4$, $N=50$)}: Calibrated edge scoring maintained $\text{R@1} = 1.000$ across depths $d \in \{2,4,6,8\}$, whereas injecting asymmetric overconfidence on false branches collapsed R@1 from $1.000$ ($d=2$) to $0.240$ ($d=4$), $0.040$ ($d=6$), and $0.000$ ($d=8$) (McNemar $p < 10^{-5}$).
+  \item \textbf{$H_1$ (Asymmetric Bias Collapse, $B=4$, $N=50$)}: Calibrated edge scoring maintained $\text{R@1} = 1.000$ across depths $d \in \{2,4,6,8\}$, whereas asymmetric overconfidence on false branches collapsed R@1 from $1.000$ ($d=2$) to $0.240$ ($d=4$), $0.040$ ($d=6$), and $0.000$ ($d=8$) (McNemar $p < 10^{-5}$).
   \item \textbf{$H_2$ (Cross-Batch Paradox, $m=10$, $N=80$)}: Local \texttt{choice} splitting collapsed at $B=32$ (remainder $r=2$) to $\text{R@1} = 0.013$ and $B=64$ to $0.463$, whereas globally normalized parallel \texttt{noul} maintained $0.662$ and $0.637$ (McNemar $p < 10^{-3}$).
   \item \textbf{$H_3$ (Observability Phase Transition, $4^4=256$ leaves, $N=50$)}: Increasing parent-label opacity $\rho$ from $0.0$ to $0.8$ increased mean expansions from $4.00$ to $54.86$ and leaf checks from $1.00$ to $31.76$ (Wilcoxon $p < 10^{-6}$).
-  \item \textbf{$H_4$ (Beta SPRT Bounds, $N=500$)}: Under $(\alpha=0.05, \beta=0.10)$ and $(\theta_0=0.35, \theta_1=0.55, \kappa=4)$, empirical Type I/II error rates were $0.016$ and $0.054$ with mean stopping steps $6.28$ ($H_0$) and $7.46$ ($H_1$) vs.\ Wald predictions $4.55$ and $5.67$ (accounting for discrete overshoot).
-  \item \textbf{$H_5$ (Binary Bayes $O(\log N)$ Scaling, 10\% flip noise, $N=40$)}: Across sequence lengths $N \in \{32, 128, 512, 1024\}$, mean steps scaled logarithmically ($8.78 \to 9.88 \to 13.68 \to 15.93$) with $95.0\%$--$100.0\%$ exact-match rate and $0$ duplicate pivot queries.
+  \item \textbf{$H_4$ (Beta SPRT Bounds, $N=500$)}: Under $(\alpha=0.05, \beta=0.10)$ and $(\theta_0=0.35, \theta_1=0.55, \kappa=4)$, empirical Type I/II error rates were $0.016$ and $0.054$ with mean stopping steps $6.28$ ($H_0$) and $7.46$ ($H_1$) vs.\ Wald predictions $4.55$ and $5.67$.
+  \item \textbf{$H_5$ (Binary Bayes $O(\log N)$ Scaling, 10\% flip noise, $N=40$)}: Across $N \in \{32, 128, 512, 1024\}$, mean steps scaled logarithmically ($8.78 \to 9.88 \to 13.68 \to 15.93$) with $95.0\%$--$100.0\%$ exact-match rate and $0$ duplicate pivots.
 \end{itemize}
 
-\section{Live Experiments on RTX 3060}
+\section{Live Experiments (Exp 1--6)}
 \label{sec:live}
 
-We run \texttt{StrandsAgents/strands-decider-E2B-gemma4-v2-2611} (bf16, $\approx 9.8\text{ GB}$ VRAM) on a single RTX 3060 (12 GB) via \texttt{/v1/systemone}.
+We compare three decision backends---cloud native System~1 (\texttt{gemini-decision-1}), autoregressive LLM (\texttt{gemini-3.5-flash-lite}, JSON mode), and local System~1 (\texttt{strands-decider-e2b} on RTX 3060 12~GB)---against lexical baselines (\texttt{Grep}, \texttt{SQLite FTS5}, \texttt{TF-IDF}) and neural RAG (\texttt{gemini-embedding-001} Dense RAG and Hybrid Dense+FTS5 RRF). All numbers match \texttt{experiments/revalidation\_summary.json}.
 
-\subsection{Large-Scale Public Corpus: Python 3.13 Stdlib ($N=40$)}
-To avoid benchmark self-contamination and small-tree exhaustion, we evaluate on the Python 3.13 standard library (\texttt{Lib/}, excluding \texttt{site-packages}, \texttt{test}, \texttt{tkinter}, etc.): \textbf{505 \texttt{.py} files} with root branching factor \textbf{$B=179$}, using 28 positive intent-based queries and 12 negative queries (30\%) absent from the stdlib. Table~\ref{tab:stdlib} summarizes the positive results.
+\subsection{Exp 1: Task-Separated Calibration, Latency, and Token Footprint}
+Across $N=200$ isolated judgments (100 leaf-sufficiency \texttt{noul} + 100 branch-selection \texttt{choice}, 6--10 candidates), Table~\ref{tab:exp1} exposes both overall and task-separated calibration. \texttt{gemini-decision-1} achieves near-perfect branch calibration ($\text{ECE}_{\text{br}} = 0.0010$, $\text{ECE}_{\text{leaf}} = 0.0421$, Brier $= 0.0022$) with \textbf{0 output tokens} and $5.7\times$ lower mean latency than \texttt{gemini-3.5-flash-lite} ($466.8\text{ ms}$ vs.\ $2670.5\text{ ms}$). Local \texttt{strands-decider-e2b} is fastest ($284.6\text{ ms}$, \$0) but exhibits higher leaf miscalibration ($\text{ECE}_{\text{leaf}} = 0.1638$).
 
 \begin{table}[t]
 \centering
-\caption{Python 3.13 Stdlib Retrieval (505 files, 28 positive queries). CI95 via Clopper-Pearson.}
-\label{tab:stdlib}
+\caption{Exp 1: Single-step calibration ($N=200$: 100 branch + 100 leaf; 10-bin ECE).}
+\label{tab:exp1}
 \resizebox{\columnwidth}{!}{%
-\begin{tabular}{lcccc}
+\begin{tabular}{lcccccc}
 \toprule
-Method & R@1 [95\% CI] & R@3 & Build (ms) & Search (ms) \\
+Model & ECE (Br / Leaf) & Brier & Mean / p95 (ms) & Out Tok & \$/1k* \\
 \midrule
-Brute-Force Grep & 0.357 [0.186, 0.559] & 0.643 & 0.0 & 18.9 \\
-SQLite FTS5 (BM25) & \textbf{0.607} [0.406, 0.785] & \textbf{0.893} & 3745.2 & 0.7 \\
-TF-IDF Vector RAG & 0.214 [0.083, 0.410] & 0.643 & 255.1 & 8.5 \\
-System 1 (No SPRT) & 0.321 [0.159, 0.524] & 0.321 & \textbf{0.0} & 19552.0 \\
-System 1 (+ Beta SPRT) & 0.214 [0.083, 0.410] & 0.214 & \textbf{0.0} & 10143.3 \\
+\texttt{gemini-3.5-flash-lite} & 0.0364 (0.030 / 0.043) & 0.0126 & 2670.5 / 9614.4 & 14,906 & \$0.0961 \\
+\texttt{gemini-decision-1} & \textbf{0.0216} (\textbf{0.001} / \textbf{0.042}) & \textbf{0.0022} & 466.8 / 583.6 & \textbf{0} & \$0.0655 \\
+\texttt{strands-decider-e2b} & 0.1054 (0.048 / 0.164) & 0.0421 & \textbf{284.6} / \textbf{416.8} & \textbf{0} & \$0.0000 \\
 \bottomrule
 \end{tabular}%
 }
 \end{table}
 
-\textbf{Key Findings from Table~\ref{tab:stdlib} and Negative Ablation}:
+\subsection{Exp 2: Large-Scale Tree Search vs.\ RAG \& Three LLM Prompting Regimes}
+We evaluate on the 505-\texttt{.py}-file Python 3.13 standard library (root branching $B=179$) using 100 queries: 35 Lexical, 35 Semantic (forbidding target stem and parent directory names at word boundaries), and 30 Negative queries. To ensure strict apples-to-apples comparisons, Table~\ref{tab:exp2} reports \textbf{positive-query latency separately} from negative-query latency, and evaluates \texttt{gemini-3.5-flash-lite} (all 60 queries unified on Vertex AI) under three fair prompting regimes: (i) Cond.~A batching ($m=12, n=10$), (ii) Dense 179-way JSON (\texttt{LLM Native}), and (iii) LATTICE/PageIndex-style Sparse Top-5 JSON (\texttt{LLM Sparse}).
+
+\begin{table}[t]
+\centering
+\caption{Exp 2: Python 3.13 Stdlib retrieval (505 files). Pos-only latency separates positive queries from unpruned negative queries.}
+\label{tab:exp2}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+Method / Condition & Pos R@1 [95\% CI] & Lex / Sem & Build (ms) & Pos / Neg (ms) & Out Tok \\
+\midrule
+\multicolumn{6}{l}{\emph{Full 70 Positive Queries (S1 also evaluated on 30 Negative Queries; 0/30 FP)}} \\
+Brute-Force Grep & 0.6714 [0.549, 0.779] & 0.714 / 0.629 & 0.0 & 19.6 / --- & 0 \\
+SQLite FTS5 (BM25) & 0.7429 [0.624, 0.840] & 0.800 / 0.686 & 162.4 & \textbf{0.7} / --- & 0 \\
+TF-IDF Vector RAG & 0.5286 [0.406, 0.649] & 0.629 / 0.429 & 283.5 & 8.0 / --- & 0 \\
+Dense RAG (\texttt{gemini-emb-001}) & 0.8857 [0.787, 0.949] & 0.886 / 0.886 & 72902.7 & 1218.0 / --- & 0 \\
+Hybrid (Dense + FTS5 RRF) & 0.8714 [0.770, 0.940] & 0.914 / 0.829 & 73160.7 & 1218.9 / --- & 0 \\
+S1 Native (View A) & \textbf{0.9714} [0.901, 0.997] & 0.943 / \textbf{1.000} & \textbf{0.0} & 1269.6 / 13125.8 & \textbf{0} \\
+S1 Native (View B AST) & \textbf{0.9714} [0.901, 0.997] & 0.943 / \textbf{1.000} & \textbf{0.0} & 1285.7 / 13777.1 & \textbf{0} \\
+\midrule
+\multicolumn{6}{l}{\emph{Stratified 60-Query Paired Comparison (View B: 40 Positive + 20 Negative; Vertex AI)}} \\
+S1 Cond.~A (\texttt{gemini-decision-1}) & \textbf{1.0000} [0.912, 1.000] & 1.000 / 1.000 & \textbf{0.0} & 10634.2 / 20343.5 & \textbf{0} \\
+LLM Sparse Top-5 (\texttt{flash-lite}) & 0.9750 [0.868, 0.999] & 1.000 / 0.950 & \textbf{0.0} & 4056.6 / 60820.0 & 40,952 \\
+LLM Dense 179-way (\texttt{flash-lite}) & 0.9250 [0.796, 0.984] & 0.950 / 0.900 & \textbf{0.0} & 8161.7 / 39066.0 & 182,411 \\
+LLM Cond.~A (\texttt{flash-lite}) & 0.8750 [0.732, 0.958] & 0.850 / 0.900 & \textbf{0.0} & 25704.9 / 70218.9 & 230,134 \\
+Local S1 Cond.~A (\texttt{strands-e2b}) & 0.5000 [0.338, 0.662] & 0.400 / 0.600 & \textbf{0.0} & 16652.5 / 18807.9 & \textbf{0} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\textbf{Key Findings from Table~\ref{tab:exp2}}:
 \begin{enumerate}
-  \item \textbf{SPRT Speed--Recall Tradeoff}: On the 12 negative queries, Beta SPRT ($\theta_0=0.20, \theta_1=0.75$) achieved a \textbf{100\% early-stop rate}, reducing mean API calls from $50.58$ ($19.56\text{ s}$) to $19.00$ ($8.71\text{ s}$, Wilcoxon $p = 0.0025$) with $0\%$ false positives. However, on positive queries, this aggressive separation caused a $0.714$ false-rejection rate by halting after 1--2 irrelevant leaf checks before Min-Heap backtracking could recover (reducing R@1 from $0.321$ to $0.214$).
-  \item \textbf{Boundary vs.\ Lexical RAG}: Because our file adapter summarizes leaves by their first non-empty line (often license headers or imports in Python source files), parent/file labels exhibit high opacity ($\rho$), favoring FTS5 BM25 (R@1 $0.607$ vs.\ $0.321$, McNemar $p = 0.057$). Furthermore, scoring $B=179$ root children in 10-question \texttt{noul} batches consumes 18 API calls ($\approx 8.5\text{ s}$) at depth 0 alone.
+  \item \textbf{S1 vs.\ Lexical and Neural RAG (Break-Even $Q^*$)}: \texttt{gemini-decision-1} Native (View~B) reaches \textbf{R@1 = 0.9714} (Semantic \textbf{1.0000}, positive mean $1285.7\text{ ms}$, $2.43$ calls), significantly beating \texttt{SQLite FTS5} ($0.7429$, McNemar $p = 0.000402$) and \texttt{TF-IDF} ($0.5286$, $p < 10^{-6}$), while exceeding \texttt{Dense Embedding RAG} ($0.8857$, $p = 0.109$, 8 vs.\ 2 wins) and \texttt{Hybrid RRF} ($0.8714$, $p = 0.065$, 9 vs.\ 2 wins) at nearly identical per-query latency ($1285.7$ vs.\ $1218.0\text{ ms}$, Wilcoxon $p = 0.393$). While FTS5 builds in $162.4\text{ ms}$ ($Q^*_{\text{pos}} = 0.126$), Dense/Hybrid RAG requires $72.9\text{--}73.2\text{ s}$ upfront embedding, yielding a huge break-even horizon of \textbf{$Q^*_{\text{pos}} = 1077\text{--}1095$ queries} (and \textbf{$Q^*_{\text{sprt}} = 267\text{--}269$ queries} even when including 30\% negative queries under Exp~3 SPRT).
+  \item \textbf{Fair Comparison Against Autoregressive LLMs}: With a flexible JSON parser, \texttt{gemini-3.5-flash-lite} does not collapse on 179-way trees: Sparse Top-5 reaches R@1 $= 0.9750$ (39/40) and Dense 179-way reaches $0.9250$ (37/40). However, even Sparse Top-5 is \textbf{3.2$\times$ slower on positive queries} ($4056.6$ vs.\ $1285.7\text{ ms}$, Wilcoxon $p < 10^{-6}$), \textbf{4.4$\times$ slower on negative queries} ($60.8\text{ s}$ vs.\ $13.8\text{ s}$, 53.3 calls), and emits $40,952$ output tokens; Dense 179-way is \textbf{6.3$\times$ slower} ($8161.7\text{ ms}$) and emits $182,411$ output tokens ($2573.7$/query). Under Cond.~A batching, S1 ($10.6\text{ s}$, R@1 $1.000$) is \textbf{2.4$\times$ faster} than LLM ($25.7\text{ s}$, R@1 $0.875$, Wilcoxon $p < 10^{-6}$).
 \end{enumerate}
 
-\subsection{Ordered-History Binary Search and Active Diagnosis}
-On a 32-version release history with a non-central change point (\texttt{v0.19.0}), Burnashev-Zigangirov binary search located \texttt{v0.19.0} in 6 unique steps ($2.25\text{ s}$, direct-hit confidence $0.9123$). On a 49-section chronological engineering log, it ranked the target date first ($5.74\text{ s}$, 0 duplicate pivots, confidence $0.4195$). On a 5-hypothesis fault diagnosis task, active information-gain search ranked the target hypothesis first ($2.03\text{ s}$ matrix build, confidence $0.6954$, below the $0.85$ auto-stop threshold).
+\subsection{Exp 3: Beta-Density SPRT Pareto Frontier ($N=100$)}
+On View~B with \texttt{gemini-decision-1} Native (70 positive + 30 negative), Table~\ref{tab:exp3} shows that Beta SPRT cuts negative-query API calls by \textbf{88.17\%--90.82\%} and negative latency from $13.78\text{ s}$ down to \textbf{1.52~s}, bringing all-100-query mean latency down to \textbf{1.49~s} while preserving $\text{Pos R@1} = 0.9714$ and \textbf{0.0\%} false-rejection rate.
 
-\section{Conclusion and Practical Guidelines}
-System 1 pathfinding is \textbf{not} a general-purpose replacement for indexed lexical/hybrid RAG on opaque source trees or flat logs. Its practical value lies in three targeted regimes: (1) zero-index exploration of semantically structured documentation trees using lightweight/fast System 1 inference; (2) natural-language \texttt{git bisect} via duplicate-free Burnashev-Zigangirov binary search; and (3) statistical early stopping of hopeless agent loops via calibrated Beta-density SPRT---provided $\theta_0, \theta_1$ are tuned conservatively enough to permit backtracking on positive queries.
+\begin{table}[t]
+\centering
+\caption{Exp 3: Beta-density SPRT Pareto tradeoff on \texttt{gemini-decision-1} (View B, $N=100$).}
+\label{tab:exp3}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+SPRT Setting ($\theta_0 / \theta_1$) & Pos R@1 (FRR) & Neg Stop & Neg Calls (Red.\%) & All / Neg (ms) & Wilcoxon $p$ \\
+\midrule
+No SPRT & 0.9714 (0.0\%) & 0.0\% & 29.03 (0.0\%) & 5033.1 / 13777.1 & --- \\
+Conservative ($0.35 / 0.55$) & 0.9714 (\textbf{0.0\%}) & \textbf{100.0\%} & 3.43 (88.17\%) & 1598.8 / 2062.0 & $2 \times 10^{-6}$ \\
+Aggressive ($0.20 / 0.75$) & 0.9714 (\textbf{0.0\%}) & \textbf{100.0\%} & \textbf{2.67} (\textbf{90.82\%}) & \textbf{1490.6} / \textbf{1524.3} & $2 \times 10^{-6}$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{Exp 4 \& Exp 5: Dual-Mode Bisect and Batch Context Sensitivity}
+In \textbf{Exp 4} ($N \in \{32, 64, 128\} \times 15 = 45$ trials per model), Table~\ref{tab:exp4} confirms that \texttt{transition}-mode Burnashev-Zigangirov binary search achieves \textbf{100.0\% exact match} across all 3 models and all 135 trials with \textbf{0 duplicate-pivot violations} and true $O(\log_2 N)$ scaling ($6.20 \to 7.67 \to 8.87$ steps vs.\ $\log_2 N = 5, 6, 7$). Local \texttt{strands-decider-e2b} is fastest ($1.63\text{--}2.16\text{ s}$, \$0), and cloud \texttt{gemini-decision-1} ($2.29\text{--}3.05\text{ s}$, 0 output tokens) is \textbf{2.5--6.8$\times$ faster} than \texttt{gemini-3.5-flash-lite} ($6.68\text{--}15.69\text{ s}$, $8,185$ output tokens; Wilcoxon $p < 10^{-6}$). Conversely, an ablation using \texttt{point} mode on monotonic state histories caused \texttt{is\_here} to fire anywhere in the post-transition half (Exact Match $0.0667$ at $N=64, 128$), demonstrating why \texttt{point} and \texttt{transition} modes must be mathematically separated.
+
+In \textbf{Exp 5} (5 queries $\times$ 30 candidates in $10\times 3$ \texttt{noul} batches $\times$ 5 shuffles), candidate-level probability variation remained small ($\bar{\sigma}_{\text{ctx}} = 0.0186$ for \texttt{gemini-decision-1}, $0.0299$ for \texttt{strands-decider-e2b}; mean Kendall's $\tau = 0.4255$ and $0.7099$).
+
+\begin{table}[t]
+\centering
+\caption{Exp 4: \texttt{transition}-mode binary search ($N \in \{32, 64, 128\} \times 15$ trials; 0 duplicate pivots across all 135 runs).}
+\label{tab:exp4}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+Model & Exact Match & Mean Steps ($N=32/64/128$) & Mean Latency (ms) & Out Tok \\
+\midrule
+\texttt{gemini-3.5-flash-lite} & \textbf{1.000} (45/45) & 6.20 / 7.67 / 8.87 & 15690.7 / 6679.7 / 8339.6 & 8,185 \\
+\texttt{gemini-decision-1} & \textbf{1.000} (45/45) & 6.20 / 7.67 / 8.87 & 2292.4 / 2624.2 / 3054.1 & \textbf{0} \\
+\texttt{strands-decider-e2b} & \textbf{1.000} (45/45) & 6.73 / 8.33 / 8.93 & \textbf{1633.8} / \textbf{2005.9} / \textbf{2157.5} & \textbf{0} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{Exp 6: Filename-Masked Ablation (Pretraining Contamination Control)}
+Because View~A and View~B tied identically ($68/70$, McNemar $p=1.0$) on unmasked Python stdlib filenames---suggesting reliance on pretraining memory of stdlib module names---we constructed a \textbf{filename-masked ablation} (Exp~6, 40 positive queries: 20 Lexical + 20 Semantic) replacing every directory and file name with random opaque IDs (\texttt{dir\_001}, \texttt{mod\_0001.py}) and scrubbing module stems from summaries. Table~\ref{tab:exp6} isolates the true observability effect predicted by Proposition~3: masking filenames collapses raw first-line summaries (high $\rho$) to \textbf{R@1 = 0.4500}, whereas 0~ms on-demand AST summarization restores \textbf{R@1 = 0.8500} (+40.0~pt, McNemar $p = 0.000402$, 18 vs.\ 2 wins) while cutting mean search latency by 47.3\% ($3218.6 \to 1696.6\text{ ms}$, Wilcoxon $p = 0.000624$).
+
+\begin{table}[t]
+\centering
+\caption{Exp 6: Filename-masked ablation on \texttt{gemini-decision-1} ($N=40$ positive queries; pretraining filename memory eliminated).}
+\label{tab:exp6}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+Masked View & R@1 [95\% CI] & Lex / Sem & Expansions & Calls & Mean (ms) \\
+\midrule
+Masked View A (Raw Line 1) & 0.4500 [0.293, 0.615] & 0.300 / 0.600 & 4.33 & 6.22 & 3218.6 \\
+Masked View B (AST Summary) & \textbf{0.8500} [0.702, 0.943] & \textbf{0.850} / \textbf{0.850} & \textbf{1.70} & \textbf{3.08} & \textbf{1696.6} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{Limitations, Conclusion, and Practical Guidelines}
+\textbf{Limitations}: (1) Unmasked Python stdlib queries benefit from pretraining familiarity with module names, which we explicitly isolated and controlled via Exp~6; (2) our Dense RAG baseline uses file-level 1,500-character prefixes rather than multi-chunk dense reranking; and (3) local 2B-class System~1 (\texttt{strands-decider-e2b}) still trails cloud \texttt{gemini-decision-1} on wide branching ($B=179$, R@1 $0.500$ vs.\ $1.000$) due to leaf miscalibration ($\text{ECE}_{\text{leaf}} = 0.1638$), though it matches 100\% accuracy and leads in latency on \texttt{transition}-mode binary search.
+
+\textbf{Practical Guidelines}: System~1 pathfinding is \textbf{not} a replacement for lightweight lexical indexes (\texttt{SQLite FTS5}, $Q^* \approx 0.13$) on static high-QPS corpora. Its decisive advantage emerges in four regimes: (1) zero-index semantic search over dynamic or frequently changing trees, where it beats \texttt{Dense/Hybrid RAG} in accuracy while avoiding 73~s upfront indexing ($Q^* = 267\text{--}1095$ queries); (2) replacing autoregressive LLM tree judges with 3.2--6.3$\times$ lower latency and zero output tokens; (3) statistical early stopping of hopeless loops via Beta-density SPRT (88\%--91\% fewer API calls, 0\% FRR); and (4) 100\%-accurate, $O(\log N)$ natural-language \texttt{git bisect} via \texttt{transition}-mode Burnashev-Zigangirov search.
+
+{\footnotesize *Reference cost estimates use Dec 2026 rates (\$0.10/1M input for S1 and Flash-Lite; \$0.40/1M output for Flash-Lite; local M1 = \$0).}
 
 \bibliographystyle{plain}
 \bibliography{references}

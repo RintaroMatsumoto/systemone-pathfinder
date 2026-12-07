@@ -96,9 +96,11 @@ result = finder.search("Where is calibration drift handled?", root_id=".")
   - **H3 (Observability Phase Transition)**: Raising parent-label opacity $\rho = 0.0 \to 0.8$ on $4^4=256$ leaves blows up expansions `4.00 -> 54.86` (Wilcoxon $p < 10^{-6}$).
   - **H4 (Beta SPRT)**: Over 500 trials ($\alpha=0.05, \beta=0.10$), empirical Type I/II error rates stay within bounds (`0.016 / 0.054`).
   - **H5 (Binary Bayes $O(\log N)$)**: Under 10% flip noise ($N=32 \to 1024$), mean steps scale logarithmically (`8.78 -> 15.93`) with `95-100%` accuracy and `0` duplicate pivots.
-- **Live RTX 3060 (`strands-decider-e2b`, bf16 ~9.8GB VRAM) on Python 3.13 Stdlib (505 `.py` files, $B=179$, $N=40$ queries)**:
-  - **Positive ($N=28$)**: `SQLite FTS5` R@1 `0.607` vs `System 1 (No SPRT)` R@1 `0.321` (McNemar $p = 0.057$; `0ms` index build).
-  - **Negative SPRT Ablation ($N=12$)**: Beta SPRT achieved **100% early-stop rate**, cutting API calls `50.58 -> 19.00` (**-62.4%**, Wilcoxon $p = 0.0025$) — while revealing that aggressive $(\theta_0=0.20, \theta_1=0.75)$ causes `0.714` false-rejection on positive queries before backtracking.
+- **Full Empirical Revalidation (`experiments/revalidation_summary.json`, Python 3.13 Stdlib: 505 `.py` files, $B=179$, $N=100$ queries, Exp 1–6)**:
+  - **Exp 1 (Task-Separated Calibration, $N=200$)**: `gemini-decision-1` achieved **ECE = 0.0216** (`branch` `0.0010` / `leaf` `0.0421`, Brier `0.0022`, `466.8ms`, **0 output tokens**) vs `gemini-3.5-flash-lite` (`0.0364`, `2670.5ms`, `14,906` output tokens) vs local `strands-decider-e2b` (`0.1054`, `284.6ms`, `$0`).
+  - **Exp 2 (505-File Tree Search vs. RAG & Fair LLMs)**: `gemini-decision-1` Native (View B AST) reached **R@1 = 0.9714** (Semantic **1.0000**, positive mean `1.29 s`, 0 output tokens), beating `SQLite FTS5` (`0.7429`, *p* = 0.000402) and exceeding `Dense Embedding RAG` (`0.8857`, 72.9 s build) & `Hybrid RRF` (`0.8714`, 73.2 s build) with a break-even horizon of **$Q^* = 267\text{--}1,095$ queries**. Against fair LATTICE-style `Sparse Top-5` (`0.9750`) and `Dense 179-way` (`0.9250`) LLM judges, System 1 is **3.2–6.3x faster** on positive queries (*p* < 1e-6).
+  - **Exp 3 (Beta SPRT Pareto, $N=100$)**: **100% negative early-stop rate**, cutting negative API calls by **88.17%–90.82%** (`29.03 -> 2.67`, Wilcoxon *p* = 2e-6) and all-query latency to **1.49 s** at **0.0% FRR**.
+  - **Exp 4 (`transition`-Mode Bisect) & Exp 6 (Filename-Masked Ablation)**: All 3 models hit **100.0% exact match (45/45)** across $N \in \{32, 64, 128\}$ with 0 duplicate pivots (local `strands-decider-e2b` fastest at `1.63–2.16 s`, \$0). Masking all filenames to opaque IDs (`mod_0001.py`) dropped raw line-1 summaries to **R@1 = 0.4500**, while 0 ms AST summarization restored **R@1 = 0.8500 (+40.0 pt, *p* = 0.000402)** and halved latency (*p* = 0.000624).
 
 ## Documentation
 
@@ -108,7 +110,7 @@ result = finder.search("Where is calibration drift handled?", root_id=".")
 - [docs/01_research_plan.md](docs/01_research_plan.md) : Research plan & roadmap
 - [docs/02_market_and_gap_survey.md](docs/02_market_and_gap_survey.md) : Literature & gap survey
 - [docs/03_algorithm_catalog.md](docs/03_algorithm_catalog.md) : Algorithm specifications
-- [docs/04_benchmark_report.md](docs/04_benchmark_report.md) : Benchmark report (Synthetic + Live RTX 3060)
+- [docs/04_benchmark_report.md](docs/04_benchmark_report.md) : Full revalidation benchmark report (Exp 0–6: Lexical & Dense/Hybrid RAG vs Fair LLMs vs System 1 + Masked Ablation)
 - [docs/05_publication_drafts.md](docs/05_publication_drafts.md) : Reddit / Zenn publication drafts
 - [docs/06_formal_verification_plan.md](docs/06_formal_verification_plan.md) : Formal propositions & verification plan
 - [docs/07_publishing_playbook.md](docs/07_publishing_playbook.md) : Self-contained publishing playbook (GitHub / Zenodo / Zenn / Reddit / dev.to / HF)

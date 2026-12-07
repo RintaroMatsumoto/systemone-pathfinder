@@ -48,7 +48,7 @@ sys1-find bisect --provider mock --git-log --repo "." --query "Beta SPRT" --json
 - [docs/01_research_plan.md](docs/01_research_plan.md) : 研究計画・ロードマップ
 - [docs/02_market_and_gap_survey.md](docs/02_market_and_gap_survey.md) : 先行事例・空白地帯の網羅調査
 - [docs/03_algorithm_catalog.md](docs/03_algorithm_catalog.md) : 応用アルゴリズム設計書
-- [docs/04_benchmark_report.md](docs/04_benchmark_report.md) : 合成検証＆RTX 3060 実機ベンチマーク結果
+- [docs/04_benchmark_report.md](docs/04_benchmark_report.md) : 完全再検証ベンチマーク結果（Exp 0〜6：語彙・Dense/Hybrid RAG vs 汎用LLM vs System 1＋匿名化アブレーション）
 - [docs/05_publication_drafts.md](docs/05_publication_drafts.md) : Reddit / Zenn 発信ドラフト
 - [docs/06_formal_verification_plan.md](docs/06_formal_verification_plan.md) : 数理命題（命題 1〜4）と検証計画
 - [docs/07_publishing_playbook.md](docs/07_publishing_playbook.md) : GitHub / Zenodo / Zenn / Reddit 公開手順書

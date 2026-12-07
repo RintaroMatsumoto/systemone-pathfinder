@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import time
 import urllib.error
 import urllib.request
@@ -21,6 +22,14 @@ from .config import PathfinderConfig
 logger = logging.getLogger(__name__)
 
 
+def _parse_retry_delay_sec(err_body: str, attempt: int) -> float:
+    """エラーメッセージ中の retry in Xs を抽出し、無ければ指数バックオフを返す。"""
+    m = re.search(r"retry\s+in\s+(\d+(?:\.\d+)?)s", err_body, re.IGNORECASE)
+    if m:
+        return min(70.0, float(m.group(1)) + 1.5)
+    return min(64.0, float(2 ** (attempt + 1)))
+
+
 class GeminiDecisionClient:
     """Google Gemini Decisions API (`v1beta/decisions`, `gemini-decision-1`) クライアント（外部依存ゼロ）。
 
@@ -28,7 +37,7 @@ class GeminiDecisionClient:
     較正済み確率（noul / choice / score）を 1 フォワードパスで直接取得する。
     """
 
-    _MAX_RETRIES = 4
+    _MAX_RETRIES = 6
     _RETRYABLE_STATUS_CODES = (429, 503)
 
     def __init__(
@@ -66,7 +75,7 @@ class GeminiDecisionClient:
         ).encode("utf-8")
 
         data: Dict[str, Any] = {}
-        t0 = time.perf_counter()
+        latency_ms = 0.0
         for attempt in range(self._MAX_RETRIES + 1):
             req = urllib.request.Request(
                 self._url,
@@ -77,16 +86,18 @@ class GeminiDecisionClient:
                 },
                 method="POST",
             )
+            t0 = time.perf_counter()
             try:
                 with urllib.request.urlopen(req, timeout=self._timeout_sec) as resp:
                     data = json.loads(resp.read().decode("utf-8"))
+                latency_ms = (time.perf_counter() - t0) * 1000.0
                 break
             except urllib.error.HTTPError as exc:
                 err_body = exc.read().decode("utf-8", errors="replace")
                 if exc.code in self._RETRYABLE_STATUS_CODES and attempt < self._MAX_RETRIES:
-                    backoff_sec = float(2 ** (attempt + 1))
+                    backoff_sec = _parse_retry_delay_sec(err_body, attempt)
                     logger.warning(
-                        "Gemini Decisions API HTTP %d (attempt %d/%d); retrying in %.0fs",
+                        "Gemini Decisions API HTTP %d (attempt %d/%d); retrying in %.1fs",
                         exc.code,
                         attempt + 1,
                         self._MAX_RETRIES + 1,
@@ -96,9 +107,18 @@ class GeminiDecisionClient:
                     continue
                 raise RuntimeError(f"Gemini Decisions API HTTP {exc.code}: {err_body}") from exc
             except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
+                if attempt < self._MAX_RETRIES:
+                    backoff_sec = min(32.0, float(2 ** (attempt + 1)))
+                    logger.warning(
+                        "Gemini Decisions API transient error (%s, attempt %d/%d); retrying in %.1fs",
+                        exc,
+                        attempt + 1,
+                        self._MAX_RETRIES + 1,
+                        backoff_sec,
+                    )
+                    time.sleep(backoff_sec)
+                    continue
                 raise RuntimeError(f"Gemini Decisions API request failed: {exc}") from exc
-
-        latency_ms = (time.perf_counter() - t0) * 1000.0
         answers = data.get("answers", {})
         if not isinstance(answers, dict):
             raise RuntimeError(f"Unexpected Gemini Decisions API response: {data}")

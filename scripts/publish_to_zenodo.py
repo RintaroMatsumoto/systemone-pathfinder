@@ -27,7 +27,7 @@ DEFAULT_FILES = [
     "paper/references.bib",
     "README.md",
     "experiments/synthetic_verification_results.json",
-    "experiments/benchmark_stdlib_step2_results.json",
+    "experiments/revalidation_summary.json",
 ]
 
 METADATA: Dict[str, Any] = {
@@ -40,9 +40,10 @@ METADATA: Dict[str, Any] = {
         "publication_type": "preprint",
         "description": (
             "Mathematical formalization, failure boundaries, zero-dependency Python implementation "
-            "(systemone-pathfinder), fixed-seed synthetic verification (H1-H5), and live RTX 3060 "
-            "benchmarks on the Python 3.13 standard library (505 files, N=40 queries) for calibrated "
-            "System 1 decision models (/v1/systemone). "
+            "(systemone-pathfinder), fixed-seed synthetic verification (H1-H5), and 6-experiment "
+            "empirical revalidation (Exp 1-6: gemini-decision-1 vs Sparse/Dense/Batched gemini-3.5-flash-lite "
+            "vs strands-decider-e2b vs Dense/Hybrid RAG & FTS5 + filename-masked ablation) on the Python 3.13 "
+            "standard library (505 files, N=100 queries). "
             "GitHub: https://github.com/RintaroMatsumoto/systemone-pathfinder"
         ),
         "creators": [

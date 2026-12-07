@@ -102,6 +102,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_bisect.add_argument("--repo", type=Path, default=Path("."), help="--git-log 時のリポジトリパス")
     p_bisect.add_argument("--max-commits", type=int, default=50, help="--git-log 時の対象コミット数上限")
     p_bisect.add_argument("--max-steps", type=int, default=16, help="最大ステップ数")
+    p_bisect.add_argument(
+        "--mode",
+        choices=["point", "transition"],
+        default="point",
+        help="point: 単一点イベント探索 / transition: 単調状態の初回変化点 (git bisect) 探索",
+    )
     _add_common_provider_args(p_bisect)
 
     # 3. health
@@ -209,7 +215,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if not items:
             print("No ordered entries found.", file=sys.stderr)
             return 1
-        pbs = ProbabilisticBinarySearch(client=client, max_steps=args.max_steps)
+        pbs = ProbabilisticBinarySearch(client=client, max_steps=args.max_steps, mode=args.mode)
         res = pbs.search(query=args.query, items=items, labels=labels)
         out = {
             "query": res.query,

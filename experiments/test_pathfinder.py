@@ -342,6 +342,28 @@ class TestSPRTAndBinaryBayesAndAkinator(unittest.TestCase):
         self.assertEqual(res_big.steps, 1)
         self.assertGreaterEqual(res_big.confidence, 0.90)
 
+    def test_binary_bayes_transition_mode_git_bisect(self) -> None:
+        """transition モード: 単調状態列の初回変化点 i* を O(log N)・重複ピボット 0 で厳密特定する。"""
+        n = 64
+        true_change = 41
+        items = [f"v0.{i + 1}.0: {'ASYNC_180MS' if i >= true_change else 'LEGACY_1800MS'}" for i in range(n)]
+
+        def transition_scorer(state: str, q_spec: Dict[str, Any]) -> Dict[str, Any]:
+            return {"noul": 0.95 if "ASYNC_180MS" in state else 0.05}
+
+        pbs = ProbabilisticBinarySearch(
+            MockDecisionClient(scorer=transition_scorer),
+            error_floor=0.08,
+            stop_confidence=0.80,
+            max_steps=16,
+            mode="transition",
+        )
+        res = pbs.search("Async latency drop to 180ms", items)
+        pivots = [s.pivot_index for s in res.trace]
+        self.assertEqual(res.best_index, true_change)
+        self.assertEqual(len(pivots), len(set(pivots)))
+        self.assertLessEqual(res.steps, 8)
+
     def test_akinator_identifies_target(self) -> None:
         hyps = [
             Hypothesis("A", "Uses GPU and CUDA"),
