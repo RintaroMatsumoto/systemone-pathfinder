@@ -51,10 +51,10 @@ pip install -e ".[aws]"
 
 Copy `.env.example` to `.env` in your working directory (or export environment variables) and paste one of the five configurations below:
 
-1. **Google Gemini (quickest cloud setup)**: Get an API key from [Google AI Studio](https://aistudio.google.com/):
+1. **Google Gemini Decisions API (`gemini-decision-1`, native System 1)**: Get an API key from [Google AI Studio](https://aistudio.google.com/):
    ```ini
    DECIDER_PROVIDER=gemini
-   DECIDER_MODEL=gemini-3.5-flash-lite
+   DECIDER_MODEL=gemini-decision-1
    GEMINI_API_KEY=your-gemini-api-key
    ```
 2. **OpenAI / Ollama (local) / OpenRouter**:

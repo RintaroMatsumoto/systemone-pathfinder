@@ -115,12 +115,16 @@ def _parse_json_answers(raw_text: str, questions: Dict[str, Dict[str, Any]]) -> 
 
 
 class GeminiDecisionClient:
-    """Google Gemini REST API（AI Studio）を用いた DecisionClient（外部依存ゼロ）。"""
+    """Google Gemini Decisions API (`v1beta/decisions`, `gemini-decision-1`) クライアント（外部依存ゼロ）。
+
+    テキスト生成を行わず（total_output_tokens = 0）、/v1/systemone 互換の
+    較正済み確率（noul / choice / score）を 1 フォワードパスで直接取得する。
+    """
 
     def __init__(
         self,
         api_key: str,
-        model: str = "gemini-3.5-flash-lite",
+        model: str = "gemini-decision-1",
         endpoint: str = "https://generativelanguage.googleapis.com/v1beta",
         timeout_sec: float = 15.0,
     ) -> None:
@@ -129,29 +133,33 @@ class GeminiDecisionClient:
         self._api_key = api_key
         self._model = model
         self._endpoint = endpoint.rstrip("/")
+        self._url = (
+            self._endpoint
+            if self._endpoint.endswith("/decisions")
+            else f"{self._endpoint}/decisions"
+        )
         self._timeout_sec = timeout_sec
 
     def health_check(self) -> bool:
-        """設定が有効か（API キー存在）を確認する。"""
+        """設定が有効か（API キーとモデル名）を確認する。"""
         return bool(self._api_key and self._model)
 
     def decide(self, state: str, questions: Dict[str, Dict[str, Any]]) -> SystemOneResponse:
-        prompt = _build_structured_decision_prompt(state, questions)
-        url = f"{self._endpoint}/models/{self._model}:generateContent?key={self._api_key}"
         payload = json.dumps(
             {
-                "contents": [{"parts": [{"text": prompt}]}],
-                "generationConfig": {
-                    "temperature": 0.0,
-                    "responseMimeType": "application/json",
-                },
+                "model": self._model,
+                "input": state,
+                "questions": questions,
             },
             ensure_ascii=False,
         ).encode("utf-8")
         req = urllib.request.Request(
-            url,
+            self._url,
             data=payload,
-            headers={"Content-Type": "application/json"},
+            headers={
+                "Content-Type": "application/json",
+                "x-goog-api-key": self._api_key,
+            },
             method="POST",
         )
         t0 = time.perf_counter()
@@ -160,18 +168,15 @@ class GeminiDecisionClient:
                 data = json.loads(resp.read().decode("utf-8"))
         except urllib.error.HTTPError as exc:
             err_body = exc.read().decode("utf-8", errors="replace")
-            raise RuntimeError(f"Gemini API HTTP {exc.code}: {err_body}") from exc
+            raise RuntimeError(f"Gemini Decisions API HTTP {exc.code}: {err_body}") from exc
         except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
-            raise RuntimeError(f"Gemini API request failed: {exc}") from exc
+            raise RuntimeError(f"Gemini Decisions API request failed: {exc}") from exc
 
         latency_ms = (time.perf_counter() - t0) * 1000.0
-        candidates = data.get("candidates", [])
-        text = ""
-        if candidates:
-            parts = candidates[0].get("content", {}).get("parts", [])
-            if parts:
-                text = str(parts[0].get("text", ""))
-        return SystemOneResponse(answers=_parse_json_answers(text, questions), latency_ms=latency_ms)
+        answers = data.get("answers", {})
+        if not isinstance(answers, dict):
+            raise RuntimeError(f"Unexpected Gemini Decisions API response: {data}")
+        return SystemOneResponse(answers=answers, latency_ms=latency_ms)
 
 
 class OpenAICompatibleDecisionClient:

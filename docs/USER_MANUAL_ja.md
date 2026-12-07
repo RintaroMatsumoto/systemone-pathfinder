@@ -58,12 +58,12 @@ cp .env.example .env
 
 次に、使いたい AI に合わせて **以下の 5 パターンのどれか 1 つ** を `.env` にそのまま書き込んでください。
 
-### パターン①：Google Gemini を使う場合（クラウドで一番手軽）
+### パターン①：Google Gemini Decisions API (`gemini-decision-1`) を使う場合（クラウドで一番手軽・ネイティブ System 1）
 1. [Google AI Studio](https://aistudio.google.com/) で API キーを発行します。
-2. `.env` を次のように書き換えます：
+2. `.env` を次のように書き換えます（出力トークン 0・較正済み確率を直接返却）：
    ```ini
    DECIDER_PROVIDER=gemini
-   DECIDER_MODEL=gemini-3.5-flash-lite
+   DECIDER_MODEL=gemini-decision-1
    GEMINI_API_KEY=AIzaSyここにあなたのAPIキーを貼る
    ```
 3. 次のコマンドで設定が読み込めているか確認します：
@@ -117,7 +117,7 @@ DECIDER_API_KEY=ここにJevのAPIキーを貼る
 
 > [!TIP]
 > **コマンド実行時に一時的に切り替えることもできます**
-> `.env` を書き換えずに、例えば `--provider gemini --model gemini-3.5-flash-lite` のようにコマンド引数で上書きすることも可能です（API キーだけは環境変数または `.env` に設定しておいてください）。
+> `.env` を書き換えずに、例えば `--provider gemini --model gemini-decision-1` のようにコマンド引数で上書きすることも可能です（API キーだけは環境変数または `.env` に設定しておいてください）。
 
 ---
 
@@ -176,7 +176,7 @@ Claude Code、Cursor、OpenCode、Antigravity などの MCP 設定ファイル�
       "args": ["mcp"],
       "env": {
         "DECIDER_PROVIDER": "gemini",
-        "DECIDER_MODEL": "gemini-3.5-flash-lite",
+        "DECIDER_MODEL": "gemini-decision-1",
         "GEMINI_API_KEY": "ここにAPIキー"
       }
     }

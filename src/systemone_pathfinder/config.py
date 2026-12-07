@@ -78,7 +78,7 @@ def load_config(project_root: Path | None = None) -> PathfinderConfig:
     }[provider]
     default_model = {
         "systemone": "strands-decider-e2b",
-        "gemini": "gemini-3.5-flash-lite",
+        "gemini": "gemini-decision-1",
         "openai_compat": "gpt-4o-mini",
         "bedrock": "anthropic.claude-3-5-haiku-20241022-v1:0",
         "mock": "mock",
