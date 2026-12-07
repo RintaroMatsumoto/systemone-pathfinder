@@ -29,11 +29,30 @@ from .tree_search import FileSystemTreeAdapter, Pathfinder
 def _apply_cli_overrides(cfg: PathfinderConfig, args: argparse.Namespace) -> PathfinderConfig:
     """CLI 引数によるプロバイダ・モデル・エンドポイント・温度の上書きを反映する。"""
     updates: dict = {}
-    if getattr(args, "provider", None):
-        prov: ProviderName = args.provider
-        # provider 変更時は env 上書きを反映するため再解決
-        os.environ["DECIDER_PROVIDER"] = prov
-        cfg = load_config(Path.cwd())
+    cli_provider = getattr(args, "provider", None)
+    if cli_provider and cli_provider != cfg.provider:
+        prov: ProviderName = cli_provider
+        default_ep = {
+            "systemone": "http://127.0.0.1:8001",
+            "gemini": "https://generativelanguage.googleapis.com/v1beta",
+            "openai_compat": "https://api.openai.com/v1",
+            "bedrock": "",
+            "mock": "",
+        }[prov]
+        default_model = {
+            "systemone": "strands-decider-e2b",
+            "gemini": "gemini-3.5-flash-lite",
+            "openai_compat": "gpt-4o-mini",
+            "bedrock": "anthropic.claude-3-5-haiku-20241022-v1:0",
+            "mock": "mock",
+        }[prov]
+        api_key = cfg.api_key
+        if prov == "gemini" and os.getenv("GEMINI_API_KEY"):
+            api_key = os.getenv("GEMINI_API_KEY", "").strip()
+        elif prov == "openai_compat" and os.getenv("OPENAI_API_KEY"):
+            api_key = os.getenv("OPENAI_API_KEY", "").strip()
+        updates.update({"provider": prov, "endpoint": default_ep, "model": default_model, "api_key": api_key})
+
     if getattr(args, "endpoint", None):
         updates["endpoint"] = args.endpoint.rstrip("/")
     if getattr(args, "model", None):

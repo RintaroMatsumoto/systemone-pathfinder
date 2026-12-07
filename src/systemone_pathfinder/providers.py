@@ -120,7 +120,7 @@ class GeminiDecisionClient:
     def __init__(
         self,
         api_key: str,
-        model: str = "gemini-2.5-flash",
+        model: str = "gemini-3.5-flash-lite",
         endpoint: str = "https://generativelanguage.googleapis.com/v1beta",
         timeout_sec: float = 15.0,
     ) -> None:
@@ -158,6 +158,9 @@ class GeminiDecisionClient:
         try:
             with urllib.request.urlopen(req, timeout=self._timeout_sec) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            err_body = exc.read().decode("utf-8", errors="replace")
+            raise RuntimeError(f"Gemini API HTTP {exc.code}: {err_body}") from exc
         except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
             raise RuntimeError(f"Gemini API request failed: {exc}") from exc
 

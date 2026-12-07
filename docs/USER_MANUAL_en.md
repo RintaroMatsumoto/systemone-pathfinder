@@ -54,7 +54,7 @@ Copy `.env.example` to `.env` in your working directory (or export environment v
 1. **Google Gemini (quickest cloud setup)**: Get an API key from [Google AI Studio](https://aistudio.google.com/):
    ```ini
    DECIDER_PROVIDER=gemini
-   DECIDER_MODEL=gemini-2.5-flash
+   DECIDER_MODEL=gemini-3.5-flash-lite
    GEMINI_API_KEY=your-gemini-api-key
    ```
 2. **OpenAI / Ollama (local) / OpenRouter**:

@@ -63,7 +63,7 @@ cp .env.example .env
 2. `.env` を次のように書き換えます：
    ```ini
    DECIDER_PROVIDER=gemini
-   DECIDER_MODEL=gemini-2.5-flash
+   DECIDER_MODEL=gemini-3.5-flash-lite
    GEMINI_API_KEY=AIzaSyここにあなたのAPIキーを貼る
    ```
 3. 次のコマンドで設定が読み込めているか確認します：
@@ -117,7 +117,7 @@ DECIDER_API_KEY=ここにJevのAPIキーを貼る
 
 > [!TIP]
 > **コマンド実行時に一時的に切り替えることもできます**
-> `.env` を書き換えずに、例えば `--provider gemini --model gemini-2.5-flash` のようにコマンド引数で上書きすることも可能です（API キーだけは環境変数または `.env` に設定しておいてください）。
+> `.env` を書き換えずに、例えば `--provider gemini --model gemini-3.5-flash-lite` のようにコマンド引数で上書きすることも可能です（API キーだけは環境変数または `.env` に設定しておいてください）。
 
 ---
 
@@ -176,7 +176,7 @@ Claude Code、Cursor、OpenCode、Antigravity などの MCP 設定ファイル�
       "args": ["mcp"],
       "env": {
         "DECIDER_PROVIDER": "gemini",
-        "DECIDER_MODEL": "gemini-2.5-flash",
+        "DECIDER_MODEL": "gemini-3.5-flash-lite",
         "GEMINI_API_KEY": "ここにAPIキー"
       }
     }
