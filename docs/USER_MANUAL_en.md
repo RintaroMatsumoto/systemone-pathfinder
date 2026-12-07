@@ -2,6 +2,11 @@
 
 **System 1 Pathfinder** is a zero-dependency Python library, CLI tool (`sys1-find`), and built-in MCP (Model Context Protocol) server that turns calibrated **System 1 decision models** into evaluators for classical search and sequential control algorithms—without building a Vector DB or embedding index.
 
+> [!IMPORTANT]
+> **Key Premise & Relationship with Existing RAG**
+> - **A Decision Model is ALWAYS called at runtime.** The `--provider mock` flag is strictly an offline dummy for testing/CI and cannot perform semantic search. Live search requires a local or cloud model (typically taking a few seconds across several API calls). If simple keyword search (`grep` / `SQLite FTS5`) suffices, use that directly—it is orders of magnitude faster.
+> - **No Conflict with Existing RAG:** `systemone-pathfinder` is strictly read-only and creates no database or index files. When running alongside an existing Vector + FTS5 RAG system (e.g., inside an MCP-enabled coding agent), route **already-indexed corpora and chat logs** to your existing RAG, and reserve `sys1-find` for **(1) unindexed/one-off folders** (`search_tree`) and **(2) ordered change-point localization** (`bisect_history` over git commits or changelogs).
+
 ---
 
 ## 1. Adopted Algorithms (Final Architecture)
@@ -42,19 +47,45 @@ pip install -e ".[aws]"
 
 ---
 
-## 3. Configuring Local & Cloud Providers
+## 3. Configuring Local & Cloud Providers (Step-by-Step)
 
-Copy `.env.example` to `.env` (or export environment variables) and set `DECIDER_PROVIDER`:
+Copy `.env.example` to `.env` in your working directory (or export environment variables) and paste one of the five configurations below:
 
-| `DECIDER_PROVIDER` | Use Case | Required Variables |
-| :--- | :--- | :--- |
-| `systemone` *(default)* | Local **Strands Decider v2 / Laya**, or Cloud **Jev** | `DECIDER_ENDPOINT`, `DECIDER_MODEL`, (`DECIDER_API_KEY` if cloud) |
-| `gemini` | **Google Gemini** REST API | `GEMINI_API_KEY` (or `DECIDER_API_KEY`), `DECIDER_MODEL` |
-| `openai_compat` | **OpenAI / Ollama / vLLM / OpenRouter** | `DECIDER_ENDPOINT`, `DECIDER_MODEL`, `OPENAI_API_KEY` |
-| `bedrock` | **Amazon AWS Bedrock** | `AWS_REGION`, `DECIDER_MODEL` (plus AWS credentials) |
-| `mock` | Offline testing & CI | None |
+1. **Google Gemini (quickest cloud setup)**: Get an API key from [Google AI Studio](https://aistudio.google.com/):
+   ```ini
+   DECIDER_PROVIDER=gemini
+   DECIDER_MODEL=gemini-2.5-flash
+   GEMINI_API_KEY=your-gemini-api-key
+   ```
+2. **OpenAI / Ollama (local) / OpenRouter**:
+   ```ini
+   DECIDER_PROVIDER=openai_compat
+   DECIDER_ENDPOINT=https://api.openai.com/v1   # or http://127.0.0.1:11434/v1 for local Ollama
+   DECIDER_MODEL=gpt-4o-mini                  # or qwen2.5:7b for Ollama
+   OPENAI_API_KEY=your-openai-key             # leave empty for local Ollama
+   ```
+3. **Local Strands Decider v2 / Laya (native `/v1/systemone`)**: Start `strands-decider serve` on port `8001`:
+   ```ini
+   DECIDER_PROVIDER=systemone
+   DECIDER_ENDPOINT=http://127.0.0.1:8001
+   DECIDER_MODEL=strands-decider-e2b
+   DECIDER_API_KEY=
+   ```
+4. **Cloud Jev (`/v1/systemone`)**:
+   ```ini
+   DECIDER_PROVIDER=systemone
+   DECIDER_ENDPOINT=https://api.jev.ai
+   DECIDER_MODEL=jev-v1
+   DECIDER_API_KEY=your-jev-api-key
+   ```
+5. **Amazon AWS Bedrock**: Install extras (`pip install -e ".[aws]"`), configure AWS CLI (`aws configure`), and set:
+   ```ini
+   DECIDER_PROVIDER=bedrock
+   DECIDER_MODEL=anthropic.claude-3-5-haiku-20241022-v1:0
+   AWS_REGION=us-east-1
+   ```
 
-You can also override settings on the fly with `--provider`, `--endpoint`, and `--model`.
+Verify connectivity anytime with `sys1-find health --json`. You can also override settings per command using `--provider`, `--endpoint`, and `--model`.
 
 ---
 

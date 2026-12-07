@@ -10,6 +10,11 @@ description: >-
 
 インデックスや Vector DB を事前構築せず、ローカル／クラウドのデシジョンモデル（`Strands Decider v2` / `Jev` / `Gemini` / `OpenAI互換` / `AWS Bedrock`）と統一尺度 $-\log(p)$ 経路探索・Burnashev-Zigangirov 二分探索・Beta SPRT を利用するためのスキル。
 
+## 使い分け（既存 RAG との競合防止）
+
+- 実行時には必ず `.env` 等で設定したローカル／クラウドのデシジョンモデルを呼び出します（`--provider mock` はテスト用ダミー）。
+- **すでに Vector + FTS5 RAG がある対象（索引済み文書・会話ログ）や単純な `grep` で見つかるものは既存ツールを優先** し、本ツールは **(1) RAG 未構築の初見フォルダ探索（`tree`）** と **(2) Git 履歴／CHANGELOG の変化点特定（`bisect`）** に限定して使い分けてください。
+
 ## セットアップ（外部依存ゼロ）
 
 ```bash
