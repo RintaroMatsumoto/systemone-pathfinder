@@ -1,6 +1,6 @@
 # System 1 Pathfinder
 
-[![CI](https://github.com/OWNER/systemone-pathfinder/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/systemone-pathfinder/actions/workflows/ci.yml)
+[![CI](https://github.com/RintaroMatsumoto/systemone-pathfinder/actions/workflows/ci.yml/badge.svg)](https://github.com/RintaroMatsumoto/systemone-pathfinder/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 **Zero-dependency Python framework & mathematical study for using calibrated System 1 decision models (`Strands Decider v2` / `Jev` / `Laya` via `/v1/systemone`) as evaluation functions inside classical search and sequential control algorithms.**
@@ -49,4 +49,5 @@ py experiments/run_poc.py --mode mock --root "." --query "calibration drift" --v
 - [docs/04_benchmark_report.md](docs/04_benchmark_report.md) : Benchmark report (Synthetic + Live RTX 3060)
 - [docs/05_publication_drafts.md](docs/05_publication_drafts.md) : Reddit / Zenn publication drafts
 - [docs/06_formal_verification_plan.md](docs/06_formal_verification_plan.md) : Formal propositions & verification plan
-- [paper/main.tex](paper/main.tex) : arXiv Technical Report (LaTeX)
+- [docs/07_publishing_playbook.md](docs/07_publishing_playbook.md) : Self-contained publishing playbook (GitHub / Zenodo / Zenn / Reddit / dev.to / HF)
+- [paper/main.tex](paper/main.tex) : Technical Report (LaTeX / Zenodo & arXiv ready)
