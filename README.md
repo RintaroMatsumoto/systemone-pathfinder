@@ -1,6 +1,7 @@
 # System 1 Pathfinder
 
 [![CI](https://github.com/RintaroMatsumoto/systemone-pathfinder/actions/workflows/ci.yml/badge.svg)](https://github.com/RintaroMatsumoto/systemone-pathfinder/actions/workflows/ci.yml)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24972909.svg)](https://doi.org/10.5281/zenodo.24972909)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 **Zero-dependency Python library, CLI (`sys1-find`), and built-in MCP stdio server for using local & cloud native System 1 decision models (`Strands Decider v2`, `Jev`, `Laya`, `Gemini Decisions API`) inside classical search and sequential control algorithms.**

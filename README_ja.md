@@ -1,6 +1,6 @@
 # System 1 Pathfinder（日本語ガイド）
 
-[English README](README.md) | [ユーザーマニュアル・用語解説 (日本語)](docs/USER_MANUAL_ja.md) | [User Manual (English)](docs/USER_MANUAL_en.md)
+[English README](README.md) | [Zenodo Preprint (DOI: 10.5281/zenodo.24972909)](https://doi.org/10.5281/zenodo.24972909) | [ユーザーマニュアル・用語解説 (日本語)](docs/USER_MANUAL_ja.md) | [User Manual (English)](docs/USER_MANUAL_en.md)
 
 **System 1 Pathfinder（システムワン・パスファインダー）** は、事前のデータベース（Vector DB）や目次インデックスを一切作らずに、手元のフォルダや変更履歴から目的の情報を探し出すための **外部依存ゼロ・Python ライブラリ／CLI（`sys1-find`）／MCP サーバー** です。
 

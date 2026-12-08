@@ -1,10 +1,11 @@
 ---
-title: "DBなし・ベクトルなし探索はどこまで通用する？System 1 デシジョンモデル vs 汎用LLM vs RAG を505ファイルでガチ比較した"
+title: "DBなし探索はどこまで通用する？System 1 デシジョンモデル vs 汎用LLM vs RAG を505ファイルでガチ比較"
 emoji: "🧭"
 type: "tech"
 topics: ["AI", "LLM", "アルゴリズム", "Python", "RAG"]
-published: false
+published: true
 github_url: "https://github.com/RintaroMatsumoto/systemone-pathfinder"
+zenodo_doi: "10.5281/zenodo.24972909"
 ---
 
 ## 結論ファースト：何がわかったか（TL;DR）
@@ -25,7 +26,8 @@ github_url: "https://github.com/RintaroMatsumoto/systemone-pathfinder"
    - FTS5 はインデックス作成が 0.16 秒・検索が 0.7 ミリ秒で終わります。適材適所がはっきり分かれました。
 
 > 実装と論文（すべて Python 標準ライブラリのみ・外部依存ゼロ）:  
-> https://github.com/RintaroMatsumoto/systemone-pathfinder
+> - GitHub: https://github.com/RintaroMatsumoto/systemone-pathfinder  
+> - 論文プレプリント（Zenodo DOI）: https://doi.org/10.5281/zenodo.24972909
 
 ---
 

@@ -1,6 +1,6 @@
 ---
 title: "Vectorless Tree Search vs. RAG & LLMs: Where Calibrated System 1 Models Actually Win"
-published: false
+published: true
 description: "Conclusion-first breakdown of 6 live benchmarks (505 Python stdlib files): System 1 (gemini-decision-1) vs Sparse/Dense LLMs vs Dense/Hybrid RAG & FTS5, plus a filename-masked ablation and glossary."
 tags: ai, llm, python, rag
 canonical_url: "https://github.com/RintaroMatsumoto/systemone-pathfinder"
@@ -24,7 +24,8 @@ Here is the bottom line first:
    - FTS5 builds in `162 ms` and searches in `0.73 ms` (break-even $Q^* = 0.13$ queries).
 
 > Code, CLI (`sys1-find`), MCP server, and LaTeX paper (zero external Python dependencies):  
-> **[github.com/RintaroMatsumoto/systemone-pathfinder](https://github.com/RintaroMatsumoto/systemone-pathfinder)**
+> - GitHub: **[github.com/RintaroMatsumoto/systemone-pathfinder](https://github.com/RintaroMatsumoto/systemone-pathfinder)**  
+> - Preprint (Zenodo DOI): **[doi.org/10.5281/zenodo.24972909](https://doi.org/10.5281/zenodo.24972909)**
 
 ---
 

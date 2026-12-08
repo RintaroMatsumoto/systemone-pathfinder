@@ -82,9 +82,15 @@ def load_token(repo_root: Path) -> str:
     ]
     for path in candidates:
         if path.is_file():
-            val = path.read_text(encoding="utf-8").strip()
-            if val:
-                return val
+            raw = path.read_text(encoding="utf-8").strip()
+            for line in raw.splitlines():
+                s = line.strip()
+                if s.startswith("access_token="):
+                    val = s.split("=", 1)[1].strip()
+                    if val:
+                        return val
+            if raw and "\n" not in raw:
+                return raw
     print(
         "Error: ZENODO_ACCESS_TOKEN が見つかりません（環境変数または ../ProjectBase/zenodo_DOI_AccessToken.txt）。",
         file=sys.stderr,
