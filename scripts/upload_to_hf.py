@@ -22,7 +22,15 @@ def load_hf_token(repo_root: Path) -> str | None:
             return val
     cand = repo_root.parent / "ProjectBase" / "HUGGING_FACE.txt"
     if cand.is_file():
-        return cand.read_text(encoding="utf-8").strip()
+        raw = cand.read_text(encoding="utf-8").strip()
+        for line in raw.splitlines():
+            s = line.strip()
+            if "=" in s:
+                val = s.split("=", 1)[1].strip().strip('"').strip("'")
+                if val:
+                    return val
+            elif s:
+                return s
     return None
 
 
@@ -44,6 +52,7 @@ def main() -> None:
         ("paper/main.tex", "paper.tex"),
         ("paper/references.bib", "references.bib"),
         ("articles-en/systemone-pathfinder-en.md", "articles/systemone-pathfinder-en.md"),
+        ("experiments/revalidation_summary.json", "revalidation_summary.json"),
     ]
     for local_rel, remote_path in uploads:
         local_path = repo_root / local_rel
