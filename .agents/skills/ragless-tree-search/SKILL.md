@@ -8,7 +8,7 @@ description: >-
 
 # RAG-less Tree Search & Bisect (`sys1-find`)
 
-インデックスや Vector DB を事前構築せず、ローカル／クラウドのデシジョンモデル（`Strands Decider v2` / `Jev` / `Gemini` / `OpenAI互換` / `AWS Bedrock`）と統一尺度 $-\log(p)$ 経路探索・Burnashev-Zigangirov 二分探索・Beta SPRT を利用するためのスキル。
+インデックスや Vector DB を事前構築せず、ローカル／クラウドのネイティブ System 1 デシジョンモデル（`Strands Decider v2` / `Laya` / `Jev` / Google `gemini-decision-1`）と統一尺度 $-\log(p)$ 経路探索・Burnashev-Zigangirov 二分探索・Beta SPRT を利用するためのスキル。
 
 ## 使い分け（既存 RAG との競合防止）
 
@@ -21,7 +21,7 @@ description: >-
 pip install -e .
 ```
 
-プロバイダ切り替えは `.env` または `--provider` で行う（`systemone` / `gemini` / `openai_compat` / `bedrock` / `mock`）。
+プロバイダ切り替えは `.env` または `--provider` で行う（`systemone` / `gemini` / `mock`）。
 
 ## 1. CLI からの利用（`sys1-find`）
 
@@ -29,8 +29,8 @@ pip install -e .
 # 階層ディレクトリ・ドキュメント木の RAG レス探索（JSON 出力可）
 sys1-find tree --root . --query "Where is Beta-density SPRT implemented?" --json
 
-# 自然言語版 git bisect（コミット履歴から変化点を O(log N) 特定）
-sys1-find bisect --git-log --repo . --max-commits 50 --query "Added Beta-density SPRT" --json
+# 自然言語版 git bisect（コミット履歴から変化点を O(log N) 特定; 境界探索時は --mode transition を指定）
+sys1-find bisect --git-log --repo . --max-commits 50 --mode transition --query "Added Beta-density SPRT" --json
 
 # Markdown 時系列ログ・CHANGELOG の二分探索
 sys1-find bisect --file CHANGELOG.md --query "When did latency drop below 200ms?" --json
