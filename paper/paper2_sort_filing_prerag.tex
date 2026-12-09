@@ -1,0 +1,298 @@
+\documentclass[11pt,twocolumn]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage[margin=0.75in]{geometry}
+\usepackage{microtype}
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\newtheorem{remark}{Remark}
+
+\title{Beyond Vectorless Retrieval: Formal Foundations and Failure Boundaries of\\Decision Sorting, Open-Set Filing, Active Criterion Elicitation,\\and Zero-Manifest Pre-RAG Curation with Calibrated System 1 Models}
+
+\author{
+  Rintaro Matsumoto \\
+  Independent Researcher, Tokyo, Japan \\
+  \texttt{systemone-pathfinder v0.3.0 (MIT License)}
+}
+
+\date{December 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Prior work established that non-autoregressive ``System 1'' decision models (e.g., \texttt{gemini-decision-1}, Strands Decider v2, Jev) enable zero-index vectorless retrieval by turning calibrated probabilities into additive $-\log(p)$ costs with zero output tokens. However, extending this paradigm from \emph{search} to \emph{semantic sorting}, \emph{automated file filing}, and \emph{pre-ingestion RAG database curation} introduces fundamentally different challenges: pairwise comparisons violate transitivity, sequential insertion destroys API batching, closed-set softmax forces out-of-distribution (OOD) files into existing folders, and user ordering/filing criteria are inherently multi-interpretable and implicit. We formalize five governing propositions covering: (1) continuous log-odds combinatorial HodgeRank decomposition ($Y = \mathrm{grad}(s) \oplus Y_{\mathrm{curl}}$) with a bounded intransitivity indicator $\mathrm{CurlRatio}(Y) \in [0,1]$; (2) $K$-pivot parallel \texttt{noul} partitioning reducing serial round complexity from $\Theta(N\log N)$ to $O(\log_{K+1} N)$; (3) an exact token break-even condition ($\alpha > (1-q)^{-1}$) governing adaptive progressive context escalation; (4) two-layer Open-Set filing separating relative tree routing from absolute \texttt{noul}/Beta-SPRT membership verification paired with zero-cost on-demand folder views; and (5) information-gain active criterion elicitation ($O(\log_2 |H|)$ pairwise queries) unifying vectorless search ($Q < Q^*$) and Zero-Manifest Pre-RAG Curation ($Q > Q^*$). Across fixed-seed synthetic proofs (Phase~5: Exp~S0, F0, A0) and leak-free revalidated live benchmarks (Phase~6-R: Exp~S1--S3, F1--F2, A1, R1) using \texttt{gemini-decision-1}, \texttt{gemini-3.5-flash-lite} (Vertex AI), \texttt{gemini-embedding-001}, and Japanese-unified TF-IDF baselines, we map both decisive victories and explicit failure boundaries. On date-free relative ordering (Task~T2, 5 seeds), Multi-Pivot HodgeRank achieves $\tau = \mathbf{0.6120}$ (\textbf{0 output tokens}, 14.0\,s), sweeping all 5 seeds against $O(N)$ \texttt{Extract-then-Sort} ($\tau=0.2413$), autoregressive LLM pairwise sorting ($\tau=0.4453$, 3,218 output tokens, 31.1\,s), and pointwise System~1 ($\tau=0.5000$), while honestly conceding explicit-date sorting (Task~T1) to \texttt{Extract-then-Sort} ($\tau=1.0000$). Adaptive gating prevents short-text progressive overhead while cutting long-document input tokens by \textbf{33.17\%}. On 20-folder Open-Set filing, two-layer System~1 achieves \textbf{95.0\%} in-distribution accuracy with \textbf{0.0\%} OOD false assignment vs.\ \textbf{55.0\%} (TF-IDF) and \textbf{90.0\%} (Embedding, McNemar $p = 7.63\times 10^{-6}$). Unstructured active elicitation identifies latent user criteria within 3 queries in \textbf{20/20 (100.0\%)} independent trials, lifting downstream sorting from $\tau = 0.6061$ to $\mathbf{0.7879}$. Finally, unsupervised Pre-RAG curation (60 queries) reduces stale-document poisoning from \textbf{65.0\% to 5.0\%}, boosts latest-version R@1 from \textbf{35.0\% to 95.0\%} ($p = 2.84\times 10^{-10}$), shrinks index size by \textbf{71.43\%}, and cuts net embedding time by \textbf{74.82\%}.
+\end{abstract}
+
+\section{Introduction}
+Classical sorting algorithms require explicit, normalized keys (numeric values, ISO timestamps, or deterministic filenames), while conventional file organization and Retrieval-Augmented Generation (RAG) ingestion pipelines rely on rigid schemas, key-value metadata, or version manifests. In real corporate file shares, however, filenames are arbitrary (\texttt{proposal\_final\_v2\_rev.docx}), filesystem modification timestamps (\texttt{mtime}) are corrupted by migrations, and documents evolve without explicit version metadata.
+
+Recent semantic data-processing frameworks such as PRP~\cite{qin2024prp}, LOTUS~\cite{patel2024lotus}, and Transitive Batched Sort~\cite{sato2026tbs} replace deterministic comparators with autoregressive ``System 2'' Large Language Models (LLMs). While expressive, autoregressive comparators incur output-token latency, output formatting instability, and discrete win/loss outputs that discard confidence magnitude. Meanwhile, existing uses of non-autoregressive, calibrated ``System 1'' decision models (\texttt{gemini-decision-1}, Strands Decider v2~\cite{strandsdecider2026}, Jev~\cite{jev2026}) remain concentrated in single-shot routing and \emph{post-retrieval} RAG reranking.
+
+In our preceding study~\cite{matsumoto2026pathfinder}, we formalized vectorless tree search and proved a break-even query horizon $Q^* \in [267, 1077]$ against dense embedding RAG. In this work, we extend System~1 decision models beyond retrieval to three foundational operations that remove \emph{both data preprocessing and rule pre-specification}:
+\begin{enumerate}
+  \item \textbf{Decision Sorting} (schema-less, content-based ordering via continuous probabilities and HodgeRank);
+  \item \textbf{Open-Set Decision Filing} (hierarchical routing with statistical OOD rejection and zero-cost folder views);
+  \item \textbf{Active Criterion Elicitation \& Zero-Manifest Pre-RAG Curation} (recovering implicit user needs in 2--3 binary example queries and cleaning noisy, multi-version corpora \emph{prior} to Vector DB ingestion).
+\end{enumerate}
+
+Rather than claiming universal superiority, we adopt a deductive, falsifiable methodology: we derive mathematical operating and failure boundaries (Section~\ref{sec:theory}), enforce strict separation between an oracle-evaluated scientific core (Layer~1) and a non-destructive UX layer with Undo journaling (Layer~2), verify every theoretical claim on fixed-seed synthetic benchmarks (Section~\ref{sec:phase5}), and execute a leak-free, fair-baseline revalidated live benchmark suite (Section~\ref{sec:phase6r}).
+
+\section{Related Work and Positioning}
+\label{sec:related}
+
+\paragraph{Semantic Sorting with LLMs.}
+Pairwise Ranking Prompting (PRP)~\cite{qin2024prp} embeds LLM comparisons inside heapsort and sliding windows to cut $O(N^2)$ queries to $O(N\log N)$. LOTUS~\cite{patel2024lotus} introduces declarative semantic operators (\texttt{sem\_sort}, \texttt{sem\_topk}) accelerated by proxy models. Transitive Batched Sort (TBS)~\cite{sato2026tbs} tracks discrete revealed preferences in an acyclic graph with reachability indices to suppress cycles and redundant queries. Unlike these autoregressive, discrete-outcome frameworks, we exploit \emph{calibrated continuous pairwise probabilities} $p_{ij} \in (0,1)$ from zero-output-token System~1 models inside combinatorial Hodge theory~\cite{jiang2011statistical} and Bradley-Terry MM estimation~\cite{bradley1952rank,hunter2004mm}, enabling exact curl diagnostics and parallel multi-pivot partitioning.
+
+\paragraph{Automated File Organization and Pre-RAG Curation.}
+Open-source local file organizers (e.g., \texttt{llama-fs}) generate per-file text summaries and full directory-tree JSON via autoregressive LLMs, incurring high latency and brittle taxonomy drift. In enterprise RAG, conflicting and obsolete documents severely degrade retrieval: RAMDocs/MADAM-RAG~\cite{wang2025ramdocs} mitigates evidence conflicts \emph{post-retrieval} via expensive multi-agent debate, while version-aware RAG pipelines typically assume explicit version numbers or CMS lineage manifests. We instead shift control \emph{left} to ingestion time (Pre-Retrieval) without requiring manifests: unsupervised surface clustering groups near-duplicate revisions, System~1 Open-Set filtering purges junk/confidential files at parent-document granularity, and Decision Sorting selects the canonical latest version.
+
+\section{Mathematical Framework}
+\label{sec:theory}
+
+Let $\mathcal{D} = \{x_1, \dots, x_N\}$ be a set of unstructured documents, and let a calibrated System~1 oracle return probabilities $p \in [\epsilon, 1-\epsilon]$ ($\epsilon \in (0, 0.5)$) for Bernoulli (\texttt{noul}) or categorical (\texttt{choice}) queries in a single forward pass with zero output tokens.
+
+\subsection{Continuous Log-Odds HodgeRank and Curl Diagnostics}
+
+For an undirected comparison graph $G = (V, E)$ over $V = \{1,\dots,N\}$, suppose each observed edge $(i, j) \in E$ yields $p_{ij} = \hat{P}(x_i \prec x_j \mid c)$ under criterion $c$. We map probabilities to skew-symmetric log-odds edge flows:
+\begin{equation}
+Y_{ij} = \log\frac{p_{ij}}{1 - p_{ij}}, \qquad Y_{ji} = -Y_{ij},
+\end{equation}
+or symmetrically $Y_{ij} = \frac{1}{2}\!\left(\log\frac{p_{ij}}{1-p_{ij}} - \log\frac{p_{ji}}{1-p_{ji}}\right)$ when dual-order evaluation is enabled to cancel positional bias.
+
+\begin{proposition}[Continuous HodgeRank Decomposition and CurlRatio Bounds]
+\label{prop:hodge}
+Define the graph gradient $(\mathrm{grad}\,s)_{ij} := s_i - s_j$ and divergence $(\mathrm{div}\,Y)_i := \sum_{j \in \mathcal{N}(i)} Y_{ij}$ for $s \in \mathbb{R}^N$. The global least-squares ranking score $s^* \in \arg\min_{s \in \mathbb{R}^N} \sum_{(i,j)\in E}(s_i - s_j - Y_{ij})^2$ satisfies the graph Laplacian linear system
+\begin{equation}
+L s^* = \mathrm{div}(Y), \qquad L_{ii} = \deg(i),\quad L_{ij} = -\mathbf{1}[(i,j)\in E].
+\end{equation}
+Decomposing $Y = \mathrm{grad}(s^*) + Y_{\mathrm{curl}}$ where $Y_{\mathrm{curl}} := Y - \mathrm{grad}(s^*)$ yields exact orthogonality $\langle \mathrm{grad}(s^*), Y_{\mathrm{curl}} \rangle_E = 0$ and the Pythagorean energy identity $\|Y\|_E^2 = \|\mathrm{grad}(s^*)\|_E^2 + \|Y_{\mathrm{curl}}\|_E^2$. Consequently, the normalized intransitivity index
+\begin{equation}
+\mathrm{CurlRatio}(Y) := \frac{\|Y_{\mathrm{curl}}\|_E^2}{\|Y\|_E^2} \in [0, 1]
+\end{equation}
+satisfies $\mathrm{CurlRatio}(Y) = 0$ if and only if $Y$ is globally cycle-free (exact transitivity in log-odds), and $\mathrm{CurlRatio}(Y) = 1$ if and only if $\mathrm{div}(Y) = 0$ (pure cyclic flow, e.g., symmetric 3-cycles $A \succ B \succ C \succ A$).
+\end{proposition}
+
+\begin{proof}
+The first-order optimality condition of $J(s) = \sum_{(i,j)\in E}(s_i - s_j - Y_{ij})^2$ gives $\nabla J(s^*) = 2(Ls^* - \mathrm{div}(Y)) = 0$. Since $\mathrm{div} = -\mathrm{grad}^*$, we have $\langle \mathrm{grad}(s^*), Y - \mathrm{grad}(s^*) \rangle_E = \langle s^*, \mathrm{div}(Y) - Ls^* \rangle_V = 0$, establishing the Pythagorean identity and $0 \le \mathrm{CurlRatio}(Y) \le 1$. When $Y = \mathrm{grad}(s)$ for some potential $s$, $Y_{\mathrm{curl}} = 0$. Conversely, $\mathrm{div}(Y) = 0 \implies Ls^* = 0 \implies \mathrm{grad}(s^*) = 0$ on every connected component, yielding $\mathrm{CurlRatio}(Y) = 1$.
+\end{proof}
+
+Unlike discrete tournament sorting, $L s^* = \mathrm{div}(Y)$ can be solved to $10^{-7}$ accuracy in $O(|E|\cdot \text{iter})$ via Gauss-Seidel relaxation with zero-mean gauge fixing ($\sum_i s_i = 0$) using only the Python standard library, and high-residual edges $|Y_{ij} - (s_i^* - s_j^*)|$ immediately localize cyclic contradictions for human clarification or System~2 escalation.
+
+\subsection{Multi-Pivot Parallel Partitioning}
+
+Sequential insertion sort with binary search requires $\sum_{k=1}^{N-1} \lceil \log_2 k \rceil = \Theta(N \log N)$ \emph{serial} API round-trips (RTTs), which becomes latency-prohibitive at 285--467\,ms per RTT and propagates early insertion errors.
+
+\begin{proposition}[Round Complexity and Unbiased Bucket Expectation of $K$-Pivot Partitioning]
+\label{prop:multipivot}
+Let $K$ pivots $a_{(1)} \prec \dots \prec a_{(K)}$ be randomly sampled and ordered via HodgeRank in $O(1)$ parallel batch rounds. For each remaining element $x \notin A$, a single batched \texttt{noul} request evaluates $p_r(x) = \hat{P}(x \succ a_{(r)} \mid c)$ for all $r \in \{1,\dots,K\}$ simultaneously, defining the continuous expected bucket statistic
+\begin{equation}
+\hat{b}(x) := \sum_{r=1}^K p_r(x) \in [0, K].
+\end{equation}
+If $\hat{P}$ is calibrated ($\mathbb{E}[p_r(x)] = \mathbf{1}[x \succ a_{(r)}]$), then $\mathbb{E}[\hat{b}(x)] = |\{r : x \succ a_{(r)}\}|$ equals the exact rank bucket of $x$, and recursive partitioning over balanced pivots reduces serial round complexity from $\Theta(N \log N)$ (sequential binary insertion) to $O(\log_{K+1} N)$ when element evaluations execute concurrently across buckets.
+\end{proposition}
+
+\subsection{Adaptive Progressive Context Break-Even}
+
+Long documents inflate prompt tokens when compared pairwise. A two-stage \emph{Progressive Context} scheme compares Stage~1 previews of length $L_1$ and escalates only ambiguous pairs ($|p - 0.5| < \delta_{\mathrm{amb}}$) to Stage~2 head-tail excerpts of length $L_2 = \alpha L_1$ ($\alpha \ge 1$).
+
+\begin{proposition}[Exact Token Break-Even Condition for Progressive Context]
+\label{prop:progressive}
+Let $q := \Pr(|p^{(1)} - 0.5| < \delta_{\mathrm{amb}}) \in [0, 1)$ denote the Stage~1 ambiguity rate, and ignore fixed prompt framing overhead. The expected per-comparison input length of two-stage progressive context, $L_{\mathrm{prog}} = L_1 + q L_2 = (1 + q\alpha) L_1$, is strictly smaller than always sending full context $L_2 = \alpha L_1$ if and only if
+\begin{equation}
+1 + q\alpha < \alpha \iff \alpha > \frac{1}{1 - q}.
+\end{equation}
+\end{proposition}
+
+Proposition~\ref{prop:progressive} immediately explains why naive progressive context \emph{backfires} on short documents ($\alpha \approx 1.5\text{--}2.5$): whenever $q \ge 1 - 1/\alpha$ (e.g., $q \ge 0.5$ at $\alpha = 2$), Stage~2 re-querying strictly increases both input tokens and latency. Enabling Stage~2 solely when $\alpha \ge \alpha_{\min}$ (e.g., $\alpha_{\min} = 3.0$) and \texttt{full\_text != preview\_text} forms a mathematically grounded \emph{adaptive gate}.
+
+\subsection{Two-Layer Open-Set Filing and Folder Observability}
+
+Consider filing incoming document $x$ into an existing directory tree $\mathcal{T} = (V, E)$ with leaf folders $L$, where $x$ may be in-distribution (ID) or out-of-distribution (OOD: junk, personal memo, or restricted confidential file).
+
+\begin{proposition}[Single-Layer Normalization Failure and Two-Layer Open-Set Separation]
+\label{prop:openset}
+Under single-layer exclusive routing (\texttt{choice} or globally normalized \texttt{noul}, $\sum_{v \in C(u)} \hat{p}(v \mid u, x) = 1$), every OOD document $x \notin \bigcup_{f \in L} f$ still yields $\sum_{f \in L} \prod_{e \in \pi(f)} \hat{p}(e) = 1$, forcing a worst-case false assignment rate of $\mathrm{FAR} = 1.0$ when choosing $\arg\max_{f \in L} \hat{p}(f \mid x)$. Separating Layer~A (relative top-$M$ candidate routing via inverted \texttt{Pathfinder}) from Layer~B (absolute independent \texttt{noul} membership verification $p_k^{\mathrm{abs}} = \hat{P}(x \in f_k)$ monitored by Beta-density SPRT~\cite{wald1945sequential,matsumoto2026pathfinder} with thresholds $\tau_{\mathrm{accept}} > \tau_{\mathrm{reject}}$) bounds OOD misassignment while preserving $O(\log |L|)$ tree traversal whenever folder observations $Z(v)$ maintain positive conditional mutual information $I(A_k; Z_k \mid x)$ via zero-cost on-demand sampling (\texttt{FolderView B}: up to 8 child filenames and 3 excerpted headers).
+\end{proposition}
+
+\subsection{Active Criterion Elicitation and Unified $Q^*$ Lifecycle}
+
+Unlike retrieval, sorting and filing admit multiple valid criteria $H = \{c_1, \dots, c_M\}$ for the same document set. Rather than forcing users to author detailed rules, we apply Shannon information-gain maximization~\cite{cover2006elements} over boundary document pairs $Q_{\mathrm{pairs}} = \{(x_a, x_b)\}$:
+\begin{equation}
+q_t^* = \arg\max_{q \in Q_{\mathrm{pairs}} \setminus Q_{<t}} \left[ H(P_{t-1}) - \mathbb{E}_{A \mid P_{t-1}, q}[H(P_t)] \right],
+\end{equation}
+using System~1 batched \texttt{noul} to estimate the likelihood matrix $P(q = \mathrm{yes} \mid c_m)$. Under balanced informative pairs with noise floor $\eta < 0.5$, posterior concentration onto the true latent criterion $c^*$ requires $O(\log_2 |H|)$ binary user queries, and the answered trace provides compact anchor examples for downstream sorting.
+
+Combined with our prior retrieval break-even horizon $Q^*$~\cite{matsumoto2026pathfinder}, this yields a unified data lifecycle:
+\begin{proposition}[Unified RAG-less vs.\ Pre-RAG Lifecycle Policy]
+\label{prop:lifecycle}
+For a corpus queried $Q$ times between structural updates: (i) when $Q < Q^*$, execute zero-index vectorless search (\texttt{Pathfinder}); (ii) when $Q \ge Q^*$, construct a Vector DB preceded by deterministic filtering (empty/SHA-256 dedup), parent-document System~1 Open-Set filtering, and unsupervised surface-cluster Decision Sorting to isolate canonical latest versions while tombstoning stale revisions (\texttt{is\_active=false}).
+\end{proposition}
+
+\section{Architecture: Core vs.\ UX Separation}
+\label{sec:arch}
+
+To prevent human-factors confounding in scientific evaluation while delivering safe end-user ergonomics, \texttt{systemone-pathfinder v0.3.0} enforces strict two-layer decoupling (zero external dependencies; Python 3.10+ stdlib only):
+\begin{itemize}
+  \item \textbf{Layer~1 (Core Algorithms \& Oracle Evaluation)}: \texttt{decision\_sort.py}, \texttt{decision\_filing.py}, \texttt{criterion\_elicitor.py}, and \texttt{prerag\_curator.py} accept an injected \texttt{oracle\_fn} and never perform interactive I/O or filesystem mutations.
+  \item \textbf{Layer~2 (UX, Undo Journal, CLI \& MCP)}: \texttt{ux\_ops.py}, CLI commands (\texttt{sys1-sort}, \texttt{sys1-triage}, \texttt{sys1-curate}, \texttt{sys1-find undo}), and an 8-tool MCP stdio server conceal internal metrics (\texttt{CurlRatio}, LLR) behind human-friendly badges, default to non-destructive Dry-run previews, and record every applied move in \texttt{.sys1\_undo\_log.json} for 1-command restoration.
+\end{itemize}
+
+\section{Controlled Synthetic Verification (Phase 5)}
+\label{sec:phase5}
+
+Before touching external APIs, we verified Propositions~\ref{prop:hodge}--\ref{prop:lifecycle} on fixed-seed (\texttt{seed=42}) synthetic benchmarks (\texttt{experiments/exp\_phase5\_synthetic.py}, 35 unit/regression tests passing in 0.48\,s). Table~\ref{tab:phase5} summarizes the deterministic outcomes.
+
+\begin{table}[t]
+\centering
+\caption{Phase~5 controlled synthetic verification (\texttt{seed=42}, \$0 API cost). All hypotheses pass with high statistical significance.}
+\label{tab:phase5}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Exp / Hyp & Comparison & Key Result & Test / CI \\
+\midrule
+S0 ($H_{S1}$) & Binary Ins. vs Multi-Pivot & $\tau$: \textbf{0.8030} vs 0.7564; RTT \textbf{-97.6\%} & Wilc. $p = 4.77{\times}10^{-46}$ \\
+S0 ($H_{S2}$) & Cycle noise $\gamma \in [0,0.4]$ & Curl: $0.00 \to 0.93$ vs $1-\tau$: $0.00 \to 0.88$ & Spearman $\rho = \mathbf{0.9744}$ \\
+F0 ($H_{F1}$) & 1-Layer vs 2-Layer OOD & FAR: $100\% \to \mathbf{0.0\%}$; ID $55.7 \to \mathbf{62.9\%}$ & McN. $p = 1.86{\times}10^{-9}$ \\
+F0 ($H_{F2}$) & Masked View A vs B & ID Acc: $0.0\% \to \mathbf{65.71\%}$ & McN. $p = 2.84{\times}10^{-14}$ \\
+A0 & Random vs Akinator & Acc \textbf{92.5\%} vs 77.5\%; Q \textbf{7.18} vs 9.88 & Wilc. $p = 2.66{\times}10^{-15}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Revalidated Live Empirical Benchmarks (Phase 6-R)}
+\label{sec:phase6r}
+
+\paragraph{Experimental Rigor and Anti-Leak Protocol.}
+An internal code audit of our initial Phase~6 runs exposed six methodological hazards---opaque filenames leaking sequential indices, cross-lingual folder/document mismatch penalizing lexical baselines, strict LLM path matching, fixed-question pseudoreplication in Exp~A1, oracle topic grouping in Exp~R1, and rate-limit wait contamination. All six were eliminated in \textbf{Phase~6-R} (\texttt{docs/12\_phase6\_revalidation\_plan.md}) and guarded by automated integrity tests (\texttt{test\_phase6\_revalidation.py}):
+(1) all filenames use digit-free random code words;
+(2) \texttt{gemini-3.5-flash-lite} runs via Vertex AI with flexible JSON/path parsing (\texttt{failed\_batches = 0}, \texttt{parse\_failures = 0});
+(3) Exp~F1 unifies folder seeds and inbox files in Japanese with a fair character bi-gram TF-IDF baseline;
+(4) Exp~A1 draws 20 \emph{independent} unstructured document-pair sets without key-value tags;
+(5) Exp~R1 replaces oracle grouping with unsupervised character bi-gram TF-IDF clustering (\texttt{purity = 1.000}, 20 clusters) across 60 queries and separates 429 retry wait from net embedding latency.
+Local \texttt{strands-decider-e2b} was unreachable during live runs and is omitted honestly without placeholder values.
+
+\subsection{Track A: Decision Sorting (Exp~S1--S3)}
+
+Table~\ref{tab:sort} compares four sorting methods across 5 shuffled seeds ($N=25$) on Task~T1 (heterogeneous explicit dates, e.g., Japanese eras and seasons) vs.\ Task~T2 (date-free technical lifecycle documents whose order is inferable solely from body references and revision causality).
+
+\begin{table}[t]
+\centering
+\caption{Exp~S1/S2: Leak-free 5-seed sorting benchmark ($N=25$). Task~T1 exposes where $O(N)$ extraction dominates; Task~T2 proves System~1 relative-order superiority at 0 output tokens.}
+\label{tab:sort}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+Task & Method & $\tau$ [95\% CI] & $\rho$ & Lat.\,(s) & Out\,Tok \\
+\midrule
+T1 & \texttt{Extract-then-Sort} & \textbf{1.000} [1.00,1.00] & \textbf{1.000} & 3.46 & 534 \\
+(Date) & \texttt{Pointwise S1} & 0.713 [0.71,0.72] & 0.866 & \textbf{1.76} & \textbf{0} \\
+ & \texttt{MultiPivot Hodge S1} & 0.885 [0.84,0.92] & 0.962 & 13.99 & \textbf{0} \\
+ & \texttt{LLM Pairwise} & 0.919 [0.85,0.98] & 0.948 & 32.93 & 3,404 \\
+\midrule
+T2 & \texttt{Extract-then-Sort} & 0.241 [0.22,0.26] & 0.348 & 3.10 & 312 \\
+(No & \texttt{Pointwise S1} & 0.500 [0.45,0.55] & 0.669 & \textbf{1.69} & \textbf{0} \\
+Date) & \texttt{MultiPivot Hodge S1} & \textbf{0.612} [0.57,0.65] & \textbf{0.781} & 13.95 & \textbf{0} \\
+ & \texttt{LLM Pairwise} & 0.445 [0.33,0.55] & 0.595 & 31.12 & 3,218 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Win/Loss Boundary.}
+When explicit dates exist (Task~T1), $O(N)$ \texttt{Extract-then-Sort} wins decisively ($\tau = 1.000$, 3.46\,s); pairwise comparison is unnecessary. When explicit keys are absent (Task~T2), \texttt{Extract-then-Sort} collapses to $\tau = 0.2413$, and \texttt{MultiPivot Hodge S1} ($\tau = \mathbf{0.6120}$, 0 output tokens, 14.0\,s) wins \textbf{5 out of 5 seeds} against both \texttt{Extract-then-Sort} (Wilcoxon $p = 0.0591$, the continuity-corrected floor at $n=5$) and autoregressive \texttt{LLM Pairwise} ($\tau = 0.4453$, 31.1\,s, 3,218 output tokens; $p = 0.0579$), while breaking the pointwise resolution ceiling ($\tau = 0.5000$, consistent with prior Exp~5~\cite{matsumoto2026pathfinder}).
+
+\paragraph{Adaptive Progressive Context (Exp~S3).}
+Table~\ref{tab:s3} directly corroborates Proposition~\ref{prop:progressive}. On short documents ($\alpha = 2.31$), unconditional progressive escalation increases input tokens by $+20.88\%$ and latency by $+68.24\%$. The adaptive gate ($\alpha_{\min} = 3.0$) automatically suppresses Stage~2 ($0.0$ escalations), cutting tokens by $26.38\%$ vs.\ full-text framing. On long documents (\texttt{Task T2-Long}, $\alpha = 20.84$, clues hidden at the tail of 5 documents), adaptive Stage~2 preserves $\tau$ within $-0.020$ ($0.6756 \to 0.6556$) while reducing input tokens by \textbf{33.17\%} ($266.7\text{k} \to 178.2\text{k}$), at a latency trade-off ($+56.74\%$) caused by serial Stage~2 rounds.
+
+\begin{table}[t]
+\centering
+\caption{Exp~S3: Adaptive progressive context gating ($\alpha_{\min}=3.0$) on short ($\alpha=2.31$) vs.\ long ($\alpha=20.84$) Task~T2 corpora (3 seeds).}
+\label{tab:s3}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+Corpus & Mode & $\tau$ & Stg2 & In\,Tok & Lat.\,(s) \\
+\midrule
+Short & \texttt{full\_always} & \textbf{0.733} & 0.0 & 35,219 & 15.1 \\
+($\alpha{=}2.3$) & \texttt{prog\_always} & 0.644 & 65.3 & 42,573 & 25.4 \\
+ & \texttt{adaptive ($\ge 3$)} & 0.596 & \textbf{0.0} & \textbf{25,927} & \textbf{13.7} \\
+\midrule
+Long & \texttt{full\_always} & \textbf{0.676} & 0.0 & 266,715 & \textbf{17.7} \\
+($\alpha{=}20.8$) & \texttt{adaptive ($\ge 3$)} & 0.656 & 63.7 & \textbf{178,237} & 27.7 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Track B \& C: Open-Set Filing and Active Elicitation (Exp~F1--F2, A1)}
+
+\begin{table}[t]
+\centering
+\caption{Exp~F1: Japanese-unified 20-folder Open-Set filing (40 ID + 20 OOD). Two-layer System~1 eliminates OOD contamination with 0 output tokens.}
+\label{tab:filing}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Method & ID Acc [95\% CI] & OOD Rec & FAR & ms/doc & Out\,Tok \\
+\midrule
+\texttt{Keyword TF-IDF} & \textbf{1.000} [0.91,1.00] & 0.450 & 0.550 & \textbf{0.2} & 0 \\
+\texttt{Embedding k-NN} & 0.950 [0.83,0.99] & 0.100 & 0.900 & 69.8 & 0 \\
+\texttt{LLM Summary JSON} & 0.950 [0.83,0.99] & \textbf{1.000} & \textbf{0.000} & 879.3 & 2,451 \\
+\texttt{System 1 View A} & 0.825 [0.67,0.93] & \textbf{1.000} & \textbf{0.000} & 2,780 & \textbf{0} \\
+\texttt{System 1 View B} & \textbf{0.950} [0.83,0.99] & \textbf{1.000} & \textbf{0.000} & 3,317 & \textbf{0} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:filing} reveals a sharp safety-vs-speed frontier. Under unified Japanese text, \texttt{Keyword TF-IDF} and \texttt{Embedding k-NN} achieve $95\%\text{--}100\%$ closed-set ID accuracy in $<70$\,ms, yet leak \textbf{55.0\%} and \textbf{90.0\%} of OOD junk/confidential files into corporate folders. Two-layer \texttt{System 1 View B} achieves \textbf{95.0\%} ID accuracy and \textbf{0.0\%} OOD false assignment (\textbf{18 wins, 0 losses} vs.\ Embedding on OOD rejection, McNemar $p = 7.63\times 10^{-6}$) with \textbf{0 output tokens}. On a shallow 20-folder tree, single-pass \texttt{LLM Summary JSON} matches accuracy faster ($879.3$\,ms, 2,451 output tokens) because all 20 folders fit in one prompt, whereas \texttt{DecisionFiler} currently executes serial tree hops and top-3 verification ($\approx 7.9$ calls/item). On borderline pair consistency (Exp~F2, 10 pairs), dynamic view caching yields $80.0\%$ vs.\ $70.0\%$ ($p = 1.000$).
+
+In \textbf{Exp~A1} (20 independent unstructured trials across 4 latent criteria), \texttt{CriterionElicitor} identifies the hidden user criterion within 3 binary queries in \textbf{20/20 trials (100.0\%, 95\% CI [83.16\%, 100.0\%])}. On a leak-free 12-document Task~T2 subset, sorting quality rises monotonically from unspecified prompting ($\tau = 0.6061$) to elicited criterion alone ($\tau = 0.6970$, $+0.0909$) and elicited criterion plus two concise answered anchors ($\tau = \mathbf{0.7879}$, $+0.1818$).
+
+\subsection{Extended E2E: Zero-Manifest Pre-RAG Curation (Exp~R1)}
+
+\begin{table}[t]
+\centering
+\caption{Exp~R1: Pre-RAG curation over 70 messy corporate documents (20 latest, 30 stale, 20 noise/confidential) evaluated on 60 policy queries using unsupervised TF-IDF clustering (\texttt{purity = 1.000}).}
+\label{tab:prerag}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Pipeline & Docs (Red.) & Latest R@1 [CI] & Stale & Net Emb\,(s) & Out \\
+\midrule
+\texttt{Naive RAG} & 70 (0\%) & 0.350 [0.23,0.48] & 0.650 & 5.28 & --- \\
+\texttt{Keyword Curated} & 25 (-64\%) & \textbf{0.950} [0.86,0.99] & \textbf{0.050} & 1.99 & 0 \\
+\texttt{Decision Curated} & \textbf{20 (-71\%)} & \textbf{0.950} [0.86,0.99] & \textbf{0.050} & \textbf{1.33 (-75\%)} & \textbf{0} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:prerag} confirms the downstream value of shifting curation left. Ingesting all 70 documents naively yields a \textbf{65.0\%} stale-document poisoning rate (R@1 = $0.3500$). \texttt{Decision-Curated RAG} cuts indexed documents by \textbf{71.43\%} ($70 \to 20$), reduces net embedding build time by \textbf{74.82\%} ($5.28\text{s} \to 1.33\text{s}$, excluding rate-limit waits), slashes stale poisoning to \textbf{5.0\%}, and lifts latest-version R@1 to \textbf{95.0\%} (\textbf{37 wins, 1 loss}, McNemar $p = 2.84\times 10^{-10}$) with 0 output tokens. Notably, a hand-crafted \texttt{Keyword Curated} baseline also reaches R@1 = $0.950$ on known revision vocabulary, yet fails to filter 5 unseen noise records (25 vs.\ 20 indexed docs), demonstrating the trade-off between brittle manual rules and zero-rule System~1 curation.
+
+\section{Failure Boundaries, Limitations, and Conclusion}
+\label{sec:conclusion}
+
+Our empirical findings delineate exact operating regimes:
+\begin{enumerate}
+  \item \textbf{Do not use Decision Sorting when explicit keys exist (Task~T1)}: $O(N)$ \texttt{Extract-then-Sort} achieves $\tau = 1.000$ in 3.5\,s. Deploy Multi-Pivot HodgeRank specifically for \emph{relative-only} ordering (Task~T2) and small revision clusters.
+  \item \textbf{Shallow closed-set filing favors lexical/embedding or 1-pass LLM speed}: Two-layer System~1 excels when Open-Set safety is mandatory (0\% FAR vs.\ 55--90\%) or when hierarchies exceed single-prompt context limits. Batching Layer~B top-$M$ verification into a single parallel \texttt{noul} call and threading Stage~2 progressive escalations remain straightforward engineering optimizations.
+  \item \textbf{Limitations}: Local \texttt{strands-decider-e2b} calibration under Open-Set temperature scaling was not measured due to local server unavailability; unsupervised bi-gram clustering worked cleanly here (\texttt{purity = 1.000}) but synonym-heavy corporate corpora will benefit from hybrid embedding/System~1 clustering.
+\end{enumerate}
+
+By formalizing HodgeRank curl diagnostics, parallel multi-pivot partitioning, adaptive progressive gating, two-layer Open-Set filing, and active criterion elicitation, this work completes a unified, zero-dependency framework spanning both vectorless retrieval ($Q < Q^*$) and Zero-Manifest Pre-RAG Curation ($Q \ge Q^*$).
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}
