@@ -483,7 +483,19 @@ class TestProvidersCliAndMcp(unittest.TestCase):
         list_resp = handle_jsonrpc_message({"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}}, cfg)
         assert list_resp is not None
         tool_names = [t["name"] for t in list_resp["result"]["tools"]]
-        self.assertEqual(tool_names, ["search_tree", "bisect_history", "health_check"])
+        self.assertEqual(
+            tool_names,
+            [
+                "search_tree",
+                "bisect_history",
+                "health_check",
+                "sort_documents",
+                "triage_files",
+                "undo_triage",
+                "curate_for_rag",
+                "suggest_criterion_questions",
+            ],
+        )
 
         call_resp = handle_jsonrpc_message(
             {
@@ -532,7 +544,19 @@ class TestProvidersCliAndMcp(unittest.TestCase):
         self.assertEqual(r1["id"], 1)
         self.assertIn("protocolVersion", r1["result"])
         self.assertEqual(r2["id"], 2)
-        self.assertEqual([t["name"] for t in r2["result"]["tools"]], ["search_tree", "bisect_history", "health_check"])
+        self.assertEqual(
+            [t["name"] for t in r2["result"]["tools"]],
+            [
+                "search_tree",
+                "bisect_history",
+                "health_check",
+                "sort_documents",
+                "triage_files",
+                "undo_triage",
+                "curate_for_rag",
+                "suggest_criterion_questions",
+            ],
+        )
         self.assertEqual(r3["id"], 3)
         health_payload = json.loads(r3["result"]["content"][0]["text"])
         self.assertTrue(health_payload["healthy"])

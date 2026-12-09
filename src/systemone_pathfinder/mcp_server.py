@@ -1,10 +1,19 @@
-"""外部依存ゼロの組み込み MCP (Model Context Protocol) stdio サーバー。
+"""外部依存ゼロの組み込み MCP (Model Context Protocol) stdio サーバー（v0.3.0）。
 
 Claude Code / Cursor / OpenCode / Antigravity 等の MCP クライアントから
-`sys1-find mcp` として起動し、以下の 3 ツールを JSON-RPC 2.0 (stdio) で提供する:
-- search_tree    : RAG レス階層木経路探索
-- bisect_history : Markdown 履歴または Git コミット履歴に対する自然言語ベイズ二分探索
-- health_check   : 現在のデシジョンモデルプロバイダ設定と疎通確認
+`sys1-find mcp` として起動し、以下の 8 ツールを JSON-RPC 2.0 (stdio) で提供する：
+
+[検索・診断ツール (v0.2 互換)]
+- search_tree                : RAG レス階層木経路探索
+- bisect_history             : Markdown 履歴 / Git コミット履歴の自然言語ベイズ二分探索
+- health_check               : デシジョンモデルプロバイダ設定と疎通確認
+
+[ソート・仕訳・Pre-RAG 親切 UX ツール (v0.3 新規)]
+- sort_documents             : タイトル曖昧・日付なし文書群の本文ベース並び替え
+- triage_files               : 非破壊 Dry-run 既定の Open-Set フォルダ自動仕訳（apply 時 Undo 記録）
+- undo_triage                : 直前のファイル仕訳を 1 発で完全原状回復
+- curate_for_rag             : 社内フォルダから RAG DB 登録用の最新版厳選・ゴミ/機密除外マニフェスト生成
+- suggest_criterion_questions: 曖昧な「いい感じに並べて」要望に対し、2 択具体例質問で基準を特定する対話支援
 """
 
 from __future__ import annotations
@@ -14,16 +23,36 @@ import re
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Sequence, Tuple
 
+from .akinator import AkinatorSearcher, Hypothesis
 from .binary_bayes import ProbabilisticBinarySearch
 from .config import PathfinderConfig
+from .criterion_elicitor import CriterionElicitor
+from .decision_filing import DecisionFiler, FolderTreeAdapter
+from .decision_sort import DecisionSorter
+from .prerag_curator import PreRAGCurator
 from .providers import create_client
 from .sprt import SPRTMonitor
 from .tree_search import FileSystemTreeAdapter, Pathfinder
+from .ux_ops import (
+    apply_filing_plan,
+    format_curation_plan_friendly,
+    format_filing_plan_friendly,
+    format_sort_plan_friendly,
+    load_directory_items,
+    undo_last_transaction,
+)
 
 MCP_PROTOCOL_VERSION = "2024-11-05"
-SERVER_INFO = {"name": "systemone-pathfinder", "version": "0.2.0"}
+SERVER_INFO = {"name": "systemone-pathfinder", "version": "0.3.0"}
+
+DEFAULT_SORT_HYPOTHESES: Tuple[Hypothesis, ...] = (
+    Hypothesis("chronological", "古い出来事から新しい出来事への時系列順（Chronological order: oldest first）"),
+    Hypothesis("dependency", "前提知識・原因・初版から、応用・結果・最終版への論理・依存順（Prerequisite/draft to follow-up/final）"),
+    Hypothesis("urgency", "緊急度・重要度が高い案件から先に見る優先順位（Critical/urgent items first）"),
+    Hypothesis("readability", "短い概要メモから詳しい詳細仕様書への入門順（Brief overview before detailed spec）"),
+)
 
 TOOLS_SCHEMA: List[Dict[str, Any]] = [
     {
@@ -85,6 +114,128 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
         "name": "health_check",
         "description": "Inspect active Decision Model provider configuration and check connectivity.",
         "inputSchema": {"type": "object", "properties": {}},
+    },
+    {
+        "name": "sort_documents",
+        "description": (
+            "Sort unstructured text/Markdown files in a directory by their body content "
+            "(even when filenames and timestamps are messy or missing), using zero-output-token "
+            "System 1 relative comparison + HodgeRank. Returns a human-friendly summary and highlights "
+            "any ambiguous pairs for user review."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "directory": {"type": "string", "description": "Directory containing files to sort."},
+                "criterion": {
+                    "type": "string",
+                    "description": "Natural-language ordering criterion (e.g., 'prerequisite to advanced', 'oldest draft to latest revision').",
+                },
+                "recursive": {"type": "boolean", "description": "Include subdirectories.", "default": False},
+                "max_files": {"type": "integer", "description": "Maximum files to sort (recommended <= 40).", "default": 30},
+            },
+            "required": ["directory", "criterion"],
+        },
+    },
+    {
+        "name": "triage_files",
+        "description": (
+            "Organize inbox files into an existing target folder hierarchy using two-layer Open-Set "
+            "classification (protects against junk/off-topic/confidential misfiling). "
+            "SAFE BY DEFAULT: dry-run preview only unless apply=true is explicitly passed, and every "
+            "applied move is logged for 1-click undo via undo_triage."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "inbox_dir": {"type": "string", "description": "Directory of unsorted incoming files."},
+                "target_root": {"type": "string", "description": "Existing destination folder tree root."},
+                "criterion": {
+                    "type": "string",
+                    "description": "Filing policy description.",
+                    "default": "Organize documents into the most appropriate existing folder by topic and department.",
+                },
+                "apply": {
+                    "type": "boolean",
+                    "description": "If false (default), returns a non-destructive preview only. Set true ONLY after user confirms.",
+                    "default": False,
+                },
+                "journal_path": {
+                    "type": "string",
+                    "description": "Path to transaction undo log JSON.",
+                    "default": ".sys1_undo_log.json",
+                },
+                "max_files": {"type": "integer", "description": "Maximum inbox files to inspect.", "default": 30},
+            },
+            "required": ["inbox_dir", "target_root"],
+        },
+    },
+    {
+        "name": "undo_triage",
+        "description": "Safely undo the most recent applied triage_files transaction and restore all moved files to their original paths.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "journal_path": {
+                    "type": "string",
+                    "description": "Path to transaction undo log JSON.",
+                    "default": ".sys1_undo_log.json",
+                },
+            },
+        },
+    },
+    {
+        "name": "curate_for_rag",
+        "description": (
+            "Non-destructive Pre-RAG Curation: cleans messy corporate folders before Vector DB ingestion. "
+            "Removes exact duplicates and junk/personal/confidential noise, clusters near-duplicate revisions "
+            "without metadata, and identifies the canonical latest version of each topic (archiving stale versions)."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "directory": {"type": "string", "description": "Root folder of candidate documents for RAG DB."},
+                "policy": {
+                    "type": "string",
+                    "description": "Optional inclusion/exclusion policy.",
+                    "default": (
+                        "Accept official corporate policies, technical specs, guides, or operational rules. "
+                        "Reject personal memos, junk/blank templates, office chores, and strictly confidential records."
+                    ),
+                },
+                "recursive": {"type": "boolean", "description": "Scan subdirectories recursively.", "default": True},
+                "max_files": {"type": "integer", "description": "Maximum documents to curate.", "default": 80},
+            },
+            "required": ["directory"],
+        },
+    },
+    {
+        "name": "suggest_criterion_questions",
+        "description": (
+            "Interactive A-vs-B criterion wizard for ambiguous user requests like 'sort these nicely'. "
+            "Given a directory and optional prior Yes/No answers, either returns the single most informative "
+            "A-vs-B example question to ask the user next, or returns the identified criterion ready for sort_documents."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "directory": {"type": "string", "description": "Directory containing sample documents."},
+                "answers": {
+                    "type": "array",
+                    "description": "Previous user answers: list of {question: str, answer_yes: bool}.",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "question": {"type": "string"},
+                            "answer_yes": {"type": "boolean"},
+                        },
+                        "required": ["question", "answer_yes"],
+                    },
+                    "default": [],
+                },
+            },
+            "required": ["directory"],
+        },
     },
 ]
 
@@ -208,6 +359,161 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
             "steps": res.steps,
             "stopped_by_direct_hit": res.stopped_by_direct_hit,
             "total_latency_ms": round(res.total_latency_ms, 1),
+        }
+
+    if name == "sort_documents":
+        directory = Path(str(arguments["directory"])).resolve()
+        criterion = str(arguments["criterion"])
+        recursive = bool(arguments.get("recursive", False))
+        max_files = int(arguments.get("max_files", 30))
+
+        items = load_directory_items(directory, recursive=recursive, max_files=max_files)
+        if not items:
+            return {"ux_summary": f"対象ディレクトリに並び替え可能なテキストファイルが見つかりませんでした: {directory}", "plan": []}
+
+        sorter = DecisionSorter(
+            client=client,
+            max_api_calls=300,
+            adaptive_stage2_ratio=3.0,
+            seed=42,
+        )
+        plan = sorter.sort(items, criterion=criterion)
+        out = plan.to_dict()
+        out["ux_summary"] = format_sort_plan_friendly(plan, items)
+        out["next_step_hint"] = (
+            "並び順をユーザーへ見やすく提示してください。'needs_user_clarification' がある場合は、そのペアだけ確認を促してください。"
+        )
+        return out
+
+    if name == "triage_files":
+        inbox_dir = Path(str(arguments["inbox_dir"])).resolve()
+        target_root = Path(str(arguments["target_root"])).resolve()
+        criterion = str(
+            arguments.get(
+                "criterion",
+                "Organize documents into the most appropriate existing folder by topic and department.",
+            )
+        )
+        do_apply = bool(arguments.get("apply", False))
+        journal_path = Path(str(arguments.get("journal_path", ".sys1_undo_log.json"))).resolve()
+        max_files = int(arguments.get("max_files", 30))
+
+        items = load_directory_items(inbox_dir, recursive=False, max_files=max_files)
+        if not items:
+            return {"ux_summary": f"仕訳対象のファイルが見つかりませんでした: {inbox_dir}", "plan": []}
+
+        adapter = FolderTreeAdapter.from_filesystem(target_root, view_mode="view_b_folder_summary")
+        filer = DecisionFiler(
+            client=client,
+            adapter=adapter,
+            top_m=3,
+            tau_accept=0.60,
+            tau_reject=0.40,
+            max_api_calls=400,
+        )
+        plan = filer.file_items(items, root_id=str(target_root), criterion=criterion)
+        applied = apply_filing_plan(plan, journal_path=journal_path) if do_apply else None
+
+        out = plan.to_dict()
+        out["applied"] = do_apply
+        if applied is not None:
+            out["transaction"] = {
+                "transaction_id": applied.transaction_id,
+                "moved_count": applied.moved_count,
+                "skipped_review_count": applied.skipped_review_count,
+                "skipped_open_set_count": applied.skipped_open_set_count,
+                "journal_path": applied.journal_path,
+            }
+        out["ux_summary"] = format_filing_plan_friendly(plan, items, target_root=target_root, applied=applied)
+        out["next_step_hint"] = (
+            f"移動を完了しました。元に戻したい場合は undo_triage(journal_path='{journal_path}') を呼んでください。"
+            if do_apply
+            else "これは非破壊プレビュー（Dry-run）です。ユーザーへ提案を見せ、承認されたら apply=true で再実行してください。"
+        )
+        return out
+
+    if name == "undo_triage":
+        journal_path = Path(str(arguments.get("journal_path", ".sys1_undo_log.json"))).resolve()
+        return undo_last_transaction(journal_path)
+
+    if name == "curate_for_rag":
+        directory = Path(str(arguments["directory"])).resolve()
+        policy = str(
+            arguments.get(
+                "policy",
+                "Accept official corporate policies, technical specs, guides, or operational rules. "
+                "Reject personal memos, junk/blank templates, office chores, and strictly confidential records.",
+            )
+        )
+        recursive = bool(arguments.get("recursive", True))
+        max_files = int(arguments.get("max_files", 80))
+
+        items = load_directory_items(directory, recursive=recursive, max_files=max_files)
+        if not items:
+            return {"ux_summary": f"対象ディレクトリに文書が見つかりませんでした: {directory}", "manifest": []}
+
+        curator = PreRAGCurator(client=client, max_api_calls=300, seed=42)
+        plan = curator.curate(items, policy=policy)
+        out = plan.to_dict()
+        out["friendly_report"] = format_curation_plan_friendly(plan)
+        return out
+
+    if name == "suggest_criterion_questions":
+        directory = Path(str(arguments["directory"])).resolve()
+        raw_answers = arguments.get("answers") or []
+        items = load_directory_items(directory, recursive=False, max_files=12)
+        if len(items) < 2:
+            return {
+                "status": "error",
+                "ux_summary": "基準を聞き出すには対象フォルダに 2 件以上のテキストファイルが必要です。",
+            }
+
+        hypotheses = list(DEFAULT_SORT_HYPOTHESES)
+        elicitor = CriterionElicitor(client=client, stop_confidence=0.80, max_api_calls=60)
+        cand_questions = elicitor.generate_sort_questions(items, max_pairs=8)
+        searcher = AkinatorSearcher(client=client, stop_confidence=0.80)
+        matrix, _ = searcher.build_likelihood_matrix(hypotheses, cand_questions)
+
+        posterior: Dict[str, float] = {h.hyp_id: 1.0 / len(hypotheses) for h in hypotheses}
+        asked: set[str] = set()
+        for ans_obj in raw_answers:
+            q_str = str(ans_obj.get("question", ""))
+            ans_yes = bool(ans_obj.get("answer_yes", True))
+            if q_str in matrix:
+                asked.add(q_str)
+                updated: Dict[str, float] = {}
+                for h_id, p_h in posterior.items():
+                    p_yes = matrix[q_str][h_id]
+                    lik = p_yes if ans_yes else (1.0 - p_yes)
+                    updated[h_id] = p_h * min(max(lik, 1e-6), 1.0 - 1e-6)
+                norm = sum(updated.values()) or 1.0
+                posterior = {k: v / norm for k, v in updated.items()}
+
+        top_id = max(posterior, key=lambda k: posterior[k])
+        top_conf = posterior[top_id]
+        remaining = [q for q in cand_questions if q not in asked]
+
+        if top_conf >= 0.80 or not remaining or len(asked) >= 3:
+            chosen = next(h for h in hypotheses if h.hyp_id == top_id)
+            return {
+                "status": "identified",
+                "criterion_id": chosen.hyp_id,
+                "criterion_description": chosen.description,
+                "confidence": round(top_conf, 4),
+                "questions_answered": len(asked),
+                "ux_summary": f"✅ 並び替え方針を『{chosen.description}』と特定しました！このまま sort_documents へ進めます。",
+                "next_step_hint": "特定された criterion_description を使って sort_documents を呼び出してください。",
+            }
+
+        best_q, best_ig = searcher._select_max_ig_question(posterior, remaining, matrix)
+        return {
+            "status": "ask_user",
+            "next_question": best_q,
+            "expected_info_gain_bits": round(best_ig, 4),
+            "current_top_guess": top_id,
+            "current_confidence": round(top_conf, 4),
+            "ux_summary": f"💡 方針を絞り込むため、ユーザーへ次の 2 択質問を 1 つだけ聞いてください:\n{best_q}",
+            "next_step_hint": "ユーザーの Yes/No 回答を answers 配列へ追記して、もう一度 suggest_criterion_questions を呼んでください。",
         }
 
     raise ValueError(f"Unknown tool: {name}")

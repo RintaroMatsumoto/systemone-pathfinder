@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "systemone-pathfinder"
-version = "0.2.0"
-description = "Zero-index RAG-less tree/graph search, Beta-density SPRT, Burnashev-Zigangirov binary search, CLI, and MCP stdio server for local & cloud System 1 decision models."
+version = "0.3.0"
+description = "Zero-index RAG-less search, content-based decision sort, Open-Set file triage with Undo, Pre-RAG curation, CLI, and MCP stdio server for local & cloud System 1 decision models."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
@@ -38,6 +38,9 @@ dependencies = []
 
 [project.scripts]
 sys1-find = "systemone_pathfinder.cli:main"
+sys1-sort = "systemone_pathfinder.cli:main_sort"
+sys1-triage = "systemone_pathfinder.cli:main_triage"
+sys1-curate = "systemone_pathfinder.cli:main_curate"
 
 [project.urls]
 Homepage = "https://github.com/RintaroMatsumoto/systemone-pathfinder"

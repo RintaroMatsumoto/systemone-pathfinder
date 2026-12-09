@@ -1,8 +1,12 @@
-"""System 1 Pathfinder 公式 CLI (`sys1-find`)。
+"""System 1 Pathfinder 公式 CLI (`sys1-find` / `sys1-sort` / `sys1-triage` / `sys1-curate`)。
 
 Subcommands:
     sys1-find tree    --root <dir> --query <text> [--provider ...] [--json]
     sys1-find bisect  --query <text> (--file <md> | --git-log --repo <dir>) [--json]
+    sys1-find sort    --dir <dir> [--criterion <text> | --wizard] [--json]
+    sys1-find triage  --inbox <dir> --target <dir> [--criterion <text>] [--apply] [--json]
+    sys1-find undo    [--journal <path>] [--json]
+    sys1-find curate  --dir <dir> [--policy <text>] [--out-manifest <path>] [--json]
     sys1-find health  [--provider ...] [--json]
     sys1-find mcp     [--provider ...]
 """
@@ -20,10 +24,27 @@ from typing import Sequence
 
 from .binary_bayes import ProbabilisticBinarySearch
 from .config import PathfinderConfig, ProviderName, load_config
-from .mcp_server import load_git_commits, load_markdown_sections, run_stdio_server
+from .criterion_elicitor import CriterionElicitor
+from .decision_filing import DecisionFiler, FolderTreeAdapter
+from .decision_sort import DecisionSorter
+from .mcp_server import (
+    DEFAULT_SORT_HYPOTHESES,
+    load_git_commits,
+    load_markdown_sections,
+    run_stdio_server,
+)
+from .prerag_curator import PreRAGCurator
 from .providers import create_client
 from .sprt import SPRTMonitor
 from .tree_search import FileSystemTreeAdapter, Pathfinder
+from .ux_ops import (
+    apply_filing_plan,
+    format_curation_plan_friendly,
+    format_filing_plan_friendly,
+    format_sort_plan_friendly,
+    load_directory_items,
+    undo_last_transaction,
+)
 
 
 def _apply_cli_overrides(cfg: PathfinderConfig, args: argparse.Namespace) -> PathfinderConfig:
@@ -73,7 +94,7 @@ def build_parser() -> argparse.ArgumentParser:
     """CLI 引数パーサーを構築する。"""
     parser = argparse.ArgumentParser(
         prog="sys1-find",
-        description="Zero-index RAG-less tree search, Bayesian binary search, and MCP server for System 1 decision models.",
+        description="Zero-index search, content-based sort, Open-Set file triage, Pre-RAG curation, and MCP server for System 1 decision models.",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -110,11 +131,67 @@ def build_parser() -> argparse.ArgumentParser:
     )
     _add_common_provider_args(p_bisect)
 
-    # 3. health
+    # 3. sort (Phase 7 親切 UX)
+    p_sort = sub.add_parser("sort", help="タイトルや日付が曖昧な文書群を本文ベースで並び替え（デシジョンソート）")
+    p_sort.add_argument("--dir", type=Path, required=True, help="並び替え対象ディレクトリ")
+    p_sort.add_argument(
+        "--criterion",
+        type=str,
+        default="Sort from earlier prerequisite/draft to later follow-up/revised/final version.",
+        help="並び替え基準（自然言語）",
+    )
+    p_sort.add_argument(
+        "--wizard",
+        action="store_true",
+        help="2 択具体例ウィザードで並び替え基準を対話的に特定してから実行",
+    )
+    p_sort.add_argument("--recursive", action="store_true", help="サブディレクトリも含める")
+    p_sort.add_argument("--max-files", type=int, default=30, help="最大対象ファイル数")
+    _add_common_provider_args(p_sort)
+
+    # 4. triage (Phase 7 親切 UX: デフォルト Dry-run & Undo 対応)
+    p_triage = sub.add_parser("triage", help="既存フォルダへ Open-Set 自動仕訳（既定 Dry-run、--apply で安全移動）")
+    p_triage.add_argument("--inbox", type=Path, required=True, help="未整理ファイルが入ったフォルダ")
+    p_triage.add_argument("--target", type=Path, required=True, help="仕訳先の既存フォルダ階層ルート")
+    p_triage.add_argument(
+        "--criterion",
+        type=str,
+        default="Organize documents into the most appropriate existing folder by topic and department.",
+        help="仕訳方針（自然言語）",
+    )
+    p_triage.add_argument("--apply", action="store_true", help="確認後に確信度の高い候補のみ実際に移動する（Undo ログ記録）")
+    p_triage.add_argument("--journal", type=Path, default=Path(".sys1_undo_log.json"), help="Undo 復元ログの保存先")
+    p_triage.add_argument("--max-files", type=int, default=30, help="最大処理ファイル数")
+    _add_common_provider_args(p_triage)
+
+    # 5. undo (Phase 7 安心ロールバック)
+    p_undo = sub.add_parser("undo", help="直前の `triage --apply` によるファイル移動を完全に元へ戻す")
+    p_undo.add_argument("--journal", type=Path, default=Path(".sys1_undo_log.json"), help="Undo 復元ログのパス")
+    p_undo.add_argument("--json", action="store_true", help="結果を JSON で標準出力へ返す")
+    p_undo.add_argument("--verbose", action="store_true", help="詳細ログを stderr へ出力")
+
+    # 6. curate (Phase 7 Pre-RAG お掃除)
+    p_curate = sub.add_parser("curate", help="RAG DB 構築前に最新版厳選・旧版アーカイブ・ノイズ/機密除外を実行（非破壊）")
+    p_curate.add_argument("--dir", type=Path, required=True, help="社内資料のルートフォルダ")
+    p_curate.add_argument(
+        "--policy",
+        type=str,
+        default=(
+            "Accept official corporate policies, technical specs, guides, or operational rules. "
+            "Reject personal memos, junk/blank templates, office chores, and strictly confidential records."
+        ),
+        help="RAG 登録可否ポリシー（自然言語）",
+    )
+    p_curate.add_argument("--recursive", action="store_true", help="サブディレクトリを再帰探索")
+    p_curate.add_argument("--max-files", type=int, default=80, help="最大検査ファイル数")
+    p_curate.add_argument("--out-manifest", type=Path, default=None, help="キュレーション結果 JSON の保存先")
+    _add_common_provider_args(p_curate)
+
+    # 7. health
     p_health = sub.add_parser("health", help="プロバイダ設定と疎通を確認")
     _add_common_provider_args(p_health)
 
-    # 4. mcp
+    # 8. mcp
     p_mcp = sub.add_parser("mcp", help="組み込み MCP (stdio) サーバーを起動")
     _add_common_provider_args(p_mcp)
 
@@ -131,6 +208,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         level=logging.DEBUG if args.verbose else logging.WARNING,
         format="%(asctime)s [%(levelname)s] %(message)s",
     )
+
+    if args.command == "undo":
+        res_undo = undo_last_transaction(args.journal.resolve())
+        if args.json:
+            print(json.dumps(res_undo, ensure_ascii=False, indent=2))
+        else:
+            print(res_undo["message"])
+        return 0 if res_undo.get("ok") else 1
 
     cfg = _apply_cli_overrides(load_config(Path.cwd()), args)
 
@@ -209,18 +294,18 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.command == "bisect":
         if args.file is not None:
-            items, labels = load_markdown_sections(args.file.resolve())
+            items_b, labels = load_markdown_sections(args.file.resolve())
         else:
-            items, labels = load_git_commits(args.repo.resolve(), max_commits=args.max_commits)
-        if not items:
+            items_b, labels = load_git_commits(args.repo.resolve(), max_commits=args.max_commits)
+        if not items_b:
             print("No ordered entries found.", file=sys.stderr)
             return 1
         pbs = ProbabilisticBinarySearch(client=client, max_steps=args.max_steps, mode=args.mode)
-        res = pbs.search(query=args.query, items=items, labels=labels)
+        res = pbs.search(query=args.query, items=items_b, labels=labels)
         out = {
             "query": res.query,
             "provider": cfg.provider,
-            "total_items": len(items),
+            "total_items": len(items_b),
             "best_index": res.best_index,
             "best_label": res.best_label,
             "confidence": round(res.confidence, 4),
@@ -233,13 +318,119 @@ def main(argv: Sequence[str] | None = None) -> int:
         else:
             print(
                 f"Query: {res.query}\n"
-                f"Best:  [{res.best_index + 1}/{len(items)}] {res.best_label} "
+                f"Best:  [{res.best_index + 1}/{len(items_b)}] {res.best_label} "
                 f"(conf={res.confidence:.4f}, steps={res.steps}, direct_hit={res.stopped_by_direct_hit}, "
                 f"latency={res.total_latency_ms:.1f} ms)"
             )
         return 0
 
+    if args.command == "sort":
+        items = load_directory_items(args.dir, recursive=args.recursive, max_files=args.max_files)
+        if not items:
+            print(f"並び替え可能なテキストファイルが見つかりませんでした: {args.dir}", file=sys.stderr)
+            return 1
+
+        criterion = args.criterion
+        anchors = ()
+        if args.wizard:
+            print("🧭 2 択ウィザードを開始します（2〜3 問答えるだけで並び替え方針が決まります）。")
+
+            def _cli_oracle(question: str) -> bool:
+                while True:
+                    ans = input(f"\n❓ {question}\n   [y = はい / n = いいえ] > ").strip().lower()
+                    if ans in ("y", "yes", "1", "はい"):
+                        return True
+                    if ans in ("n", "no", "0", "いいえ"):
+                        return False
+                    print("   y または n で入力してください。")
+
+            elicitor = CriterionElicitor(client=client, stop_confidence=0.80, max_api_calls=60)
+            el_res = elicitor.elicit(
+                hypotheses=DEFAULT_SORT_HYPOTHESES,
+                items=items[:8],
+                oracle_fn=_cli_oracle,
+                max_questions=3,
+            )
+            criterion = el_res.identified_hypothesis.description
+            anchors = tuple(el_res.anchor_examples[:2])
+            print(f"\n✅ 特定された並び替え方針: {criterion}\n")
+
+        sorter = DecisionSorter(client=client, max_api_calls=300, adaptive_stage2_ratio=3.0, seed=42)
+        plan = sorter.sort(items, criterion=criterion, anchor_examples=anchors)
+        if args.json:
+            print(json.dumps(plan.to_dict(), ensure_ascii=False, indent=2))
+        else:
+            print(format_sort_plan_friendly(plan, items))
+        return 0
+
+    if args.command == "triage":
+        inbox = args.inbox.resolve()
+        target = args.target.resolve()
+        items = load_directory_items(inbox, recursive=False, max_files=args.max_files)
+        if not items:
+            print(f"仕訳対象ファイルが見つかりませんでした: {inbox}", file=sys.stderr)
+            return 1
+
+        adapter = FolderTreeAdapter.from_filesystem(target, view_mode="view_b_folder_summary")
+        filer = DecisionFiler(client=client, adapter=adapter, top_m=3, tau_accept=0.60, tau_reject=0.40, max_api_calls=400)
+        plan = filer.file_items(items, root_id=str(target), criterion=args.criterion)
+        applied = apply_filing_plan(plan, journal_path=args.journal.resolve()) if args.apply else None
+
+        if args.json:
+            payload = plan.to_dict()
+            payload["applied"] = bool(args.apply)
+            if applied:
+                payload["transaction"] = {
+                    "transaction_id": applied.transaction_id,
+                    "moved_count": applied.moved_count,
+                    "journal_path": applied.journal_path,
+                }
+            print(json.dumps(payload, ensure_ascii=False, indent=2))
+        else:
+            print(format_filing_plan_friendly(plan, items, target_root=target, applied=applied))
+        return 0
+
+    if args.command == "curate":
+        items = load_directory_items(args.dir, recursive=args.recursive, max_files=args.max_files)
+        if not items:
+            print(f"キュレーション対象文書が見つかりませんでした: {args.dir}", file=sys.stderr)
+            return 1
+
+        curator = PreRAGCurator(client=client, max_api_calls=300, seed=42)
+        plan = curator.curate(items, policy=args.policy)
+        payload = plan.to_dict()
+        if args.out_manifest is not None:
+            out_path = args.out_manifest.resolve()
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            out_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+
+        if args.json:
+            print(json.dumps(payload, ensure_ascii=False, indent=2))
+        else:
+            print(format_curation_plan_friendly(plan))
+            if args.out_manifest is not None:
+                print(f"💾 マニフェストを保存しました: {args.out_manifest.resolve()}")
+        return 0
+
     return 1
+
+
+def main_sort(argv: Sequence[str] | None = None) -> int:
+    """`sys1-sort` ショートカットエントリーポイント。"""
+    args_list = list(sys.argv[1:] if argv is None else argv)
+    return main(["sort", *args_list])
+
+
+def main_triage(argv: Sequence[str] | None = None) -> int:
+    """`sys1-triage` ショートカットエントリーポイント。"""
+    args_list = list(sys.argv[1:] if argv is None else argv)
+    return main(["triage", *args_list])
+
+
+def main_curate(argv: Sequence[str] | None = None) -> int:
+    """`sys1-curate` ショートカットエントリーポイント。"""
+    args_list = list(sys.argv[1:] if argv is None else argv)
+    return main(["curate", *args_list])
 
 
 if __name__ == "__main__":

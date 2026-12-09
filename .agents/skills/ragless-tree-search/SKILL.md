@@ -41,7 +41,7 @@ sys1-find health --json
 
 ## 2. MCP サーバーとしての組み込み（推奨）
 
-Claude Code / Cursor / OpenCode / Antigravity 等の MCP 設定へ以下を追加するだけで、`search_tree`・`bisect_history`・`health_check` ツールがネイティブに利用できる：
+Claude Code / Cursor / OpenCode / Antigravity 等の MCP 設定へ以下を追加するだけで、検索（`search_tree`, `bisect_history`, `health_check`）に加えて、v0.3.0 のソート・仕訳・Pre-RAG お掃除ツール（`sort_documents`, `triage_files`, `undo_triage`, `curate_for_rag`, `suggest_criterion_questions`）もすべてネイティブに利用できます（整理・ソート・RAG 前処理の親切運用ガイドは `decision-organizer` スキルを参照してください）：
 
 ```json
 {
