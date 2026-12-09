@@ -13,6 +13,9 @@ venv/
 .env.*
 !.env.example
 
+# Internal notes (not for public release)
+docs/06_publication_record.md
+
 # Logs & Outputs
 *.log
 logs/
