@@ -1,34 +1,53 @@
-# System 1 Pathfinder
+# System 1 Pathfinder (`v0.3.0`)
 
 [![CI](https://github.com/RintaroMatsumoto/systemone-pathfinder/actions/workflows/ci.yml/badge.svg)](https://github.com/RintaroMatsumoto/systemone-pathfinder/actions/workflows/ci.yml)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24972909.svg)](https://doi.org/10.5281/zenodo.24972909)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-**Zero-dependency Python library, CLI (`sys1-find`), and built-in MCP stdio server for using local & cloud native System 1 decision models (`Strands Decider v2`, `Jev`, `Laya`, `Gemini Decisions API`) inside classical search and sequential control algorithms.**
+**Zero-dependency Python library, friendly CLI (`sys1-find`, `sys1-sort`, `sys1-triage`, `sys1-curate`), Agent Skills, and 8-tool MCP stdio server for local & cloud native System 1 decision models (`Strands Decider v2`, `Jev`, `Laya`, Google `gemini-decision-1`).**
 
-> [User Manual (English)](docs/USER_MANUAL_en.md) | [日本語 README](README_ja.md) | [日本語マニュアル・用語解説](docs/USER_MANUAL_ja.md) | [Technical Report (LaTeX)](paper/main.tex) | [Publishing Playbook](docs/07_publishing_playbook.md)
+> [日本語 README](README_ja.md) | [日本語マニュアル・用語解説](docs/USER_MANUAL_ja.md) | [User Manual (EN)](docs/USER_MANUAL_en.md) | [Paper 1 (LaTeX)](paper/main.tex) | [Paper 2 (LaTeX)](paper/paper2_sort_filing_prerag.tex) | [Blog Article (EN)](articles-en/decision-sort-filing-prerag-en.md)
 
 ---
 
-## Install & Quickstart (Zero External Dependencies)
+## What It Does — Zero Indexes, Zero Rules, Zero External Dependencies
+
+Instead of asking a slow generative LLM (System 2) to write text, System 1 decision models return **calibrated probabilities with 0 output tokens**. `systemone-pathfinder v0.3.0` embeds those probabilities inside classical algorithms across the full document lifecycle:
+
+| Capability | CLI / MCP Tools | Highlights (Revalidated Live Benchmarks) |
+| :--- | :--- | :--- |
+| **1. Vectorless Tree Search & Git Bisect** | `sys1-find tree` / `bisect`<br>MCP: `search_tree`, `bisect_history` | **97.1% R@1** (100% semantic) on 505 files with 0\,ms index build; Beta-SPRT cuts negative API calls by **90.8%**; `transition` bisect hits **100%** exact match. |
+| **2. Content-Based Decision Sorting** | `sys1-sort` (`--wizard`)<br>MCP: `sort_documents`, `suggest_criterion_questions` | Sorts date-free, messy-titled documents by body causality via Multi-Pivot + HodgeRank ($\tau = \mathbf{0.612}$ vs `Extract-then-Sort` $0.241$ and LLM pairwise $0.445$, 0 output tokens). Interactive A-vs-B wizard identifies implicit criteria in $\le 3$ questions (**20/20 = 100%**). |
+| **3. Safe Open-Set File Triage + Undo** | `sys1-triage` / `sys1-find undo`<br>MCP: `triage_files`, `undo_triage` | Two-layer routing + absolute `noul`/SPRT achieves **95.0% ID accuracy** with **0.0% OOD misfiling** (vs 55% TF-IDF / 90% Embedding, $p = 7.63\times 10^{-6}$). **Dry-run preview by default** + 1-command rollback via `.sys1_undo_log.json`. |
+| **4. Zero-Manifest Pre-RAG Curation** | `sys1-curate`<br>MCP: `curate_for_rag` | Non-destructive pre-ingestion cleaning: filters junk/confidential files, clusters revisions without metadata, and isolates the canonical latest version. Cuts stale RAG poisoning **65% $\to$ 5%**, boosts latest R@1 **35% $\to$ 95%** ($p = 2.84\times 10^{-10}$), shrinks DB size by **71.4%**, and cuts net embedding time by **74.8%**. |
+
+---
+
+## Install & Quickstart (Python 3.10+ stdlib only)
 
 ```bash
 pip install -e .
 cp .env.example .env
 
-# 1. Check provider connectivity (local Strands Decider / Jev / Gemini Decisions API / mock)
-sys1-find health --provider mock --json
+# 1. Verify connectivity (start with offline --provider mock)
+sys1-find health --provider mock
 
-# 2. Zero-index RAG-less tree search
-sys1-find tree --provider mock --root "." --query "Beta-density SPRT early stopping" --json
+# 2. RAG-less directory search & natural-language git bisect
+sys1-find tree --provider mock --root "." --query "Beta-density SPRT"
+sys1-find bisect --provider mock --git-log --repo "." --mode transition --query "Beta SPRT"
 
-# 3. Natural-language O(log N) binary search over Markdown logs or Git commit history
-sys1-find bisect --provider mock --git-log --repo "." --max-commits 20 --query "Beta SPRT" --json
+# 3. Content-based sort (add --wizard for a 2-3 question A-vs-B preference helper)
+sys1-sort --dir ./docs --criterion "From prerequisite basics to advanced topics" --provider mock
+
+# 4. Safe Open-Set folder triage (Dry-run preview by default; --apply to move; undo to restore)
+sys1-triage --inbox ./downloads --target ./workspace --provider mock
+sys1-find undo
+
+# 5. Pre-RAG Curation (non-destructive manifest for clean Vector DB ingestion)
+sys1-curate --dir ./docs --recursive --out-manifest ./rag_manifest.json --provider mock
 ```
 
-### Multi-Provider Configuration (Local & Cloud)
-
-Switch providers seamlessly via `DECIDER_PROVIDER` in `.env` or `--provider`:
+### Multi-Provider Configuration (`.env` or `--provider`)
 
 | `DECIDER_PROVIDER` | Backends | Dependencies |
 | :--- | :--- | :--- |
@@ -36,9 +55,9 @@ Switch providers seamlessly via `DECIDER_PROVIDER` in `.env` or `--provider`:
 | `gemini` | Google Gemini Decisions API (`v1beta/decisions`, `gemini-decision-1`) | stdlib only |
 | `mock` | Offline rule-based mock for CI & testing | stdlib only |
 
-### MCP Server Integration (Claude Code / Cursor / OpenCode / Antigravity)
+### MCP Server Integration (8 Tools via `sys1-find mcp`)
 
-Run the built-in zero-dependency stdio MCP server (`search_tree`, `bisect_history`, `health_check`):
+Add this to Claude Code, Cursor, OpenCode, or Antigravity MCP config to unlock `search_tree`, `bisect_history`, `health_check`, `sort_documents`, `triage_files`, `undo_triage`, `curate_for_rag`, and `suggest_criterion_questions`:
 
 ```json
 {
@@ -47,72 +66,24 @@ Run the built-in zero-dependency stdio MCP server (`search_tree`, `bisect_histor
       "command": "sys1-find",
       "args": ["mcp"],
       "env": {
-        "DECIDER_PROVIDER": "systemone",
-        "DECIDER_ENDPOINT": "http://127.0.0.1:8001",
-        "DECIDER_MODEL": "strands-decider-e2b"
+        "DECIDER_PROVIDER": "gemini",
+        "DECIDER_MODEL": "gemini-decision-1",
+        "GEMINI_API_KEY": "your-api-key"
       }
     }
   }
 }
 ```
 
-### Python Library API
-
-```python
-from systemone_pathfinder import (
-    FileSystemTreeAdapter,
-    Pathfinder,
-    ProbabilisticBinarySearch,
-    SPRTMonitor,
-    create_client,
-    load_config,
-)
-
-cfg = load_config()
-client = create_client(cfg)
-finder = Pathfinder(client, FileSystemTreeAdapter("."), sprt_monitor=SPRTMonitor(theta0=0.35, theta1=0.55))
-result = finder.search("Where is calibration drift handled?", root_id=".")
-```
+### Agent Skills Included (`.agents/skills/`)
+- `ragless-tree-search`: Guidelines for zero-index tree search & commit bisect.
+- `decision-organizer`: Friendly UX guidelines for A-vs-B sorting, Dry-run/Undo triage, and Pre-RAG curation.
 
 ---
 
-## Core Algorithms (`src/systemone_pathfinder/`)
+## Core Modules & Research Papers
 
-1. **Scale-Unified RAG-less Tree / Graph Search (`tree_search.py`, `calibration.py`, `heuristics.py`)**:
-   - `scoring_mode="normalized"` (default) enforces a unified sum-to-1 transition probability scale across $B=1$ (`p=1.0`), $2 \le B \le 12$ (`choice`), and $B > 12$ (10-question parallel `noul` batches followed by parent-level global temperature normalization).
-2. **Burnashev-Zigangirov Bayesian Binary Search (`binary_bayes.py`)**:
-   - Duplicate-free $O(\log N)$ change-point search over ordered histories (changelogs, logs, `git bisect`), separating `is_here` (`noul`) direct hits from binary `before`/`after` updates.
-3. **Beta-Density SPRT Early Stopping (`sprt.py`)**:
-   - Exact likelihood-ratio test over continuous `noul` streams preserving $\mathbb{E}_{H_0}[\exp(\Delta\Lambda_t)] = 1$, integrated directly into `Pathfinder`.
-4. **Active Information-Gain Search (`akinator.py`)** & **Non-Parametric Stats (`stats.py`)**:
-   - Shannon mutual-information question selection, McNemar exact test, Wilcoxon signed-rank test, and Clopper-Pearson / Bootstrap 95% CIs.
-
----
-
-## Verification & Benchmark Highlights
-
-- **Controlled Synthetic Verification (`experiments/synthetic_verification.py`, fixed-seed reproducible)**:
-  - **H1 (Asymmetric Bias Collapse)**: R@1 stays `1.000` across depths $d=2\dots 8$ when calibrated, vs.\ collapse `1.000 -> 0.240 -> 0.040 -> 0.000` under asymmetric false-branch overconfidence (McNemar $p < 10^{-5}$).
-  - **H2 (Cross-Batch Paradox)**: At $B=32, m=10$, local `choice` splitting crashes to R@1 `0.013` vs `0.662` for globally normalized `noul` (McNemar $p < 10^{-6}$).
-  - **H3 (Observability Phase Transition)**: Raising parent-label opacity $\rho = 0.0 \to 0.8$ on $4^4=256$ leaves blows up expansions `4.00 -> 54.86` (Wilcoxon $p < 10^{-6}$).
-  - **H4 (Beta SPRT)**: Over 500 trials ($\alpha=0.05, \beta=0.10$), empirical Type I/II error rates stay within bounds (`0.016 / 0.054`).
-  - **H5 (Binary Bayes $O(\log N)$)**: Under 10% flip noise ($N=32 \to 1024$), mean steps scale logarithmically (`8.78 -> 15.93`) with `95-100%` accuracy and `0` duplicate pivots.
-- **Full Empirical Revalidation (`experiments/revalidation_summary.json`, Python 3.13 Stdlib: 505 `.py` files, $B=179$, $N=100$ queries, Exp 1–6)**:
-  - **Exp 1 (Task-Separated Calibration, $N=200$)**: `gemini-decision-1` achieved **ECE = 0.0216** (`branch` `0.0010` / `leaf` `0.0421`, Brier `0.0022`, `466.8ms`, **0 output tokens**) vs `gemini-3.5-flash-lite` (`0.0364`, `2670.5ms`, `14,906` output tokens) vs local `strands-decider-e2b` (`0.1054`, `284.6ms`, `$0`).
-  - **Exp 2 (505-File Tree Search vs. RAG & Fair LLMs)**: `gemini-decision-1` Native (View B AST) reached **R@1 = 0.9714** (Semantic **1.0000**, positive mean `1.29 s`, 0 output tokens), beating `SQLite FTS5` (`0.7429`, *p* = 0.000402) and exceeding `Dense Embedding RAG` (`0.8857`, 72.9 s build) & `Hybrid RRF` (`0.8714`, 73.2 s build) with a break-even horizon of **$Q^* = 267\text{--}1,095$ queries**. Against fair LATTICE-style `Sparse Top-5` (`0.9750`) and `Dense 179-way` (`0.9250`) LLM judges, System 1 is **3.2–6.3x faster** on positive queries (*p* < 1e-6).
-  - **Exp 3 (Beta SPRT Pareto, $N=100$)**: **100% negative early-stop rate**, cutting negative API calls by **88.17%–90.82%** (`29.03 -> 2.67`, Wilcoxon *p* = 2e-6) and all-query latency to **1.49 s** at **0.0% FRR**.
-  - **Exp 4 (`transition`-Mode Bisect) & Exp 6 (Filename-Masked Ablation)**: All 3 models hit **100.0% exact match (45/45)** across $N \in \{32, 64, 128\}$ with 0 duplicate pivots (local `strands-decider-e2b` fastest at `1.63–2.16 s`, \$0). Masking all filenames to opaque IDs (`mod_0001.py`) dropped raw line-1 summaries to **R@1 = 0.4500**, while 0 ms AST summarization restored **R@1 = 0.8500 (+40.0 pt, *p* = 0.000402)** and halved latency (*p* = 0.000624).
-
-## Documentation
-
-- [docs/USER_MANUAL_en.md](docs/USER_MANUAL_en.md) : User Manual (English)
-- [docs/USER_MANUAL_ja.md](docs/USER_MANUAL_ja.md) : User Manual & Glossary (Japanese)
-- [README_ja.md](README_ja.md) : Japanese README
-- [docs/01_research_plan.md](docs/01_research_plan.md) : Research plan & roadmap
-- [docs/02_market_and_gap_survey.md](docs/02_market_and_gap_survey.md) : Literature & gap survey
-- [docs/03_algorithm_catalog.md](docs/03_algorithm_catalog.md) : Algorithm specifications
-- [docs/04_benchmark_report.md](docs/04_benchmark_report.md) : Full revalidation benchmark report (Exp 0–6: Lexical & Dense/Hybrid RAG vs Fair LLMs vs System 1 + Masked Ablation)
-- [docs/05_publication_drafts.md](docs/05_publication_drafts.md) : Reddit / Zenn publication drafts
-- [docs/06_formal_verification_plan.md](docs/06_formal_verification_plan.md) : Formal propositions & verification plan
-- [docs/07_publishing_playbook.md](docs/07_publishing_playbook.md) : Self-contained publishing playbook (GitHub / Zenodo / Zenn / Reddit / dev.to / HF)
-- [paper/main.tex](paper/main.tex) : Technical Report (LaTeX / Zenodo & arXiv ready)
+- **Library (`src/systemone_pathfinder/`)**: `tree_search.py`, `binary_bayes.py`, `sprt.py`, `akinator.py`, `decision_sort.py`, `decision_filing.py`, `criterion_elicitor.py`, `prerag_curator.py`, `ux_ops.py`, `cli.py`, `mcp_server.py`.
+- **Paper 1 (Retrieval & SPRT)**: [paper/main.tex](paper/main.tex) | [Benchmark Report](docs/04_benchmark_report.md)
+- **Paper 2 (Sort, Open-Set Filing, Elicitation & Pre-RAG)**: [paper/paper2_sort_filing_prerag.tex](paper/paper2_sort_filing_prerag.tex) | [Revalidated Report](docs/11_phase5_6_benchmark_report.md)
+- **Test Suite**: Run all 35 zero-dependency tests via `py -m unittest experiments/test_pathfinder.py experiments/test_phase5_modules.py experiments/test_phase6_revalidation.py experiments/test_phase7_ux_cli_mcp.py`.
