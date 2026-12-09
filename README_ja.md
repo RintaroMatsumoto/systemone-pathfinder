@@ -1,6 +1,6 @@
 # System 1 Pathfinder v0.3.0（日本語ガイド）
 
-[English README](README.md) | [論文1 (Zenodo DOI: 10.5281/zenodo.24972909)](https://doi.org/10.5281/zenodo.24972909) | [論文2 (LaTeX: ソート・仕訳・Pre-RAG)](paper/paper2_sort_filing_prerag.tex) | [やさしいマニュアル＆用語解説](docs/USER_MANUAL_ja.md)
+[English README](README.md) | [論文1 (Zenodo DOI: 10.5281/zenodo.24972909)](https://doi.org/10.5281/zenodo.24972909) | [論文2 (Zenodo DOI: 10.5281/zenodo.25001971)](https://doi.org/10.5281/zenodo.25001971) | [やさしいマニュアル＆用語解説](docs/USER_MANUAL_ja.md)
 
 **System 1 Pathfinder（システムワン・パスファインダー）** は、事前のデータベース（Vector DB）やタグ付けといった **「面倒な下ごしらえ」を一切せずに**、手元の散らかったフォルダを **探す・並べる・仕分ける・RAG DB 用にお掃除する** ための、**外部依存ゼロ・Python ライブラリ／CLI／MCP サーバー** です。
 
