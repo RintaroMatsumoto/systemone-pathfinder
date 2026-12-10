@@ -515,6 +515,7 @@ class TestProvidersCliAndMcp(unittest.TestCase):
     def test_mcp_stdio_subprocess_e2e(self) -> None:
         import json
         import subprocess
+        import sys
 
         requests = "\n".join(
             [
@@ -531,7 +532,7 @@ class TestProvidersCliAndMcp(unittest.TestCase):
             ]
         ) + "\n"
         proc = subprocess.run(
-            ["py", "-m", "systemone_pathfinder.cli", "mcp", "--provider", "mock"],
+            [sys.executable, "-m", "systemone_pathfinder.cli", "mcp", "--provider", "mock"],
             input=requests,
             text=True,
             capture_output=True,
