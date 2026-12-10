@@ -167,6 +167,96 @@ def apply_filing_plan(
     )
 
 
+@dataclass(frozen=True)
+class ExplicitMoveSummary:
+    """明示的な移動指示 [{src, dst_dir}] の適用結果。"""
+
+    transaction_id: str
+    moved_count: int
+    skipped_count: int
+    errors: List[str]
+    journal_path: str
+    moves: List[Dict[str, str]]
+
+
+def _append_journal(journal_path: Path, tx_id: str, moves: List[Dict[str, str]]) -> None:
+    """移動履歴を Undo ジャーナルへ追記する（既存の undo_last_transaction と互換）。"""
+    journal_path.parent.mkdir(parents=True, exist_ok=True)
+    history: List[Dict[str, Any]] = []
+    if journal_path.exists():
+        try:
+            loaded = json.loads(journal_path.read_text(encoding="utf-8"))
+            if isinstance(loaded, list):
+                history = loaded
+        except json.JSONDecodeError:
+            history = []
+    history.append(
+        {
+            "transaction_id": tx_id,
+            "created_at_utc": tx_id,
+            "moves": moves,
+            "undone": False,
+        }
+    )
+    journal_path.write_text(json.dumps(history, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def apply_explicit_moves(
+    moves: Sequence[Dict[str, str]],
+    journal_path: Path,
+) -> ExplicitMoveSummary:
+    """確定済みの移動指示をモデル呼び出しなしで実行し、Undo ジャーナルへ記録する。
+
+    Args:
+        moves: ``[{"src": <file_path>, "dst_dir": <existing_dir_path>}, ...]``
+        journal_path: Undo ジャーナルのパス。
+
+    Notes:
+        - 移動元がファイルでない・移動先がディレクトリでない場合は移動せず ``errors`` に記録する。
+        - 同名ファイルが既にある場合は上書きせず ``_unique_destination`` で衝突回避する。
+        - 実際に移動したものだけをジャーナルに記録するので ``undo_last_transaction`` で復元できる。
+    """
+    tx_id = _dt.datetime.now(_dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    applied: List[Dict[str, str]] = []
+    errors: List[str] = []
+    skipped = 0
+
+    for move in moves:
+        src = Path(str(move.get("src", "")))
+        dst_dir = Path(str(move.get("dst_dir", "")))
+        if not src.exists() or not src.is_file():
+            errors.append(f"移動元が見つかりません（スキップ）: {src}")
+            skipped += 1
+            continue
+        if not dst_dir.exists() or not dst_dir.is_dir():
+            errors.append(f"移動先フォルダが見つかりません（スキップ）: {dst_dir}")
+            skipped += 1
+            continue
+        if src.parent.resolve() == dst_dir.resolve():
+            skipped += 1
+            continue
+        dst = _unique_destination(dst_dir, src.name)
+        try:
+            shutil.move(str(src), str(dst))
+        except OSError as exc:
+            errors.append(f"移動に失敗しました: {src} -> {dst}: {exc}")
+            skipped += 1
+            continue
+        applied.append({"src": str(src), "dst": str(dst)})
+
+    if applied:
+        _append_journal(journal_path, tx_id, applied)
+
+    return ExplicitMoveSummary(
+        transaction_id=tx_id,
+        moved_count=len(applied),
+        skipped_count=skipped,
+        errors=errors,
+        journal_path=str(journal_path),
+        moves=applied,
+    )
+
+
 def undo_last_transaction(journal_path: Path) -> Dict[str, Any]:
     """Undo ジャーナルから直近の未取消トランザクションを完全に元の場所へ戻す。"""
     if not journal_path.exists():

@@ -13,6 +13,12 @@ description: >-
 
 ---
 
+## ローカル小型モデル利用時のクエリ最適化
+
+- ローカル小型デシジョナ（`strands-decider-e2b` 等）は英語の技術文に対する較正が強く、日本語の自然文だけでは判定が揺れやすい。
+- `sort_documents` の `criterion`、`triage_files` の `criterion`、`curate_for_rag` の `policy` は **英語または日英併記**で渡す（例: 「初版から最新改訂版 chronological old draft to latest revision」）。ユーザーへの表示は日本語で行う。
+- 仕訳適用時は **`apply_triage_moves`（または `triage_files(apply=true)`）のみを使い、`Move-Item` / `mv` で直接移動しない**（Undo ジャーナルが失われるため）。
+
 ## ユーザー対応の 4 つの鉄則（親切 UX ガイド）
 
 エージェントがこのスキルを使うときは、以下を徹底してください：

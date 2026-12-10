@@ -36,6 +36,7 @@ from .providers import create_client
 from .sprt import SPRTMonitor
 from .tree_search import FileSystemTreeAdapter, Pathfinder
 from .ux_ops import (
+    apply_explicit_moves,
     apply_filing_plan,
     format_curation_plan_friendly,
     format_filing_plan_friendly,
@@ -182,6 +183,37 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
                     "default": ".sys1_undo_log.json",
                 },
             },
+        },
+    },
+    {
+        "name": "apply_triage_moves",
+        "description": (
+            "Apply already-confirmed triage moves WITHOUT calling the model again (0 API calls). "
+            "Every move is recorded in the Undo journal, so undo_triage restores it. Use this after the "
+            "user approves a triage_files dry-run preview instead of moving files with mv/Move-Item."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "moves": {
+                    "type": "array",
+                    "description": "Confirmed moves: [{src: <file_path>, dst_dir: <existing_dir_path>}].",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "src": {"type": "string"},
+                            "dst_dir": {"type": "string"},
+                        },
+                        "required": ["src", "dst_dir"],
+                    },
+                },
+                "journal_path": {
+                    "type": "string",
+                    "description": "Path to transaction undo log JSON.",
+                    "default": ".sys1_undo_log.json",
+                },
+            },
+            "required": ["moves"],
         },
     },
     {
@@ -421,6 +453,12 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
 
         out = plan.to_dict()
         out["applied"] = do_apply
+        if not do_apply:
+            out["ready_to_apply_moves"] = [
+                {"src": act.source_id, "dst_dir": act.target_folder_id}
+                for act in plan.actions
+                if act.decision == "assign" and act.target_folder_id
+            ]
         if applied is not None:
             out["transaction"] = {
                 "transaction_id": applied.transaction_id,
@@ -440,6 +478,37 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
     if name == "undo_triage":
         journal_path = Path(str(arguments.get("journal_path", ".sys1_undo_log.json"))).resolve()
         return undo_last_transaction(journal_path)
+
+    if name == "apply_triage_moves":
+        raw_moves = arguments.get("moves") or []
+        moves = [
+            {"src": str(m.get("src", "")), "dst_dir": str(m.get("dst_dir", ""))}
+            for m in raw_moves
+            if isinstance(m, dict)
+        ]
+        journal_path = Path(str(arguments.get("journal_path", ".sys1_undo_log.json"))).resolve()
+        summary = apply_explicit_moves(moves, journal_path)
+        return {
+            "schema_version": "1.0",
+            "task_type": "decision_filing_apply",
+            "applied": True,
+            "transaction_id": summary.transaction_id,
+            "moved_count": summary.moved_count,
+            "skipped_count": summary.skipped_count,
+            "errors": summary.errors,
+            "plan": [
+                {"item_id": m["src"], "rank_or_folder": m["dst"], "status": "moved"}
+                for m in summary.moves
+            ],
+            "ux_summary": (
+                f"🚚 仕訳を適用しました（移動: {summary.moved_count} 件 / 復元コマンド: sys1-find undo）"
+                if summary.moved_count
+                else "🚚 移動できるファイルがありませんでした（パスをご確認ください）。"
+            ),
+            "next_step_hint": (
+                f"元に戻すには undo_triage(journal_path='{journal_path}') を呼んでください。"
+            ),
+        }
 
     if name == "curate_for_rag":
         directory = Path(str(arguments["directory"])).resolve()
