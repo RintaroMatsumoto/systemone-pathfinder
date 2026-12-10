@@ -13,13 +13,19 @@ from __future__ import annotations
 import logging
 import math
 import random
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from .calibration import apply_binary_temperature_scaling, clip_prob
 from .client import DecisionClient
 
 logger = logging.getLogger(__name__)
+
+
+class _BudgetExceeded(Exception):
+    """Raised internally when the parallel path hits max_api_calls."""
 
 
 @dataclass(frozen=True)
@@ -314,6 +320,7 @@ class DecisionSorter:
         stage2_max_chars: int = 1800,
         adaptive_stage2_ratio: float = 0.0,
         force_full_context: bool = False,
+        max_workers: int = 1,
     ) -> None:
         if noul_batch_size < 1 or noul_batch_size > 10:
             raise ValueError("noul_batch_size must be in [1, 10]")
@@ -332,6 +339,9 @@ class DecisionSorter:
         self._stage2_max_chars = max(self._stage1_max_chars, stage2_max_chars)
         self._adaptive_stage2_ratio = max(0.0, adaptive_stage2_ratio)
         self._force_full_context = force_full_context
+        # 1 で完全逐次（決定論的・後方互換）。2〜4 で独立な比較を並列化する。
+        self._max_workers = min(4, max(1, int(max_workers)))
+        self._lock = threading.Lock()
 
         # 実行単位の状態（sort 呼び出しごとに初期化）
         self._pair_cache: Dict[Tuple[str, str, int], float] = {}
@@ -515,13 +525,25 @@ class DecisionSorter:
         boundary_candidates: List[Tuple[SortItem, int]] = []
         if rest and self._api_calls < self._max_api_calls:
             rounds += 1
-            for x in rest:
-                if self._api_calls >= self._max_api_calls:
+            if self._max_workers > 1 and len(rest) > 1:
+                with ThreadPoolExecutor(max_workers=self._max_workers) as pool:
+                    prob_results = list(
+                        pool.map(
+                            lambda x: self._compare_item_against_pivots_safe(
+                                x, ordered_pivots, criterion, anchors_text
+                            ),
+                            rest,
+                        )
+                    )
+            else:
+                prob_results = [
+                    self._compare_item_against_pivots(x, ordered_pivots, criterion, anchors_text)
+                    for x in rest
+                ]
+            for x, probs_after in zip(rest, prob_results):
+                if probs_after is None:
                     buckets[k // 2].append(x)
                     continue
-                probs_after = self._compare_item_against_pivots(
-                    x, ordered_pivots, criterion, anchors_text
-                )
                 hat_b = sum(probs_after)
                 b_idx = min(k, max(0, round(hat_b)))
                 buckets[b_idx].append(x)
@@ -567,6 +589,19 @@ class DecisionSorter:
                 merged = self._order_subset_by_hodge(merged)
 
         return merged, rounds
+
+    def _compare_item_against_pivots_safe(
+        self,
+        item: SortItem,
+        pivots: Sequence[SortItem],
+        criterion: str,
+        anchors_text: str,
+    ) -> Optional[List[float]]:
+        """Parallel worker wrapper: returns None when the API budget is exhausted."""
+        try:
+            return self._compare_item_against_pivots(item, pivots, criterion, anchors_text)
+        except _BudgetExceeded:
+            return None
 
     def _compare_item_against_pivots(
         self,
@@ -731,31 +766,50 @@ class DecisionSorter:
         anchors_text: str,
     ) -> None:
         """曖昧ペアのみ Stage 2（full_text ヘッド・テール抽出）で再評価する（Progressive Context）。"""
-        for start in range(0, len(pairs), self._noul_batch_size):
-            if self._api_calls >= self._max_api_calls:
-                break
-            batch = pairs[start : start + self._noul_batch_size]
-            pair_lines = "\n".join(
-                f"- Pair {i}: A='{a.title}' ({self._item_text(a, stage=2)}) vs B='{b.title}' ({self._item_text(b, stage=2)})"
-                for i, (a, b) in enumerate(batch)
-            )
-            state = f"Criterion: {criterion}\n{anchors_text}Full Context Pairs:\n{pair_lines}"
-            questions = {
-                f"cmp2_{i}": {
-                    "type": "noul",
-                    "instructions": (
-                        f"Under the Criterion, in Pair {i}, should A '{a.title}' "
-                        f"come BEFORE B '{b.title}'?"
-                    ),
-                }
-                for i, (a, b) in enumerate(batch)
+        batches = [
+            pairs[start : start + self._noul_batch_size]
+            for start in range(0, len(pairs), self._noul_batch_size)
+        ]
+        if self._max_workers > 1 and len(batches) > 1:
+            with ThreadPoolExecutor(max_workers=self._max_workers) as pool:
+                list(pool.map(lambda b: self._escalate_batch(b, criterion, anchors_text), batches))
+        else:
+            for batch in batches:
+                self._escalate_batch(batch, criterion, anchors_text)
+
+    def _escalate_batch(
+        self,
+        batch: Sequence[Tuple[SortItem, SortItem]],
+        criterion: str,
+        anchors_text: str,
+    ) -> None:
+        if self._api_calls >= self._max_api_calls:
+            return
+        pair_lines = "\n".join(
+            f"- Pair {i}: A='{a.title}' ({self._item_text(a, stage=2)}) vs B='{b.title}' ({self._item_text(b, stage=2)})"
+            for i, (a, b) in enumerate(batch)
+        )
+        state = f"Criterion: {criterion}\n{anchors_text}Full Context Pairs:\n{pair_lines}"
+        questions = {
+            f"cmp2_{i}": {
+                "type": "noul",
+                "instructions": (
+                    f"Under the Criterion, in Pair {i}, should A '{a.title}' "
+                    f"come BEFORE B '{b.title}'?"
+                ),
             }
+            for i, (a, b) in enumerate(batch)
+        }
+        try:
             resp = self._call_client(state, questions)
-            for i, (a, b) in enumerate(batch):
+        except _BudgetExceeded:
+            return
+        for i, (a, b) in enumerate(batch):
+            with self._lock:
                 self._stage2_escalations += 1
-                raw_p = self._extract_noul(resp.answers.get(f"cmp2_{i}", {}))
-                p_ab = self._calibrate_prob(raw_p)
-                self._record_edge(a.item_id, b.item_id, p_ab, stage=2)
+            raw_p = self._extract_noul(resp.answers.get(f"cmp2_{i}", {}))
+            p_ab = self._calibrate_prob(raw_p)
+            self._record_edge(a.item_id, b.item_id, p_ab, stage=2)
 
     @staticmethod
     def _clip_head_tail(text: str, max_chars: int) -> str:
@@ -792,11 +846,23 @@ class DecisionSorter:
         return True
 
     def _call_client(self, state: str, questions: Dict[str, Dict[str, Any]]) -> Any:
-        self._api_calls += 1
+        if self._max_workers > 1:
+            with self._lock:
+                if self._api_calls >= self._max_api_calls:
+                    raise _BudgetExceeded()
+                self._api_calls += 1
+        else:
+            self._api_calls += 1
         resp = self._client.decide(state=state, questions=questions)
-        self._total_latency_ms += getattr(resp, "latency_ms", 0.0)
-        self._total_input_tokens += getattr(resp, "input_tokens", 0)
-        self._total_output_tokens += getattr(resp, "output_tokens", 0)
+        if self._max_workers > 1:
+            with self._lock:
+                self._total_latency_ms += getattr(resp, "latency_ms", 0.0)
+                self._total_input_tokens += getattr(resp, "input_tokens", 0)
+                self._total_output_tokens += getattr(resp, "output_tokens", 0)
+        else:
+            self._total_latency_ms += getattr(resp, "latency_ms", 0.0)
+            self._total_input_tokens += getattr(resp, "input_tokens", 0)
+            self._total_output_tokens += getattr(resp, "output_tokens", 0)
         return resp
 
     def _calibrate_prob(self, raw_p: float) -> float:
@@ -807,11 +873,12 @@ class DecisionSorter:
 
     def _record_edge(self, id_a: str, id_b: str, p_ab: float, stage: int) -> None:
         safe_p = clip_prob(p_ab, self._epsilon)
-        self._pair_cache[(id_a, id_b, stage)] = safe_p
-        self._pair_cache[(id_b, id_a, stage)] = 1.0 - safe_p
         key = (id_a, id_b) if id_a < id_b else (id_b, id_a)
         stored_p = safe_p if id_a < id_b else (1.0 - safe_p)
-        self._observed_edges[key] = (stored_p, stage)
+        with self._lock:
+            self._pair_cache[(id_a, id_b, stage)] = safe_p
+            self._pair_cache[(id_b, id_a, stage)] = 1.0 - safe_p
+            self._observed_edges[key] = (stored_p, stage)
 
     def _lookup_cached_prob(self, id_a: str, id_b: str) -> Tuple[float, int] | None:
         if (id_a, id_b, 2) in self._pair_cache:
