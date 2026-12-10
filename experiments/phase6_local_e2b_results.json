@@ -1,6 +1,6 @@
 {
   "meta": {
-    "endpoint": "http://127.0.0.1:8001",
+    "endpoint": "<configured-via-env>",
     "model": "strands-decider-e2b",
     "cost_usd": 0.0
   },

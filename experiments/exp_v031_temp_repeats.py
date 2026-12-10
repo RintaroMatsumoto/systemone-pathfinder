@@ -72,7 +72,7 @@ def main() -> None:
         "per_repeat": deltas,
         "mean": round(statistics.mean(deltas), 4) if deltas else None,
     }
-    OUT.write_text(json.dumps({"meta": {"endpoint": endpoint, "model": model, "repeats": REPEATS},
+    OUT.write_text(json.dumps({"meta": {"endpoint": "<configured-via-env>", "model": model, "repeats": REPEATS},
                                "rows": rows, "summary": summary}, ensure_ascii=False, indent=2),
                    encoding="utf-8")
     print("SUMMARY", json.dumps(summary, ensure_ascii=False), flush=True)

@@ -87,7 +87,7 @@ flowchart TB
 
 ## 3.5 統合キラー応用：Zero-Manifest Pre-RAG Curation と $Q^*$ 統一戦略
 
-前作（[04_benchmark_report.md](docs/04_benchmark_report.md)）で導出した対 Dense RAG 損益分岐クエリ数 $Q^* = 1,077$ と本フェーズを統合すると、**「RAG-less vs RAG」の二項対立を超えた一貫ライフサイクル戦略**が完成する。
+前作（[04_benchmark_report.md](04_benchmark_report.md)）で導出した対 Dense RAG 損益分岐クエリ数 $Q^* = 1,077$ と本フェーズを統合すると、**「RAG-less vs RAG」の二項対立を超えた一貫ライフサイクル戦略**が完成する。
 
 - **動的・低頻度コーパス（検索頻度 $Q < Q^*$）**: Vector DB を作らず **`System 1 Pathfinder`（RAG-less 直接探索）** で解く。
 - **全社共有・高頻度コーパス（検索頻度 $Q > Q^*$）**: RAG DB を構築する価値がある。その構築フェーズ（Pre-RAG ETL）に手元の 3 技術を「決定論ファースト」で組み込み、**汚染ゼロ・高純度な RAG DB** を低コスト構築する。
@@ -103,7 +103,7 @@ flowchart TB
 
 ## 4. 前作実測データ（Exp 0〜6）から導いた 5 つの必須改善方針
 
-Rev.1 案に対する批判的検証の結果、前作（[04_benchmark_report.md](docs/04_benchmark_report.md)）の一次データが示す限界を回避するため、以下の 5 点を設計の必須要件とする。
+Rev.1 案に対する批判的検証の結果、前作（[04_benchmark_report.md](04_benchmark_report.md)）の一次データが示す限界を回避するため、以下の 5 点を設計の必須要件とする。
 
 1. **逐次二分挿入の廃止 → Multi-Pivot 並列分割 ＆ 連続 HodgeRank へ転換**
    - 根拠: System 1 の 1 RTT は `285ms〜467ms`。$N=100$ の逐次二分挿入は 500 回超の直列 RTT と序盤ミスの誤差連鎖で破綻する。

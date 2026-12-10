@@ -260,7 +260,7 @@
   "same_actions": false,
   "meta": {
     "model": "strands-decider-e2b",
-    "endpoint": "http://127.0.0.1:8001",
+    "endpoint": "<configured-via-env>",
     "items": 30,
     "note": "lightweight re-run; v0.3.0 phase6 results are not overwritten"
   }

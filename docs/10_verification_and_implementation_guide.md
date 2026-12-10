@@ -215,7 +215,7 @@ class FilingPlan:
 
 ### 4.1 既存 `AkinatorSearcher` への接続仕様
 
-既存の [akinator.py](<local>) を改変せず、上位ラッパーとして実装する。
+既存の [akinator.py](../src/systemone_pathfinder/akinator.py) を改変せず、上位ラッパーとして実装する。
 
 1. **仮説集合 $H$（`List[Hypothesis]`）**:
    - ソート例：`[chronological（時系列順）, dependency（前提→応用順）, urgency（緊急・重要度順）, readability（入門→専門順）]`
@@ -323,5 +323,5 @@ Phase 7 で CLI・MCP・GUI を疎結合に接続するため、Core モジュ�
 
 ## 7. 次に行うべきこと・残された課題
 
-- **直近タスク**: 検証担当エージェント（Hydrogen）へ本ハンドブックおよび [09_decision_sort_and_filing_plan.md](<local>) を渡し、**Step 1〜Step 3（Phase 5 合成検証）** から着手させる。
+- **直近タスク**: 検証担当エージェント（Hydrogen）へ本ハンドブックおよび [09_decision_sort_and_filing_plan.md](09_decision_sort_and_filing_plan.md) を渡し、**Step 1〜Step 3（Phase 5 合成検証）** から着手させる。
 - **将来の Phase 7（Layer 2 UI/UX）への課題**: Phase 6 の実測で得られた推奨閾値（$\delta_{\text{amb}}$、Curl 警告閾値、Open-Set の $\tau_{\text{accept}} / \tau_{\text{reject}}$）をデフォルト設定として、`sys1-sort` / `sys1-triage` CLI および MCP ツールへ組み込む。

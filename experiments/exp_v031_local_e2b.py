@@ -52,7 +52,7 @@ def main() -> None:
         raise RuntimeError("DECIDER_ENDPOINT is not set (.env or environment)")
     client = SystemOneHttpClient(endpoint=endpoint, model=model, timeout_sec=60.0)
 
-    res: dict = {"meta": {"endpoint": endpoint, "model": model, "cost_usd": 0.0}}
+    res: dict = {"meta": {"endpoint": "<configured-via-env>", "model": model, "cost_usd": 0.0}}
 
     sort_res = res["exp_s1_s2"] = {}
     for task, builder, crit_en, crit_bi in SORT_TASKS:
