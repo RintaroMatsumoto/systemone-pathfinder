@@ -15,6 +15,9 @@ venv/
 
 # Internal notes (not for public release)
 docs/06_publication_record.md
+docs/internal_*
+.env.vertex
+application_default_credentials.json
 
 # Logs & Outputs
 *.log
