@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "systemone-pathfinder"
-version = "0.3.0"
+version = "0.3.1"
 description = "Zero-index RAG-less search, content-based decision sort, Open-Set file triage with Undo, Pre-RAG curation, CLI, and MCP stdio server for local & cloud System 1 decision models."
 readme = "README.md"
 requires-python = ">=3.10"
