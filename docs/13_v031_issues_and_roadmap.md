@@ -322,3 +322,33 @@ SubQ Savant 等の実行担当へ渡す際は、**一度に 9 本すべて投げ
   - Open-Set 棄却された未分類ファイル群からの自動新規サブフォルダ提案（Mode B クラスタリング）
   - 意味的表記揺れの強い実社内コーパス向け Pre-RAG ハイブリッドクラスタリング（文字 n-gram ＋ Embedding / System 1）
   - Paper 2 Rev.2（Issue #7 のローカル e2b 結果統合版）の Zenodo v2 / arXiv 投稿
+
+---
+
+## 8. 査読確認済み Issue #1〜#9 クローズ判定 ＆ 新 Issue #10 起票案（外部送信前レビュー用）
+
+> 以下のコマンドは外部送信（GitHub Issue 操作）を伴うため、**必ずユーザー確認後に実行すること**。  
+> 前提確認済み: `unittest` / `pytest` 双方 **61 passed**（CI 互換化済み）、生 IP・個人絶対パス 0 件、v0.3.0 一次 JSON 完全無傷。
+
+### 8.1 即クローズ可能（Issue #1〜#6, #8, #9）
+
+```powershell
+gh issue close 1 --comment "完了: commit 41d5042 にて MCP stdin/stdout/stderr および CLI stdout/stderr を UTF-8 reconfigure 化し、test_v031_encoding.py（cp932 / 未設定サブプロセス試験）を unittest/CI 互換で全 61 テスト PASS 確認済み。"
+gh issue close 2 --comment "完了: commit edf90d6 にて ux_ops.apply_explicit_moves と MCP ツール apply_triage_moves を追加し、dry-run 時の ready_to_apply_moves 返却および SKILL.md への手動 mv/Move-Item 禁止を明記。test_v031_apply_moves.py（適用→Undo 完全復元・衝突回避）全 PASS 確認済み。"
+gh issue close 3 --comment "完了: commit 3e80ca3 にて MCP 5 ツールのスキーマ説明・SKILL.md 2 件へ英語/日英併記クエリガイドと空結果ヒントを追加。ローカル e2b 追試で T1 日英併記が τ=0.72→0.8533 (+13.3pt) へ改善することを確認済み。"
+gh issue close 4 --comment "完了: commit ca91c0c にて SystemOneHttpClient.decide() の usage パース（input/output/prompt/completion/total 系エイリアス）および未提供時の正直表示を実装。test_v031_usage.py 全 6 テスト PASS 確認済み。"
+gh issue close 5 --comment "完了: commit fdd546d にて DecisionFiler Layer B の並列 noul 1 リクエスト統合（batch_layer_b=True 既定）を実装。test_v031_batch_filing.py 全 PASS（クロスプラットフォーム修正済み）、30 件ローカル実測で API 178→150 (-15.7%)、時間 29.1→27.1s、ID 正答 0.90→0.92、assign 10→26 件を確認。v0.3.0 一次 JSON 不変更・生 IP マスク済み。"
+gh issue close 6 --comment "完了: commit e60e728 にて DecisionSorter に threading.Lock 保護付き max_workers=1..4 を実装。test_v031_parallel_sort.py 全 PASS、30 件ローカル実測で並び順完全一致・13.24→12.36s（ローカル単一 GPU 制約を記録、クラウド長文ベンチは別課題化）。生 IP・個人絶対パス除去済み。"
+gh issue close 8 --comment "完了: commit 7080dfe にて suggest_criterion_questions に安定した pair_id を付与し、pair_id 優先照合と既回答ペアの再提示防止を実装。test_v031_wizard.py 全 3 テスト PASS 確認済み。"
+gh issue close 9 --comment "完了: commit 80f7ee2 にて search_tree の不存在 root 明示エラー・0 件時ヒントおよび bisect_history の親切な日本語例外を実装。test_v031_error_handling.py 全 3 テストを追加し CI/unittest 61 件 PASS 確認済み。"
+```
+
+### 8.2 継続（Issue #7）＆ 新規起票案（Issue #10）
+
+- **Issue #7（継続・整理コメントのみ）**: 初回実測（T1 日英併記 τ=0.8533、F1 `T=2.5` で ID 0.775→0.875 / OOD FAR 0%、R1 DB -70% / 7.2s / \$0）は `docs/14_local_e2b_benchmark_report.md` に記録済み。`T=2.5 vs 1.0` のアイテム単位 McNemar 検定（および必要に応じた ID 文書拡充）を完了してから Close ＆ Paper 2 Rev.2 反映を判断する。
+- **新 Issue #10（起票推奨）**:
+
+```powershell
+gh issue create --title "[P2][Feature/Research] Hybrid Pre-RAG Curation: Local 2B Stage 2 filtering + Escalated Stage 3 canonical version sorting" `
+  --body "ローカル e2b 追試（docs/14_local_e2b_benchmark_report.md）により、R1 の最新版回収率 0.55 の原因はクラスタリング（20/21 クラスタでほぼ完璧）ではなく、Stage 3（クラスタ内改訂前後比較）における 2B モデルの能力限界（T2 τ=0.353 と同根）であることが判明した。Stage 2 の大量ノイズ/機密除外をローカル 2B（\$0・7s）で行い、Stage 3 の少数クラスタ最新版判定のみ上位モデル（gemini-decision-1 等）または symmetric_eval=True へ切り替えられる dual-client / hybrid 構成を PreRAGCurator へ導入し検証する。"
+```
