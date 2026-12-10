@@ -1,0 +1,81 @@
+{
+  "meta": {
+    "endpoint": "http://127.0.0.1:8001",
+    "model": "strands-decider-e2b",
+    "cost_usd": 0.0
+  },
+  "exp_s1_s2": {
+    "T1_en": {
+      "tau": 0.72,
+      "rho": 0.8569,
+      "wall_s": 11.33,
+      "api_calls": 36
+    },
+    "T1_bilingual": {
+      "tau": 0.8533,
+      "rho": 0.94,
+      "wall_s": 11.27,
+      "api_calls": 41
+    },
+    "T2_en": {
+      "tau": 0.3533,
+      "rho": 0.4831,
+      "wall_s": 17.6,
+      "api_calls": 51
+    },
+    "T2_bilingual": {
+      "tau": 0.3,
+      "rho": 0.4185,
+      "wall_s": 18.35,
+      "api_calls": 52
+    }
+  },
+  "exp_f1_temp_sweep": {
+    "T_1.0": {
+      "id_accuracy": 0.775,
+      "ood_false_assignment_rate": 0.0,
+      "ood_recall": 1.0,
+      "api_calls": 460,
+      "per_item_ms": 1550.7,
+      "wall_s": 94.37,
+      "meets_target": false
+    },
+    "T_1.5": {
+      "id_accuracy": 0.775,
+      "ood_false_assignment_rate": 0.0,
+      "ood_recall": 1.0,
+      "api_calls": 460,
+      "per_item_ms": 1551.1,
+      "wall_s": 94.29,
+      "meets_target": false
+    },
+    "T_2.0": {
+      "id_accuracy": 0.8,
+      "ood_false_assignment_rate": 0.0,
+      "ood_recall": 1.0,
+      "api_calls": 460,
+      "per_item_ms": 1511.4,
+      "wall_s": 91.99,
+      "meets_target": true
+    },
+    "T_2.5": {
+      "id_accuracy": 0.875,
+      "ood_false_assignment_rate": 0.0,
+      "ood_recall": 0.95,
+      "api_calls": 460,
+      "per_item_ms": 1528.1,
+      "wall_s": 92.98,
+      "meets_target": true
+    }
+  },
+  "exp_r1": {
+    "n_docs": 70,
+    "kept_latest": 21,
+    "latest_recall": 0.55,
+    "stale_kept": 9,
+    "stale_reduction": 0.7,
+    "indexed_docs_reduction": 0.7,
+    "api_calls": 24,
+    "wall_s": 7.22
+  }
+}
