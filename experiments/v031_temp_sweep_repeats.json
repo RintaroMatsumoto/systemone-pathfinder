@@ -1,0 +1,79 @@
+{
+  "meta": {
+    "endpoint": "http://127.0.0.1:8001",
+    "model": "strands-decider-e2b",
+    "repeats": 3
+  },
+  "rows": [
+    {
+      "repeat": 1,
+      "T": 1.0,
+      "id_accuracy": 0.775,
+      "ood_false_assignment_rate": 0.0,
+      "api_calls": 460,
+      "wall_s": 92.35
+    },
+    {
+      "repeat": 1,
+      "T": 2.5,
+      "id_accuracy": 0.875,
+      "ood_false_assignment_rate": 0.0,
+      "api_calls": 460,
+      "wall_s": 92.05
+    },
+    {
+      "repeat": 2,
+      "T": 1.0,
+      "id_accuracy": 0.775,
+      "ood_false_assignment_rate": 0.0,
+      "api_calls": 460,
+      "wall_s": 92.24
+    },
+    {
+      "repeat": 2,
+      "T": 2.5,
+      "id_accuracy": 0.875,
+      "ood_false_assignment_rate": 0.0,
+      "api_calls": 460,
+      "wall_s": 91.9
+    },
+    {
+      "repeat": 3,
+      "T": 1.0,
+      "id_accuracy": 0.775,
+      "ood_false_assignment_rate": 0.0,
+      "api_calls": 460,
+      "wall_s": 92.77
+    },
+    {
+      "repeat": 3,
+      "T": 2.5,
+      "id_accuracy": 0.875,
+      "ood_false_assignment_rate": 0.0,
+      "api_calls": 460,
+      "wall_s": 92.61
+    }
+  ],
+  "summary": {
+    "T_1.0": {
+      "id_accuracy_mean": 0.775,
+      "id_accuracy_sd": 0.0,
+      "ood_far_mean": 0.0,
+      "n": 3
+    },
+    "T_2.5": {
+      "id_accuracy_mean": 0.875,
+      "id_accuracy_sd": 0.0,
+      "ood_far_mean": 0.0,
+      "n": 3
+    },
+    "paired_delta_T2.5_minus_T1.0": {
+      "per_repeat": [
+        0.1,
+        0.1,
+        0.1
+      ],
+      "mean": 0.1
+    }
+  }
+}
