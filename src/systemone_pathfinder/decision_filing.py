@@ -320,6 +320,7 @@ class DecisionFiler:
         sprt_beta: float = 0.10,
         dynamic_view_update: bool = False,
         two_layer: bool = True,
+        batch_layer_b: bool = True,
         max_api_calls: int = 500,
         prob_epsilon: float = 1e-4,
     ) -> None:
@@ -336,6 +337,7 @@ class DecisionFiler:
         self._sprt_beta = sprt_beta
         self._dynamic_view_update = dynamic_view_update
         self._two_layer = two_layer
+        self._batch_layer_b = batch_layer_b
         self._max_api_calls = max_api_calls
         self._epsilon = prob_epsilon
 
@@ -453,18 +455,31 @@ class DecisionFiler:
             final_decision: FilingDecisionType = "ambiguous"
             final_sprt_status = SPRTStatus.CONTINUE.value
 
-            for target in search_res.targets[: self._top_m]:
-                if total_api_calls >= self._max_api_calls:
-                    break
-
-                folder_id = target.node.node_id
-                p_member, calls, lat, in_tok, out_tok = self._verify_membership(
-                    item, folder_id, criterion, anchors_text
+            targets = search_res.targets[: self._top_m]
+            batch_probs: Dict[str, float] = {}
+            if self._batch_layer_b and targets and total_api_calls < self._max_api_calls:
+                batch_probs, calls, lat, in_tok, out_tok = self._verify_memberships_batched(
+                    item, [t.node.node_id for t in targets], criterion, anchors_text
                 )
                 total_api_calls += calls
                 total_latency_ms += lat
                 total_in_tokens += in_tok
                 total_out_tokens += out_tok
+
+            for target in targets:
+                folder_id = target.node.node_id
+                if folder_id in batch_probs:
+                    p_member = batch_probs[folder_id]
+                else:
+                    if total_api_calls >= self._max_api_calls:
+                        break
+                    p_member, calls, lat, in_tok, out_tok = self._verify_membership(
+                        item, folder_id, criterion, anchors_text
+                    )
+                    total_api_calls += calls
+                    total_latency_ms += lat
+                    total_in_tokens += in_tok
+                    total_out_tokens += out_tok
 
                 if p_member > best_membership_prob:
                     best_membership_prob = p_member
@@ -559,6 +574,67 @@ class DecisionFiler:
         self._membership_cache[cache_key] = prob
         return (
             prob,
+            1,
+            getattr(resp, "latency_ms", 0.0),
+            getattr(resp, "input_tokens", 0),
+            getattr(resp, "output_tokens", 0),
+        )
+
+    def _verify_memberships_batched(
+        self,
+        item: SortItem,
+        folder_ids: Sequence[str],
+        criterion: str,
+        anchors_text: str,
+    ) -> Tuple[Dict[str, float], int, float, int, int]:
+        """Top-M 候補フォルダの帰属確率を 1 リクエストの並列 noul で取得する。
+
+        Returns:
+            (folder_id -> probability, api_calls, latency_ms, input_tokens, output_tokens)
+        """
+        probs: Dict[str, float] = {}
+        pending: List[str] = []
+        for folder_id in folder_ids:
+            cache_key = (item.item_id, folder_id)
+            if cache_key in self._membership_cache:
+                probs[folder_id] = self._membership_cache[cache_key]
+            elif folder_id not in pending:
+                pending.append(folder_id)
+
+        if not pending:
+            return probs, 0, 0.0, 0, 0
+
+        pending = pending[:10]
+        state_parts = [
+            f"Criterion: {criterion}\n{anchors_text}",
+            f"Target File ({item.title}): {item.preview_text[:300]}",
+        ]
+        questions: Dict[str, Dict[str, Any]] = {}
+        names: Dict[str, str] = {}
+        for idx, folder_id in enumerate(pending):
+            fv = self._adapter.get_folder_view(folder_id)
+            folder_summary = self._adapter.read_leaf_content(folder_id)
+            names[folder_id] = fv.folder_name
+            state_parts.append(f"Candidate Folder {idx} ({fv.folder_name}):\n{folder_summary}")
+            questions[f"belongs_{idx}"] = {
+                "type": "noul",
+                "instructions": (
+                    f"Does Target File '{item.title}' strictly belong to the same category "
+                    f"as Candidate Folder {idx} ('{fv.folder_name}')?"
+                ),
+            }
+
+        resp = self._client.decide(state="\n".join(state_parts), questions=questions)
+        for idx, folder_id in enumerate(pending):
+            ans = resp.answers.get(f"belongs_{idx}", {})
+            prob = clip_prob(self._extract_noul(ans), self._epsilon)
+            if not math.isclose(self._membership_temp, 1.0, rel_tol=1e-9):
+                prob = apply_binary_temperature_scaling(prob, self._membership_temp, self._epsilon)
+            self._membership_cache[(item.item_id, folder_id)] = prob
+            probs[folder_id] = prob
+
+        return (
+            probs,
             1,
             getattr(resp, "latency_ms", 0.0),
             getattr(resp, "input_tokens", 0),
