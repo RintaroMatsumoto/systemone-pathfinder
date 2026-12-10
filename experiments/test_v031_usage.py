@@ -1,6 +1,9 @@
 # -*- coding: utf-8 -*-
 """Issue #4: usage (input/output tokens) must be parsed and shown honestly."""
+from __future__ import annotations
+
 import json
+import unittest
 
 from systemone_pathfinder.client import SystemOneHttpClient
 from systemone_pathfinder.decision_sort import SortItem, SortPlan
@@ -37,33 +40,6 @@ def _client_with(payload: dict) -> SystemOneHttpClient:
     return client
 
 
-def test_usage_input_output_tokens() -> None:
-    client = _client_with({"answers": ANSWERS, "usage": {"input_tokens": 120, "output_tokens": 7}})
-    resp = client.decide("state", {"q": {"type": "choice"}})
-    assert (resp.input_tokens, resp.output_tokens) == (120, 7)
-
-
-def test_usage_prompt_completion_aliases() -> None:
-    client = _client_with({"answers": ANSWERS, "usage": {"prompt_tokens": 33, "completion_tokens": 5}})
-    resp = client.decide("state", {"q": {"type": "choice"}})
-    assert (resp.input_tokens, resp.output_tokens) == (33, 5)
-
-
-def test_usage_total_aliases_take_precedence() -> None:
-    client = _client_with({"answers": ANSWERS, "usage": {
-        "total_input_tokens": 11, "input_tokens": 1,
-        "total_output_tokens": 4, "output_tokens": 2,
-    }})
-    resp = client.decide("state", {"q": {"type": "choice"}})
-    assert (resp.input_tokens, resp.output_tokens) == (11, 4)
-
-
-def test_usage_missing_falls_back_to_zero() -> None:
-    client = _client_with({"answers": ANSWERS})
-    resp = client.decide("state", {"q": {"type": "choice"}})
-    assert (resp.input_tokens, resp.output_tokens) == (0, 0)
-
-
 def _plan(input_tokens: int, output_tokens: int) -> SortPlan:
     return SortPlan(
         ordered_ids=["a.txt", "b.txt"],
@@ -86,12 +62,48 @@ def _items() -> list[SortItem]:
     ]
 
 
-def test_friendly_display_hides_zero_input_tokens() -> None:
-    text = format_sort_plan_friendly(_plan(0, 0), _items())
-    assert "usage 未提供" in text
-    assert "入力 0" not in text
+class TestV031UsageTelemetry(unittest.TestCase):
+    """Issue #4: usage トークン集計と表示の自動検証。"""
+
+    def test_usage_input_output_tokens(self) -> None:
+        client = _client_with({"answers": ANSWERS, "usage": {"input_tokens": 120, "output_tokens": 7}})
+        resp = client.decide("state", {"q": {"type": "choice"}})
+        self.assertEqual((resp.input_tokens, resp.output_tokens), (120, 7))
+
+    def test_usage_prompt_completion_aliases(self) -> None:
+        client = _client_with({"answers": ANSWERS, "usage": {"prompt_tokens": 33, "completion_tokens": 5}})
+        resp = client.decide("state", {"q": {"type": "choice"}})
+        self.assertEqual((resp.input_tokens, resp.output_tokens), (33, 5))
+
+    def test_usage_total_aliases_take_precedence(self) -> None:
+        client = _client_with(
+            {
+                "answers": ANSWERS,
+                "usage": {
+                    "total_input_tokens": 11,
+                    "input_tokens": 1,
+                    "total_output_tokens": 4,
+                    "output_tokens": 2,
+                },
+            }
+        )
+        resp = client.decide("state", {"q": {"type": "choice"}})
+        self.assertEqual((resp.input_tokens, resp.output_tokens), (11, 4))
+
+    def test_usage_missing_falls_back_to_zero(self) -> None:
+        client = _client_with({"answers": ANSWERS})
+        resp = client.decide("state", {"q": {"type": "choice"}})
+        self.assertEqual((resp.input_tokens, resp.output_tokens), (0, 0))
+
+    def test_friendly_display_hides_zero_input_tokens(self) -> None:
+        text = format_sort_plan_friendly(_plan(0, 0), _items())
+        self.assertIn("usage 未提供", text)
+        self.assertNotIn("入力 0", text)
+
+    def test_friendly_display_shows_usage_when_present(self) -> None:
+        text = format_sort_plan_friendly(_plan(120, 7), _items())
+        self.assertIn("入力 120 / 出力 7 トークン", text)
 
 
-def test_friendly_display_shows_usage_when_present() -> None:
-    text = format_sort_plan_friendly(_plan(120, 7), _items())
-    assert "入力 120 / 出力 7 トークン" in text
+if __name__ == "__main__":
+    unittest.main()
