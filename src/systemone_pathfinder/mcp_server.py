@@ -55,6 +55,12 @@ DEFAULT_SORT_HYPOTHESES: Tuple[Hypothesis, ...] = (
     Hypothesis("readability", "短い概要メモから詳しい詳細仕様書への入門順（Brief overview before detailed spec）"),
 )
 
+_QUERY_LANG_TIP = (
+    " Tip: with a local small model (e.g. strands-decider-e2b), phrase this in concise English "
+    "or bilingual 'English / Japanese' keywords even if the user wrote Japanese, to maximize "
+    "calibration accuracy."
+)
+
 TOOLS_SCHEMA: List[Dict[str, Any]] = [
     {
         "name": "search_tree",
@@ -65,7 +71,7 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
         "inputSchema": {
             "type": "object",
             "properties": {
-                "query": {"type": "string", "description": "Natural-language search query."},
+                "query": {"type": "string", "description": "Natural-language search query." + _QUERY_LANG_TIP},
                 "root": {"type": "string", "description": "Root directory path to search.", "default": "."},
                 "top_k": {"type": "integer", "description": "Maximum targets to return.", "default": 1},
                 "scoring_mode": {
@@ -91,7 +97,7 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
         "inputSchema": {
             "type": "object",
             "properties": {
-                "query": {"type": "string", "description": "Event or change point to locate."},
+                "query": {"type": "string", "description": "Event or change point to locate." + _QUERY_LANG_TIP},
                 "file_path": {
                     "type": "string",
                     "description": "Path to a chronological Markdown/text log file.",
@@ -130,7 +136,7 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
                 "directory": {"type": "string", "description": "Directory containing files to sort."},
                 "criterion": {
                     "type": "string",
-                    "description": "Natural-language ordering criterion (e.g., 'prerequisite to advanced', 'oldest draft to latest revision').",
+                    "description": "Natural-language ordering criterion (e.g., 'prerequisite to advanced', 'oldest draft to latest revision')." + _QUERY_LANG_TIP,
                 },
                 "recursive": {"type": "boolean", "description": "Include subdirectories.", "default": False},
                 "max_files": {"type": "integer", "description": "Maximum files to sort (recommended <= 40).", "default": 30},
@@ -153,7 +159,7 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
                 "target_root": {"type": "string", "description": "Existing destination folder tree root."},
                 "criterion": {
                     "type": "string",
-                    "description": "Filing policy description.",
+                    "description": "Filing policy description." + _QUERY_LANG_TIP,
                     "default": "Organize documents into the most appropriate existing folder by topic and department.",
                 },
                 "apply": {
@@ -229,7 +235,7 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
                 "directory": {"type": "string", "description": "Root folder of candidate documents for RAG DB."},
                 "policy": {
                     "type": "string",
-                    "description": "Optional inclusion/exclusion policy.",
+                    "description": "Optional inclusion/exclusion policy." + _QUERY_LANG_TIP,
                     "default": (
                         "Accept official corporate policies, technical specs, guides, or operational rules. "
                         "Reject personal memos, junk/blank templates, office chores, and strictly confidential records."
@@ -349,7 +355,7 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
             sprt_monitor=sprt,
         )
         res = finder.search(query=query, root_id=str(root), top_k=top_k)
-        return {
+        payload: Dict[str, Any] = {
             "query": res.query,
             "provider": cfg.provider,
             "expansions": res.expansions,
@@ -367,6 +373,12 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
                 for t in res.targets
             ],
         }
+        if not res.targets:
+            payload["hint"] = (
+                "候補が閾値に届きませんでした。英語キーワードまたは日英併記クエリでの再検索を"
+                "お試しください（例: '探索の打ち切り early stopping SPRT'）。"
+            )
+        return payload
 
     if name == "bisect_history":
         query = str(arguments["query"])
