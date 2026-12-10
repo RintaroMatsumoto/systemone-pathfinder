@@ -567,8 +567,25 @@ def handle_jsonrpc_message(msg: Dict[str, Any], cfg: PathfinderConfig) -> Dict[s
         }
 
 
+def _force_utf8_stdio() -> None:
+    """MCP (JSON-RPC over stdio) は UTF-8 固定のため、OS のコードページを無視する。
+
+    Windows の cp932 コンソールでも日本語・絵文字の読み書きでクラッシュしない。
+    `reconfigure` を持たないストリーム(テスト用 io.StringIO 等)は安全にスキップする。
+    """
+    for stream in (sys.stdin, sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is None:
+            continue
+        try:
+            reconfigure(encoding="utf-8", errors="replace")
+        except (ValueError, OSError):
+            pass
+
+
 def run_stdio_server(cfg: PathfinderConfig) -> int:
     """改行区切り JSON-RPC 2.0 over stdio で MCP サーバーを起動する。"""
+    _force_utf8_stdio()
     for raw_line in sys.stdin:
         line = raw_line.strip()
         if not line:

@@ -198,8 +198,24 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _force_utf8_console() -> None:
+    """CLI 出力を UTF-8 に固定し、cp932 コンソールでの UnicodeEncodeError を防ぐ。
+
+    `reconfigure` を持たないストリーム(リダイレクトされた io.StringIO 等)はスキップする。
+    """
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is None:
+            continue
+        try:
+            reconfigure(encoding="utf-8", errors="replace")
+        except (ValueError, OSError):
+            pass
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """`sys1-find` CLI エントリーポイント。"""
+    _force_utf8_console()
     parser = build_parser()
     args = parser.parse_args(argv)
 
