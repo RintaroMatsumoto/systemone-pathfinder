@@ -1,6 +1,6 @@
 ---
 title: "Beyond Vectorless Search: Content-Based Sorting, Safe Open-Set Filing, and Pre-RAG Cleaning with Zero-Output-Token System 1 Models"
-tags: ["ai", "rag", "llm", "python", "algorithms"]
+tags: ai, rag, llm, python
 github_url: "https://github.com/RintaroMatsumoto/systemone-pathfinder"
 ---
 
