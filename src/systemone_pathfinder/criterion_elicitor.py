@@ -63,16 +63,37 @@ class CriterionElicitor:
         self._max_api_calls = max_api_calls
         self._seed = seed
 
+    def generate_sort_question_entries(
+        self,
+        items: Sequence[SortItem],
+        max_pairs: int = 12,
+    ) -> List[Dict[str, str]]:
+        """ソート用の具体例ペア質問を安定した pair_id 付きで生成する。
+
+        pair_id は比較対象 2 文書の item_id を ``|`` で連結したもの。質問文が
+        再生成で微妙に変わっても回答を照合できるようにするための識別子。
+        """
+        pairs = self._sample_diverse_pairs(items, max_pairs=max_pairs)
+        return [
+            {
+                "pair_id": f"{a.item_id}|{b.item_id}",
+                "question": (
+                    f"Should '{a.title}' ({a.preview_text[:120]}) come BEFORE "
+                    f"'{b.title}' ({b.preview_text[:120]})?"
+                ),
+            }
+            for a, b in pairs
+        ]
+
     def generate_sort_questions(
         self,
         items: Sequence[SortItem],
         max_pairs: int = 12,
     ) -> List[str]:
         """ソート用の具体例ペア質問列を生成する。"""
-        pairs = self._sample_diverse_pairs(items, max_pairs=max_pairs)
         return [
-            f"Should '{a.title}' ({a.preview_text[:120]}) come BEFORE '{b.title}' ({b.preview_text[:120]})?"
-            for a, b in pairs
+            entry["question"]
+            for entry in self.generate_sort_question_entries(items, max_pairs=max_pairs)
         ]
 
     def generate_filing_questions(

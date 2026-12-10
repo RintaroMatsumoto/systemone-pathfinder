@@ -222,14 +222,19 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
                 "directory": {"type": "string", "description": "Directory containing sample documents."},
                 "answers": {
                     "type": "array",
-                    "description": "Previous user answers: list of {question: str, answer_yes: bool}.",
+                    "description": (
+                        "Previous user answers: list of {pair_id: str, answer_yes: bool}. "
+                        "pair_id (returned as next_pair_id) is preferred; {question: str, answer_yes: bool} "
+                        "is still accepted for backward compatibility."
+                    ),
                     "items": {
                         "type": "object",
                         "properties": {
+                            "pair_id": {"type": "string"},
                             "question": {"type": "string"},
                             "answer_yes": {"type": "boolean"},
                         },
-                        "required": ["question", "answer_yes"],
+                        "required": ["answer_yes"],
                     },
                     "default": [],
                 },
@@ -470,14 +475,21 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
 
         hypotheses = list(DEFAULT_SORT_HYPOTHESES)
         elicitor = CriterionElicitor(client=client, stop_confidence=0.80, max_api_calls=60)
-        cand_questions = elicitor.generate_sort_questions(items, max_pairs=8)
+        entries = elicitor.generate_sort_question_entries(items, max_pairs=8)
+        cand_questions = [e["question"] for e in entries]
+        question_by_pair_id = {e["pair_id"]: e["question"] for e in entries}
+        pair_id_by_question = {e["question"]: e["pair_id"] for e in entries}
         searcher = AkinatorSearcher(client=client, stop_confidence=0.80)
         matrix, _ = searcher.build_likelihood_matrix(hypotheses, cand_questions)
 
         posterior: Dict[str, float] = {h.hyp_id: 1.0 / len(hypotheses) for h in hypotheses}
         asked: set[str] = set()
         for ans_obj in raw_answers:
+            # pair_id を優先して照合する（質問文の完全一致に依存しない）
+            pair_id = str(ans_obj.get("pair_id", "") or "")
             q_str = str(ans_obj.get("question", ""))
+            if pair_id and pair_id in question_by_pair_id:
+                q_str = question_by_pair_id[pair_id]
             ans_yes = bool(ans_obj.get("answer_yes", True))
             if q_str in matrix:
                 asked.add(q_str)
@@ -491,7 +503,11 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
 
         top_id = max(posterior, key=lambda k: posterior[k])
         top_conf = posterior[top_id]
-        remaining = [q for q in cand_questions if q not in asked]
+        asked_pair_ids = {pair_id_by_question[q] for q in asked if q in pair_id_by_question}
+        remaining = [
+            q for q in cand_questions
+            if q not in asked and pair_id_by_question.get(q) not in asked_pair_ids
+        ]
 
         if top_conf >= 0.80 or not remaining or len(asked) >= 3:
             chosen = next(h for h in hypotheses if h.hyp_id == top_id)
@@ -509,11 +525,15 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
         return {
             "status": "ask_user",
             "next_question": best_q,
+            "next_pair_id": pair_id_by_question.get(best_q, ""),
             "expected_info_gain_bits": round(best_ig, 4),
             "current_top_guess": top_id,
             "current_confidence": round(top_conf, 4),
             "ux_summary": f"💡 方針を絞り込むため、ユーザーへ次の 2 択質問を 1 つだけ聞いてください:\n{best_q}",
-            "next_step_hint": "ユーザーの Yes/No 回答を answers 配列へ追記して、もう一度 suggest_criterion_questions を呼んでください。",
+            "next_step_hint": (
+                "ユーザーの Yes/No 回答を {pair_id, answer_yes} として answers 配列へ追記し、"
+                "もう一度 suggest_criterion_questions を呼んでください。"
+            ),
         }
 
     raise ValueError(f"Unknown tool: {name}")
