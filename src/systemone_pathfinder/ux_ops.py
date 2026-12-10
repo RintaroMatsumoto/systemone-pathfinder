@@ -223,9 +223,14 @@ def format_sort_plan_friendly(plan: SortPlan, items: Sequence[SortItem]) -> str:
     id_to_title = {it.item_id: it.title for it in items}
     amb_ids = {a for a, _, _ in plan.ambiguous_pairs} | {b for _, b, _ in plan.ambiguous_pairs}
 
+    usage_note = (
+        f"入力 {plan.total_input_tokens} / 出力 {plan.total_output_tokens} トークン"
+        if plan.total_input_tokens
+        else f"出力トークン: {plan.total_output_tokens}（usage 未提供）"
+    )
     lines = [
         f"📋 並び替え結果（基準: {plan.criterion_summary}）",
-        f"   対象: {len(plan.ordered_ids)} 件 / 所要時間: {plan.total_latency_ms:.0f} ms（出力トークン: {plan.total_output_tokens}）",
+        f"   対象: {len(plan.ordered_ids)} 件 / 所要時間: {plan.total_latency_ms:.0f} ms（{usage_note}）",
         "-" * 60,
     ]
     for rank, item_id in enumerate(plan.ordered_ids, start=1):

@@ -13,6 +13,14 @@ from typing import Any, Callable, Dict, Protocol
 logger = logging.getLogger(__name__)
 
 
+def _as_int(value: Any) -> int:
+    """Convert a token count from an API response to int, defaulting to 0."""
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return 0
+
+
 @dataclass(frozen=True)
 class SystemOneResponse:
     """System One API の単一リクエスト結果。"""
@@ -98,8 +106,23 @@ class SystemOneHttpClient:
         if not isinstance(answers, dict):
             raise RuntimeError(f"Unexpected response format from {self._url}: {data}")
 
+        usage = data.get("usage") or {}
+        if not isinstance(usage, dict):
+            usage = {}
+        input_tokens = _as_int(
+            usage.get("total_input_tokens") or usage.get("input_tokens") or usage.get("prompt_tokens")
+        )
+        output_tokens = _as_int(
+            usage.get("total_output_tokens") or usage.get("output_tokens") or usage.get("completion_tokens")
+        )
+
         logger.debug("SystemOne decide completed in %.1f ms (%d questions)", latency_ms, len(questions))
-        return SystemOneResponse(answers=answers, latency_ms=latency_ms)
+        return SystemOneResponse(
+            answers=answers,
+            latency_ms=latency_ms,
+            input_tokens=input_tokens,
+            output_tokens=output_tokens,
+        )
 
 
 class MockDecisionClient:
