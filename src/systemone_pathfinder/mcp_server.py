@@ -333,6 +333,8 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
     if name == "search_tree":
         query = str(arguments["query"])
         root = Path(str(arguments.get("root", "."))).resolve()
+        if not root.is_dir():
+            raise ValueError(f"Directory not found: {root}")
         top_k = int(arguments.get("top_k", 1))
         scoring_mode = str(arguments.get("scoring_mode", "normalized"))
         use_sprt = bool(arguments.get("use_sprt", False))
@@ -387,7 +389,10 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
         max_commits = int(arguments.get("max_commits", 50))
 
         if file_path:
-            items, labels = load_markdown_sections(Path(file_path).resolve())
+            try:
+                items, labels = load_markdown_sections(Path(file_path).resolve())
+            except FileNotFoundError as exc:
+                raise ValueError(f"指定したファイルが見つかりません: {file_path}") from exc
         elif git_repo:
             items, labels = load_git_commits(Path(git_repo).resolve(), max_commits=max_commits)
         else:
