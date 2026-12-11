@@ -24,6 +24,8 @@ class PathfinderConfig:
     stop_threshold: float
     max_expansions: int
     max_depth: int
+    bypass_proxy: bool | None = None
+    min_interval_sec: float = 0.0
 
 
 def load_dotenv(env_path: Path) -> None:
@@ -83,6 +85,30 @@ def load_config(project_root: Path | None = None) -> PathfinderConfig:
     if not api_key and provider == "gemini":
         api_key = os.getenv("GEMINI_API_KEY", "").strip()
 
+    # プロキシ迂回: 未設定は自動判定（None のまま create_client に任せる）
+    raw_bypass = os.getenv("DECIDER_BYPASS_PROXY", "").strip().lower()
+    if raw_bypass == "":
+        bypass_proxy: bool | None = None
+    elif raw_bypass in ("1", "true", "yes", "on"):
+        bypass_proxy = True
+    elif raw_bypass in ("0", "false", "no", "off"):
+        bypass_proxy = False
+    else:
+        raise ValueError(
+            f"Invalid DECIDER_BYPASS_PROXY={raw_bypass!r}. Use 1/true/yes/on or 0/false/no/off."
+        )
+
+    # 最小呼び出し間隔: 未設定は gemini のみ 0.45 秒（QPS 制限対策）
+    raw_interval = os.getenv("DECIDER_MIN_INTERVAL_SEC", "").strip()
+    if raw_interval == "":
+        min_interval_sec = 0.45 if provider == "gemini" else 0.0
+    else:
+        min_interval_sec = float(raw_interval)
+        if min_interval_sec < 0:
+            raise ValueError(
+                f"Invalid DECIDER_MIN_INTERVAL_SEC={raw_interval!r}. Must be >= 0."
+            )
+
     return PathfinderConfig(
         provider=provider,
         endpoint=os.getenv("DECIDER_ENDPOINT", default_endpoint).rstrip("/"),
@@ -94,4 +120,6 @@ def load_config(project_root: Path | None = None) -> PathfinderConfig:
         stop_threshold=float(os.getenv("DECIDER_STOP_THRESHOLD", "0.75")),
         max_expansions=int(os.getenv("DECIDER_MAX_EXPANSIONS", "30")),
         max_depth=int(os.getenv("DECIDER_MAX_DEPTH", "5")),
+        bypass_proxy=bypass_proxy,
+        min_interval_sec=min_interval_sec,
     )

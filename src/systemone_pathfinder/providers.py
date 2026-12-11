@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -46,6 +47,8 @@ class GeminiDecisionClient:
         model: str = "gemini-decision-1",
         endpoint: str = "https://generativelanguage.googleapis.com/v1beta",
         timeout_sec: float = 20.0,
+        bypass_proxy: bool = False,
+        min_interval_sec: float = 0.45,
     ) -> None:
         if not api_key:
             raise ValueError("GeminiDecisionClient requires DECIDER_API_KEY or GEMINI_API_KEY.")
@@ -58,11 +61,17 @@ class GeminiDecisionClient:
             else f"{self._endpoint}/decisions"
         )
         self._timeout_sec = timeout_sec
-        # ローカルプロキシ起因のトンネルエラー（400）を避けるためプロキシを迂回する
-        self._opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-        # 同一・類似ペイロードの連打による QPS 制限を防ぐ最小インターバル
-        self._min_interval_sec = 0.45
-        self._last_call_ts = 0.0
+        # bypass_proxy=True のときのみプロキシを迂回する（既定は環境プロキシを尊重）
+        self._opener = (
+            urllib.request.build_opener(urllib.request.ProxyHandler({}))
+            if bypass_proxy
+            else urllib.request.build_opener()
+        )
+        # 同一・類似ペイロードの連打による QPS 制限を防ぐ最小インターバル。
+        # 並列ソート（max_workers > 1）でも正しく間隔が空くようロックで保護する。
+        self._min_interval_sec = min_interval_sec
+        self._rate_lock = threading.Lock()
+        self._last_call_ts: float | None = None
 
     def health_check(self) -> bool:
         """設定が有効か（API キーとモデル名）を確認する。"""
@@ -82,11 +91,15 @@ class GeminiDecisionClient:
         data: Dict[str, Any] = {}
         latency_ms = 0.0
         for attempt in range(self._MAX_RETRIES + 1):
-            # 最小インターバル（QPS 制限対策）
-            wait_sec = self._min_interval_sec - (time.monotonic() - self._last_call_ts)
-            if wait_sec > 0:
-                time.sleep(wait_sec)
-            self._last_call_ts = time.monotonic()
+            # 最小インターバル（QPS 制限対策・スレッドセーフ）
+            if self._min_interval_sec > 0:
+                with self._rate_lock:
+                    now = time.monotonic()
+                    if self._last_call_ts is not None:
+                        wait_sec = self._min_interval_sec - (now - self._last_call_ts)
+                        if wait_sec > 0:
+                            time.sleep(wait_sec)
+                    self._last_call_ts = time.monotonic()
             req = urllib.request.Request(
                 self._url,
                 data=payload,
@@ -154,18 +167,22 @@ def create_client(cfg: PathfinderConfig) -> DecisionClient:
         return MockDecisionClient()
     if cfg.provider == "systemone":
         is_local = "127.0.0.1" in cfg.endpoint or "localhost" in cfg.endpoint
+        bypass = is_local if cfg.bypass_proxy is None else cfg.bypass_proxy
         return SystemOneHttpClient(
             endpoint=cfg.endpoint,
             model=cfg.model,
             api_key=cfg.api_key,
             timeout_sec=cfg.timeout_sec,
-            bypass_proxy=is_local,
+            bypass_proxy=bypass,
         )
     if cfg.provider == "gemini":
+        bypass = False if cfg.bypass_proxy is None else cfg.bypass_proxy
         return GeminiDecisionClient(
             api_key=cfg.api_key,
             model=cfg.model,
             endpoint=cfg.endpoint,
             timeout_sec=cfg.timeout_sec,
+            bypass_proxy=bypass,
+            min_interval_sec=cfg.min_interval_sec,
         )
     raise ValueError(f"Unknown provider: {cfg.provider}")
