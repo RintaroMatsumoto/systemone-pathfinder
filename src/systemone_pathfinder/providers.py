@@ -45,7 +45,7 @@ class GeminiDecisionClient:
         api_key: str,
         model: str = "gemini-decision-1",
         endpoint: str = "https://generativelanguage.googleapis.com/v1beta",
-        timeout_sec: float = 15.0,
+        timeout_sec: float = 20.0,
     ) -> None:
         if not api_key:
             raise ValueError("GeminiDecisionClient requires DECIDER_API_KEY or GEMINI_API_KEY.")
@@ -58,6 +58,11 @@ class GeminiDecisionClient:
             else f"{self._endpoint}/decisions"
         )
         self._timeout_sec = timeout_sec
+        # ローカルプロキシ起因のトンネルエラー（400）を避けるためプロキシを迂回する
+        self._opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        # 同一・類似ペイロードの連打による QPS 制限を防ぐ最小インターバル
+        self._min_interval_sec = 0.45
+        self._last_call_ts = 0.0
 
     def health_check(self) -> bool:
         """設定が有効か（API キーとモデル名）を確認する。"""
@@ -77,6 +82,11 @@ class GeminiDecisionClient:
         data: Dict[str, Any] = {}
         latency_ms = 0.0
         for attempt in range(self._MAX_RETRIES + 1):
+            # 最小インターバル（QPS 制限対策）
+            wait_sec = self._min_interval_sec - (time.monotonic() - self._last_call_ts)
+            if wait_sec > 0:
+                time.sleep(wait_sec)
+            self._last_call_ts = time.monotonic()
             req = urllib.request.Request(
                 self._url,
                 data=payload,
@@ -88,7 +98,7 @@ class GeminiDecisionClient:
             )
             t0 = time.perf_counter()
             try:
-                with urllib.request.urlopen(req, timeout=self._timeout_sec) as resp:
+                with self._opener.open(req, timeout=self._timeout_sec) as resp:
                     data = json.loads(resp.read().decode("utf-8"))
                 latency_ms = (time.perf_counter() - t0) * 1000.0
                 break
