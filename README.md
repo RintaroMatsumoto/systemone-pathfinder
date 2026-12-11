@@ -1,4 +1,4 @@
-# System 1 Pathfinder (`v0.3.1`)
+# System 1 Pathfinder (`v0.4.0`)
 
 [![CI](https://github.com/RintaroMatsumoto/systemone-pathfinder/actions/workflows/ci.yml/badge.svg)](https://github.com/RintaroMatsumoto/systemone-pathfinder/actions/workflows/ci.yml)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24972909.svg)](https://doi.org/10.5281/zenodo.24972909)
@@ -13,7 +13,7 @@
 
 ## What It Does — Zero Indexes, Zero Rules, Zero External Dependencies
 
-Instead of asking a slow generative LLM (System 2) to write text, System 1 decision models return **calibrated probabilities with 0 output tokens**. `systemone-pathfinder v0.3.1` embeds those probabilities inside classical algorithms across the full document lifecycle:
+Instead of asking a slow generative LLM (System 2) to write text, System 1 decision models return **calibrated probabilities with 0 output tokens**. `systemone-pathfinder v0.4.0` embeds those probabilities inside classical algorithms across the full document lifecycle:
 
 | Capability | CLI / MCP Tools | Highlights (Revalidated Live Benchmarks) |
 | :--- | :--- | :--- |

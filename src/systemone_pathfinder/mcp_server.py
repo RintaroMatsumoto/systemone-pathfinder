@@ -46,7 +46,7 @@ from .ux_ops import (
 )
 
 MCP_PROTOCOL_VERSION = "2024-11-05"
-SERVER_INFO = {"name": "systemone-pathfinder", "version": "0.3.1"}
+SERVER_INFO = {"name": "systemone-pathfinder", "version": "0.4.0"}
 
 DEFAULT_SORT_HYPOTHESES: Tuple[Hypothesis, ...] = (
     Hypothesis("chronological", "古い出来事から新しい出来事への時系列順（Chronological order: oldest first）"),
