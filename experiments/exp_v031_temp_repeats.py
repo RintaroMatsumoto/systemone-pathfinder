@@ -6,6 +6,7 @@ import random
 import statistics
 import tempfile
 import time
+from math import comb
 from pathlib import Path
 
 from systemone_pathfinder.client import SystemOneHttpClient
@@ -46,12 +47,20 @@ def main() -> None:
                     criterion="Organize corporate documents by department and topic",
                 )
                 ev = _eval_filer_plan(plan, all_items, id_truth)
+                flags_by_item = {
+                    act.source_id: flag
+                    for act, flag in zip(
+                        [a for a in plan.actions if a.source_id in id_truth], ev["id_flags"]
+                    )
+                }
                 row = {"repeat": rep, "T": temp,
                        "id_accuracy": round(ev["id_accuracy"], 4),
                        "ood_false_assignment_rate": round(ev["ood_false_assignment_rate"], 4),
-                       "api_calls": ev["api_calls"], "wall_s": round(time.time() - t0, 2)}
+                       "api_calls": ev["api_calls"], "wall_s": round(time.time() - t0, 2),
+                       "id_flags_by_item": flags_by_item}
                 rows.append(row)
-                print("REP", rep, "T", temp, row, flush=True)
+                print("REP", rep, "T", temp, row["id_accuracy"], row["ood_false_assignment_rate"],
+                      row["api_calls"], row["wall_s"], flush=True)
 
     summary = {}
     for temp in TEMPS:
@@ -71,6 +80,27 @@ def main() -> None:
     summary["paired_delta_T2.5_minus_T1.0"] = {
         "per_repeat": deltas,
         "mean": round(statistics.mean(deltas), 4) if deltas else None,
+    }
+
+    def mcnemar_exact(b: int, c: int) -> float:
+        n = b + c
+        if n == 0:
+            return 1.0
+        k = min(b, c)
+        return min(1.0, 2 * sum(comb(n, i) for i in range(k + 1)) * (0.5 ** n))
+
+    mcnemar = []
+    for rep in range(1, REPEATS + 1):
+        f1 = [r for r in rows if r["repeat"] == rep and r["T"] == 1.0][0]["id_flags_by_item"]
+        f2 = [r for r in rows if r["repeat"] == rep and r["T"] == 2.5][0]["id_flags_by_item"]
+        b = sum(1 for k, v in f1.items() if not v and f2.get(k))
+        c = sum(1 for k, v in f1.items() if v and not f2.get(k))
+        mcnemar.append({"repeat": rep, "b_T1_wrong_T25_right": b,
+                        "c_T1_right_T25_wrong": c,
+                        "p_exact_two_sided": round(mcnemar_exact(b, c), 6)})
+    summary["mcnemar_T2.5_vs_T1.0"] = {
+        "per_repeat": mcnemar,
+        "note": "deterministic decider -> repeats are identical; the same 40 ID items are tested each time, not pooled",
     }
     OUT.write_text(json.dumps({"meta": {"endpoint": "<configured-via-env>", "model": model, "repeats": REPEATS},
                                "rows": rows, "summary": summary}, ensure_ascii=False, indent=2),
