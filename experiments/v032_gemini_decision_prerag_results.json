@@ -1,0 +1,91 @@
+{
+  "revalidation_version": "Phase 6-R",
+  "n_corpus_total": 70,
+  "n_queries": 60,
+  "naive_rag": {
+    "latest_recall_at_1": 0.35,
+    "latest_r1_ci95": [
+      0.23132642214846005,
+      0.484028009370567
+    ],
+    "stale_poisoning_rate": 0.65,
+    "stale_ci95": [
+      0.5159719906294329,
+      0.7686735778515399
+    ],
+    "noise_hit_rate": 0.0,
+    "indexed_docs": 70,
+    "embed_net_ms": 5307.531100013875,
+    "embed_rate_limit_wait_ms": 69227.92434900001
+  },
+  "keyword_curated_rag": {
+    "latest_recall_at_1": 0.95,
+    "latest_r1_ci95": [
+      0.8607567532789273,
+      0.9895676703556517
+    ],
+    "stale_poisoning_rate": 0.05,
+    "stale_ci95": [
+      0.010432329644348232,
+      0.13924324672107274
+    ],
+    "noise_hit_rate": 0.0,
+    "kept_after_filter": 55,
+    "clustering_stats": {
+      "n_clusters": 25.0,
+      "purity": 1.0,
+      "sim_threshold": 0.28
+    },
+    "indexed_docs": 25,
+    "curation_ms": 18.03490000020247,
+    "embed_net_ms": 1911.4854999788804,
+    "embed_rate_limit_wait_ms": 0.0
+  },
+  "decision_curated_rag": {
+    "latest_recall_at_1": 0.95,
+    "latest_r1_ci95": [
+      0.8607567532789273,
+      0.9895676703556517
+    ],
+    "stale_poisoning_rate": 0.05,
+    "stale_ci95": [
+      0.010432329644348232,
+      0.13924324672107274
+    ],
+    "noise_hit_rate": 0.0,
+    "kept_after_stage2": 50,
+    "clustering_stats": {
+      "n_clusters": 20.0,
+      "purity": 1.0,
+      "sim_threshold": 0.28
+    },
+    "indexed_docs": 20,
+    "curation_ms": 14284.965500002727,
+    "curation_api_calls": 27,
+    "curation_output_tokens": 0,
+    "embed_net_ms": 1305.2944999944884,
+    "embed_rate_limit_wait_ms": 0.0
+  },
+  "reduction": {
+    "indexed_docs_reduction_ratio": 0.7142857142857143,
+    "embed_net_time_reduction_ratio": 0.7540674797004815
+  },
+  "mcnemar_latest_r1_vs_naive": {
+    "a_only": 37.0,
+    "b_only": 1.0,
+    "n_discordant": 38.0,
+    "p_value": 2.837623469531536e-10
+  },
+  "mcnemar_stale_avoidance_vs_naive": {
+    "a_only": 37.0,
+    "b_only": 1.0,
+    "n_discordant": 38.0,
+    "p_value": 2.837623469531536e-10
+  },
+  "mcnemar_latest_r1_vs_keyword": {
+    "a_only": 3.0,
+    "b_only": 3.0,
+    "n_discordant": 6.0,
+    "p_value": 1.0
+  }
+}
