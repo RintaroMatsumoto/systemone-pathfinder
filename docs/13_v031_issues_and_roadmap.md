@@ -343,9 +343,13 @@ gh issue close 8 --comment "完了: commit eefc20b にて suggest_criterion_ques
 gh issue close 9 --comment "完了: commit 0043a64 にて search_tree の不存在 root 明示エラー・0 件時ヒントおよび bisect_history の親切な日本語例外を実装。test_v031_error_handling.py 全 3 テストを追加し CI/unittest 61 件 PASS 確認済み。"
 ```
 
-### 8.2 継続（Issue #7）＆ 新規起票案（Issue #10）
+### 8.2 Issue #7（完了・クローズ待ち）＆ 新規起票案（Issue #10）
 
-- **Issue #7（継続・整理コメントのみ）**: 初回実測（T1 日英併記 τ=0.8533、F1 `T=2.5` で ID 0.775→0.875 / OOD FAR 0%、R1 DB -70% / 7.2s / \$0）は `docs/14_local_e2b_benchmark_report.md` に記録済み。`T=2.5 vs 1.0` のアイテム単位 McNemar 検定（および必要に応じた ID 文書拡充）を完了してから Close ＆ Paper 2 Rev.2 反映を判断する。
+- **Issue #7（完了・クローズ可能）**: 初回実測（T1 日英併記 τ=0.8533、F1 `T=2.5` で ID 0.775→0.875 / OOD FAR 0%、R1 DB -70% / 7.2s / \$0）は `docs/14_local_e2b_benchmark_report.md` に記録済み。ID 文書 40 件の McNemar は `b=4, c=0, p=0.125`、60 件に拡充すると `b=4, c=3, p=1.0` となり **`T=2.5` は撤回・`T=1.0` を維持**。クラウド `gemini-decision-1` の再検証では Exp S1/S2・S3・R1 が v0.3.0 を完全再現し、Exp F1 のみ ID 平均 93.3%（3 回）とモデル揺らぎの範囲だった（docs/14 第6・7節）。
+
+```powershell
+gh issue close 7 --comment "完了: 温度補正は 40 件 McNemar b=4/c=0 (p=0.125)、ID 60 件拡充後は b=4/c=3 (p=1.0) のため T=2.5 を撤回し T=1.0 を維持。クラウド再検証は S1/S2・S3・R1 完全再現、F1 は 3 回平均 ID 93.3% を確認（docs/14 第6・7節）。"
+```
 - **新 Issue #10（起票推奨）**:
 
 ```powershell
