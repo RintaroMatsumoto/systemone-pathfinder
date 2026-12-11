@@ -1,0 +1,206 @@
+{
+  "version": "v0.3.2-hybrid-prerag",
+  "corpus": {
+    "n_docs": 70,
+    "n_queries": 60,
+    "seed": 42
+  },
+  "arms": [
+    {
+      "arm": "local_2b_default",
+      "curation": {
+        "kept_docs": 21,
+        "indexed_docs_reduction": 0.7,
+        "latest_recall": 0.275,
+        "stale_kept": 9,
+        "noise_kept": 1
+      },
+      "confidential_or_noise_sent_to_cloud": 0,
+      "cloud_api_calls_total": 0,
+      "stage2_api_calls": 7,
+      "stage3_local_api_calls": 17,
+      "stage3_escalated_api_calls": 0,
+      "stage2_latency_ms": 3701.2,
+      "stage3_latency_ms": 3802.5,
+      "hybrid_mode": false,
+      "stage3_escalation_mode": "single",
+      "rag_e2e": {
+        "latest_recall_at_1": 0.55,
+        "latest_r1_ci95": [
+          0.41611914563321606,
+          0.6787784765366434
+        ],
+        "stale_poisoning_rate": 0.45,
+        "stale_ci95": [
+          0.32122152346335664,
+          0.5838808543667839
+        ],
+        "noise_hit_rate": 0.0
+      },
+      "wall_s": 7.51,
+      "cloud_call_reduction_vs_cloud_only": 1.0
+    },
+    {
+      "arm": "local_2b_symmetric",
+      "curation": {
+        "kept_docs": 21,
+        "indexed_docs_reduction": 0.7,
+        "latest_recall": 0.5,
+        "stale_kept": 0,
+        "noise_kept": 1
+      },
+      "confidential_or_noise_sent_to_cloud": 0,
+      "cloud_api_calls_total": 0,
+      "stage2_api_calls": 7,
+      "stage3_local_api_calls": 52,
+      "stage3_escalated_api_calls": 0,
+      "stage2_latency_ms": 3559.8,
+      "stage3_latency_ms": 9141.3,
+      "hybrid_mode": false,
+      "stage3_escalation_mode": "single",
+      "rag_e2e": {
+        "latest_recall_at_1": 1.0,
+        "latest_r1_ci95": [
+          0.9403705077138331,
+          1.0
+        ],
+        "stale_poisoning_rate": 0.0,
+        "stale_ci95": [
+          0.0,
+          0.05962949228616693
+        ],
+        "noise_hit_rate": 0.0
+      },
+      "wall_s": 12.71,
+      "cloud_call_reduction_vs_cloud_only": 1.0
+    },
+    {
+      "arm": "hybrid_always",
+      "curation": {
+        "kept_docs": 21,
+        "indexed_docs_reduction": 0.7,
+        "latest_recall": 0.45,
+        "stale_kept": 2,
+        "noise_kept": 1
+      },
+      "confidential_or_noise_sent_to_cloud": 0,
+      "cloud_api_calls_total": 17,
+      "stage2_api_calls": 7,
+      "stage3_local_api_calls": 0,
+      "stage3_escalated_api_calls": 17,
+      "stage2_latency_ms": 3614.8,
+      "stage3_latency_ms": 8376.3,
+      "hybrid_mode": true,
+      "stage3_escalation_mode": "always",
+      "rag_e2e": {
+        "latest_recall_at_1": 0.9,
+        "latest_r1_ci95": [
+          0.7949422632919361,
+          0.962408730891434
+        ],
+        "stale_poisoning_rate": 0.1,
+        "stale_ci95": [
+          0.03759126910856603,
+          0.205057736708064
+        ],
+        "noise_hit_rate": 0.0
+      },
+      "wall_s": 12.0,
+      "cloud_call_reduction_vs_cloud_only": 0.3704
+    },
+    {
+      "arm": "hybrid_uncertain_only",
+      "curation": {
+        "kept_docs": 21,
+        "indexed_docs_reduction": 0.7,
+        "latest_recall": 0.45,
+        "stale_kept": 2,
+        "noise_kept": 1
+      },
+      "confidential_or_noise_sent_to_cloud": 0,
+      "cloud_api_calls_total": 13,
+      "stage2_api_calls": 7,
+      "stage3_local_api_calls": 17,
+      "stage3_escalated_api_calls": 13,
+      "stage2_latency_ms": 3699.1,
+      "stage3_latency_ms": 9639.0,
+      "hybrid_mode": true,
+      "stage3_escalation_mode": "uncertain_only",
+      "rag_e2e": {
+        "latest_recall_at_1": 0.9,
+        "latest_r1_ci95": [
+          0.7949422632919361,
+          0.962408730891434
+        ],
+        "stale_poisoning_rate": 0.1,
+        "stale_ci95": [
+          0.03759126910856603,
+          0.205057736708064
+        ],
+        "noise_hit_rate": 0.0
+      },
+      "wall_s": 13.34,
+      "cloud_call_reduction_vs_cloud_only": 0.5185
+    },
+    {
+      "arm": "cloud_only",
+      "curation": {
+        "kept_docs": 20,
+        "indexed_docs_reduction": 0.7143,
+        "latest_recall": 0.45,
+        "stale_kept": 2,
+        "noise_kept": 0
+      },
+      "confidential_or_noise_sent_to_cloud": 20,
+      "cloud_api_calls_total": 27,
+      "stage2_api_calls": 7,
+      "stage3_local_api_calls": 20,
+      "stage3_escalated_api_calls": 0,
+      "stage2_latency_ms": 4014.5,
+      "stage3_latency_ms": 9367.3,
+      "hybrid_mode": false,
+      "stage3_escalation_mode": "single",
+      "rag_e2e": {
+        "latest_recall_at_1": 0.9,
+        "latest_r1_ci95": [
+          0.7949422632919361,
+          0.962408730891434
+        ],
+        "stale_poisoning_rate": 0.1,
+        "stale_ci95": [
+          0.03759126910856603,
+          0.205057736708064
+        ],
+        "noise_hit_rate": 0.0
+      },
+      "wall_s": 13.39,
+      "cloud_call_reduction_vs_cloud_only": 0.0
+    }
+  ],
+  "mcnemar": {
+    "hybrid_always_vs_local_2b_default": {
+      "a_only": 21.0,
+      "b_only": 0.0,
+      "n_discordant": 21.0,
+      "p_value": 9.5367431640625e-07
+    },
+    "hybrid_always_vs_cloud_only": {
+      "a_only": 0.0,
+      "b_only": 0.0,
+      "n_discordant": 0.0,
+      "p_value": 1.0
+    },
+    "local_2b_symmetric_vs_local_2b_default": {
+      "a_only": 27.0,
+      "b_only": 0.0,
+      "n_discordant": 27.0,
+      "p_value": 1.4901161193847656e-08
+    },
+    "hybrid_uncertain_only_vs_hybrid_always": {
+      "a_only": 0.0,
+      "b_only": 0.0,
+      "n_discordant": 0.0,
+      "p_value": 1.0
+    }
+  }
+}
