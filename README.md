@@ -2,10 +2,10 @@
 
 [![CI](https://github.com/RintaroMatsumoto/systemone-pathfinder/actions/workflows/ci.yml/badge.svg)](https://github.com/RintaroMatsumoto/systemone-pathfinder/actions/workflows/ci.yml)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24972909.svg)](https://doi.org/10.5281/zenodo.24972909)
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25001971.svg)](https://doi.org/10.5281/zenodo.25001971)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25001970.svg)](https://doi.org/10.5281/zenodo.25001970)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-**Zero-dependency Python library, friendly CLI (`sys1-find`, `sys1-sort`, `sys1-triage`, `sys1-curate`), Agent Skills, and 8-tool MCP stdio server for local & cloud native System 1 decision models (`Strands Decider v2`, `Jev`, `Laya`, Google `gemini-decision-1`).**
+**Zero-dependency Python library, friendly CLI (`sys1-find`, `sys1-sort`, `sys1-triage`, `sys1-curate`), Agent Skills, and 9-tool MCP stdio server for local & cloud native System 1 decision models (`Strands Decider v2`, `Jev`, `Laya`, Google `gemini-decision-1`).**
 
 > [日本語 README](README_ja.md) | [日本語マニュアル・用語解説](docs/USER_MANUAL_ja.md) | [User Manual (EN)](docs/USER_MANUAL_en.md) | [Paper 1 (LaTeX)](paper/main.tex) | [Paper 2 (LaTeX)](paper/paper2_sort_filing_prerag.tex) | [Blog Article (EN)](articles-en/decision-sort-filing-prerag-en.md)
 
@@ -19,7 +19,7 @@ Instead of asking a slow generative LLM (System 2) to write text, System 1 decis
 | :--- | :--- | :--- |
 | **1. Vectorless Tree Search & Git Bisect** | `sys1-find tree` / `bisect`<br>MCP: `search_tree`, `bisect_history` | **97.1% R@1** (100% semantic) on 505 files with 0\,ms index build; Beta-SPRT cuts negative API calls by **90.8%**; `transition` bisect hits **100%** exact match. |
 | **2. Content-Based Decision Sorting** | `sys1-sort` (`--wizard`)<br>MCP: `sort_documents`, `suggest_criterion_questions` | Sorts date-free, messy-titled documents by body causality via Multi-Pivot + HodgeRank ($\tau = \mathbf{0.612}$ vs `Extract-then-Sort` $0.241$ and LLM pairwise $0.445$, 0 output tokens). Interactive A-vs-B wizard identifies implicit criteria in $\le 3$ questions (**20/20 = 100%**). |
-| **3. Safe Open-Set File Triage + Undo** | `sys1-triage` / `sys1-find undo`<br>MCP: `triage_files`, `undo_triage` | Two-layer routing + absolute `noul`/SPRT achieves **95.0% ID accuracy** with **0.0% OOD misfiling** (vs 55% TF-IDF / 90% Embedding, $p = 7.63\times 10^{-6}$). **Dry-run preview by default** + 1-command rollback via `.sys1_undo_log.json`. |
+| **3. Safe Open-Set File Triage + Undo** | `sys1-triage` / `sys1-find undo`<br>MCP: `triage_files`, `apply_triage_moves`, `undo_triage` | Two-layer routing + absolute `noul`/SPRT achieves **95.0% ID accuracy** with **0.0% OOD misfiling** (vs 55% TF-IDF / 90% Embedding, $p = 7.63\times 10^{-6}$). **Dry-run preview by default** + 1-command rollback via `.sys1_undo_log.json`. |
 | **4. Zero-Manifest Pre-RAG Curation** | `sys1-curate`<br>MCP: `curate_for_rag` | Non-destructive pre-ingestion cleaning: filters junk/confidential files, clusters revisions without metadata, and isolates the canonical latest version. Cuts stale RAG poisoning **65% $\to$ 5%**, boosts latest R@1 **35% $\to$ 95%** ($p = 2.84\times 10^{-10}$), shrinks DB size by **71.4%**, and cuts net embedding time by **74.8%**. |
 
 ---

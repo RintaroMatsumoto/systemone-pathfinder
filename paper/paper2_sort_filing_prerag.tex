@@ -140,16 +140,16 @@ For a corpus queried $Q$ times between structural updates: (i) when $Q < Q^*$, e
 \section{Architecture: Core vs.\ UX Separation}
 \label{sec:arch}
 
-To prevent human-factors confounding in scientific evaluation while delivering safe end-user ergonomics, \texttt{systemone-pathfinder v0.3.0} enforces strict two-layer decoupling (zero external dependencies; Python 3.10+ stdlib only):
+To prevent human-factors confounding in scientific evaluation while delivering safe end-user ergonomics, \texttt{systemone-pathfinder v0.4.0} enforces strict two-layer decoupling (zero external dependencies; Python 3.10+ stdlib only):
 \begin{itemize}
   \item \textbf{Layer~1 (Core Algorithms \& Oracle Evaluation)}: \texttt{decision\_sort.py}, \texttt{decision\_filing.py}, \texttt{criterion\_elicitor.py}, and \texttt{prerag\_curator.py} accept an injected \texttt{oracle\_fn} and never perform interactive I/O or filesystem mutations.
-  \item \textbf{Layer~2 (UX, Undo Journal, CLI \& MCP)}: \texttt{ux\_ops.py}, CLI commands (\texttt{sys1-sort}, \texttt{sys1-triage}, \texttt{sys1-curate}, \texttt{sys1-find undo}), and an 8-tool MCP stdio server conceal internal metrics (\texttt{CurlRatio}, LLR) behind human-friendly badges, default to non-destructive Dry-run previews, and record every applied move in \texttt{.sys1\_undo\_log.json} for 1-command restoration.
+  \item \textbf{Layer~2 (UX, Undo Journal, CLI \& MCP)}: \texttt{ux\_ops.py}, CLI commands (\texttt{sys1-sort}, \texttt{sys1-triage}, \texttt{sys1-curate}, \texttt{sys1-find undo}), and a 9-tool MCP stdio server conceal internal metrics (\texttt{CurlRatio}, LLR) behind human-friendly badges, default to non-destructive Dry-run previews, and record every applied move in \texttt{.sys1\_undo\_log.json} for 1-command restoration.
 \end{itemize}
 
 \section{Controlled Synthetic Verification (Phase 5)}
 \label{sec:phase5}
 
-Before touching external APIs, we verified Propositions~\ref{prop:hodge}--\ref{prop:lifecycle} on fixed-seed (\texttt{seed=42}) synthetic benchmarks (\texttt{experiments/exp\_phase5\_synthetic.py}, 35 unit/regression tests passing in 0.48\,s). Table~\ref{tab:phase5} summarizes the deterministic outcomes.
+Before touching external APIs, we verified Propositions~\ref{prop:hodge}--\ref{prop:lifecycle} on fixed-seed (\texttt{seed=42}) synthetic benchmarks (\texttt{experiments/exp\_phase5\_synthetic.py}, 35 core unit/regression tests passing in 0.48\,s; expanded to 86 tests in \texttt{v0.4.0}). Table~\ref{tab:phase5} summarizes the deterministic outcomes.
 
 \begin{table}[t]
 \centering
@@ -180,7 +180,7 @@ An internal code audit of our initial Phase~6 runs exposed six methodological ha
 (3) Exp~F1 unifies folder seeds and inbox files in Japanese with a fair character bi-gram TF-IDF baseline;
 (4) Exp~A1 draws 20 \emph{independent} unstructured document-pair sets without key-value tags;
 (5) Exp~R1 replaces oracle grouping with unsupervised character bi-gram TF-IDF clustering (\texttt{purity = 1.000}, 20 clusters) across 60 queries and separates 429 retry wait from net embedding latency.
-Local \texttt{strands-decider-e2b} was unreachable during live runs and is omitted honestly without placeholder values.
+Local \texttt{strands-decider-e2b} was unreachable during the initial Phase~6-R live runs and is omitted from Tables~\ref{tab:sort}--\ref{tab:prerag} without placeholder values; local evaluation is subsequently conducted in Exp~R2 and Section~\ref{sec:conclusion}.
 
 \subsection{Track A: Decision Sorting (Exp~S1--S3)}
 
@@ -283,7 +283,7 @@ Table~\ref{tab:prerag} confirms the downstream value of shifting curation left. 
 
 \subsection{Hybrid On-Prem/Cloud Pre-RAG Curation (Exp~R2)}
 
-Small on-premises models are strong at Stage~2 filtering but hit their capacity limit on Stage~3 revision inference, so we split the pipeline: Stage~2 (noise and confidentiality gating) stays local, while only Stage~3 (canonical version selection within revision clusters) may escalate to an upper-tier model. Table~\ref{tab:hybrid} reports five arms on the same 70-document corpus and 60 queries.
+Small on-premises models are strong at Stage~2 filtering but hit their capacity limit on Stage~3 revision inference, so we split the pipeline: Stage~2 (noise and confidentiality gating) stays local, while only Stage~3 (canonical version selection within revision clusters) may escalate to an upper-tier model. Table~\ref{tab:hybrid} reports five arms on the same 70-document corpus and 60 queries. All five arms run through the production \texttt{PreRAGCurator} library with its general-purpose prompt (producing a 1-topic, 3-query shift relative to the task-specific Exp~R1 harness prompt, i.e., $R@1 = 0.900$ vs.\ $0.950$ for the cloud reference).
 
 \begin{table}[t]
 \centering
@@ -304,7 +304,7 @@ Cloud only & 0.900 & 0.100 & 20 & 27 & 0\% \\
 \end{tabular}
 \end{table}
 
-Three findings stand out. First, \textbf{privacy isolation is exact}: no noise or confidential document reached the cloud in either hybrid arm (versus 20 for the cloud-only baseline), because Stage~2 exclusion happens entirely on-premises. Second, \textbf{the hybrid matches cloud accuracy}: $R@1 = 0.90$ is identical to the cloud-only reference (60 queries, zero discordant pairs, McNemar $p=1.0$) while consuming 37--52\% fewer cloud calls. Third, \textbf{conditional escalation pays}: \texttt{uncertain\_only} matches unconditional escalation with 13 instead of 17 cloud calls, i.e.\ the 2B model's self-detected uncertainty already identifies most clusters that truly need the stronger model. Against the local default arm the hybrid gain is highly significant (21 wins, 0 losses, $p = 9.5\times10^{-7}$), and three repeated runs reproduced every $R@1$ exactly.
+Three findings stand out. First, \textbf{privacy isolation is exact}: no noise or confidential document reached the cloud in either hybrid arm (versus 20 for the cloud-only baseline), because Stage~2 exclusion happens entirely on-premises. Second, \textbf{the hybrid matches cloud accuracy}: $R@1 = 0.90$ is identical to the cloud-only reference (60 queries, zero discordant pairs, McNemar $p=1.0$) while consuming 37--52\% fewer cloud calls. Third, \textbf{conditional escalation pays}: \texttt{uncertain\_only} matches unconditional escalation with 13 instead of 17 cloud calls, i.e.\ the 2B model's self-detected uncertainty already identifies most clusters that truly need the stronger model. Against the local default arm the hybrid gain is highly significant (21 wins, 0 losses, $p = 9.5\times10^{-7}$), and three repeated runs reproduced every $R@1$ identically (confirming deterministic server repeatability).
 
 A side result concerns position bias in small deciders: enabling \texttt{symmetric\_eval} (evaluating each pair in both orders and averaging) lifts the purely local arm from $R@1 = 0.55$ to \textbf{1.00} (27 wins, 0 losses, $p = 1.49\times10^{-8}$) at \$0 cost. The Stage~3 weakness of a 2B decider is therefore substantially an order-of-presentation artifact, not only a capacity limit.
 
@@ -314,9 +314,9 @@ A side result concerns position bias in small deciders: enabling \texttt{symmetr
 Our empirical findings delineate exact operating regimes:
 \begin{enumerate}
   \item \textbf{Do not use Decision Sorting when explicit keys exist (Task~T1)}: $O(N)$ \texttt{Extract-then-Sort} achieves $\tau = 1.000$ in 3.5\,s. Deploy Multi-Pivot HodgeRank specifically for \emph{relative-only} ordering (Task~T2) and small revision clusters.
-  \item \textbf{Shallow closed-set filing favors lexical/embedding or 1-pass LLM speed}: Two-layer System~1 excels when Open-Set safety is mandatory (0\% FAR vs.\ 55--90\%) or when hierarchies exceed single-prompt context limits. Batching Layer~B top-$M$ verification into a single parallel \texttt{noul} call and threading Stage~2 progressive escalations remain straightforward engineering optimizations.
+  \item \textbf{Shallow closed-set filing favors lexical/embedding or 1-pass LLM speed}: Two-layer System~1 excels when Open-Set safety is mandatory (0\% FAR vs.\ 55--90\%) or when hierarchies exceed single-prompt context limits. Layer~B top-$M$ verification batching (\texttt{batch\_layer\_b=True}) and thread-safe Stage~2/multi-pivot parallelism (\texttt{max\_workers}) are implemented in \texttt{v0.4.0} to reduce call overhead.
   \item \textbf{Hybrid curation dominates the on-prem/cloud trade-off (Exp~R2)}: keeping Stage~2 local sends zero sensitive documents off-premises, matches cloud $R@1$ (non-inferior, $p=1.0$), and cuts cloud calls by 37--52\%; conditional escalation is the cheapest variant, and symmetric evaluation removes a large position bias in small deciders.
-  \item \textbf{Limitations and honest retractions}: Local \texttt{strands-decider-e2b} calibration was measured in a follow-up: a temperature sweep initially suggested $T=2.5$ (+10\,pt ID accuracy), but an item-level McNemar test on an expanded 60-document set retracted it ($b=4$, $c=3$, $p=1.0$), so the default $T=1.0$ is kept. Cloud re-validation reproduced Exp~S1--S3 and R1 exactly, while Exp~F1 varied within sampling noise (ID 92.5--95.0\%, OOD FAR 0--5\%). Unsupervised bi-gram clustering worked cleanly here (\texttt{purity = 1.000}), but synonym-heavy corporate corpora will benefit from hybrid embedding/System~1 clustering.
+  \item \textbf{Limitations and honest retractions}: Local \texttt{strands-decider-e2b} calibration was measured in a follow-up: a temperature sweep initially suggested $T=2.5$ (+10\,pt ID accuracy), but an item-level McNemar test on an expanded 60-document set retracted it ($b=4$, $c=3$, $p=1.0$), so the default $T=1.0$ is kept. Cloud re-validation reproduced Exp~S1--S3 and R1 exactly, while Exp~F1 varied within sampling noise (ID 92.5--95.0\%, OOD FAR 0--5\%). While Exp~R2 establishes deterministic repeatability over three runs and statistical significance across 60 queries, it evaluates a single 70-document Japanese corpus; external validity on larger, multilingual corporate shares remains future work. Unsupervised bi-gram clustering worked cleanly here (\texttt{purity = 1.000}), but synonym-heavy corporate corpora will benefit from hybrid embedding/System~1 clustering.
 \end{enumerate}
 
 By formalizing HodgeRank curl diagnostics, parallel multi-pivot partitioning, adaptive progressive gating, two-layer Open-Set filing, and active criterion elicitation, this work completes a unified, zero-dependency framework spanning both vectorless retrieval ($Q < Q^*$) and Zero-Manifest Pre-RAG Curation ($Q \ge Q^*$).

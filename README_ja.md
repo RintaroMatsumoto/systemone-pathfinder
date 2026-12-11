@@ -1,6 +1,6 @@
 # System 1 Pathfinder v0.4.0（日本語ガイド）
 
-[English README](README.md) | [論文1 (Zenodo DOI: 10.5281/zenodo.24972909)](https://doi.org/10.5281/zenodo.24972909) | [論文2 (Zenodo DOI: 10.5281/zenodo.25001971)](https://doi.org/10.5281/zenodo.25001971) | [やさしいマニュアル＆用語解説](docs/USER_MANUAL_ja.md)
+[English README](README.md) | [論文1 (Zenodo DOI: 10.5281/zenodo.24972909)](https://doi.org/10.5281/zenodo.24972909) | [論文2 (Zenodo DOI: 10.5281/zenodo.25001970)](https://doi.org/10.5281/zenodo.25001970) | [やさしいマニュアル＆用語解説](docs/USER_MANUAL_ja.md)
 
 **System 1 Pathfinder（システムワン・パスファインダー）** は、事前のデータベース（Vector DB）やタグ付けといった **「面倒な下ごしらえ」を一切せずに**、手元の散らかったフォルダを **探す・並べる・仕分ける・RAG DB 用にお掃除する** ための、**外部依存ゼロ・Python ライブラリ／CLI／MCP サーバー** です。
 
@@ -14,7 +14,7 @@
 | :--- | :--- | :--- |
 | 🔍 **初見フォルダ・履歴から探す** | `sys1-find tree` / `bisect`<br>MCP: `search_tree`, `bisect_history` | Vector DB を作らずそのまま探索。ない探し物は統計ブレーキ（SPRT）で 90.8% 早く見切る。 |
 | 📋 **日付なしのメモを本文で並べる** | `sys1-sort`（`--wizard` 付き）<br>MCP: `sort_documents`, `suggest_criterion_questions` | タイトルや更新日時がデタラメでも本文の前後関係で整列。**2 択に 2〜3 回答えるだけ**で方針も自動特定！ |
-| 📁 **ゴミを混ぜずにフォルダ仕訳** | `sys1-triage` / `sys1-find undo`<br>MCP: `triage_files`, `undo_triage` | 個人メモや機密文書は既存フォルダへ絶対に押し込まない（誤配置 **0%**）。**最初は動かさないプレビュー表示＋ワンコマンド復元**で安心！ |
+| 📁 **ゴミを混ぜずにフォルダ仕訳** | `sys1-triage` / `sys1-find undo`<br>MCP: `triage_files`, `apply_triage_moves`, `undo_triage` | 個人メモや機密文書は既存フォルダへ絶対に押し込まない（誤配置 **0%**）。**最初は動かさないプレビュー表示＋ワンコマンド復元**で安心！ |
 | 🧹 **RAG DB 構築前のお掃除** | `sys1-curate`<br>MCP: `curate_for_rag` | `企画書_最終.docx` / `企画書_最終_修正.docx` だらけの社内資料から**真の最新版**だけを厳選し、旧版汚染を 65%→5% へ激減・DB サイズを **71% 削減**（元ファイルは削除しません）。 |
 
 ---
