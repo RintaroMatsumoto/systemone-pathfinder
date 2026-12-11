@@ -70,14 +70,14 @@ def _count_sensitive_sent(states: Sequence[str], docs: Sequence[PreRAGDoc]) -> i
 def _curation_metrics(plan, docs: Sequence[PreRAGDoc]) -> Dict[str, Any]:
     by_id = {d.doc_id: d for d in docs}
     kept = [by_id[dec.item_id] for dec in plan.decisions if dec.status == "keep_latest"]
-    topics = {d.topic_id for d in docs}
+    total_latest = sum(1 for d in docs if d.doc_role == "latest")
     latest_kept = sum(1 for d in kept if d.doc_role == "latest")
     stale_kept = sum(1 for d in kept if d.doc_role == "stale")
     noise_kept = sum(1 for d in kept if d.doc_role == "noise")
     return {
         "kept_docs": len(kept),
         "indexed_docs_reduction": round(1.0 - len(kept) / max(1, len(docs)), 4),
-        "latest_recall": round(latest_kept / max(1, len(topics)), 4),
+        "latest_recall": round(latest_kept / max(1, total_latest), 4),
         "stale_kept": stale_kept,
         "noise_kept": noise_kept,
     }

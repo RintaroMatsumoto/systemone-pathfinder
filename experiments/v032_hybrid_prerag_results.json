@@ -11,7 +11,7 @@
       "curation": {
         "kept_docs": 21,
         "indexed_docs_reduction": 0.7,
-        "latest_recall": 0.275,
+        "latest_recall": 0.55,
         "stale_kept": 9,
         "noise_kept": 1
       },
@@ -45,7 +45,7 @@
       "curation": {
         "kept_docs": 21,
         "indexed_docs_reduction": 0.7,
-        "latest_recall": 0.5,
+        "latest_recall": 1.0,
         "stale_kept": 0,
         "noise_kept": 1
       },
@@ -79,7 +79,7 @@
       "curation": {
         "kept_docs": 21,
         "indexed_docs_reduction": 0.7,
-        "latest_recall": 0.45,
+        "latest_recall": 0.9,
         "stale_kept": 2,
         "noise_kept": 1
       },
@@ -113,7 +113,7 @@
       "curation": {
         "kept_docs": 21,
         "indexed_docs_reduction": 0.7,
-        "latest_recall": 0.45,
+        "latest_recall": 0.9,
         "stale_kept": 2,
         "noise_kept": 1
       },
@@ -147,7 +147,7 @@
       "curation": {
         "kept_docs": 20,
         "indexed_docs_reduction": 0.7143,
-        "latest_recall": 0.45,
+        "latest_recall": 0.9,
         "stale_kept": 2,
         "noise_kept": 0
       },
