@@ -192,6 +192,7 @@ def build_task_t2_long_dataset(seed: int = 42) -> Tuple[List[SortItem], List[str
 def build_filing_filesystem_dataset(
     base_dir: Path,
     seed: int = 42,
+    extra_id_per_leaf: int = 0,
 ) -> Tuple[Path, List[SortItem], Dict[str, str], List[SortItem], List[Tuple[SortItem, SortItem]]]:
     """実ディレクトリ仕訳データ（20 葉フォルダ, ID 40件 + OOD 20件 + 類似ペア 10組）。
 
@@ -199,6 +200,9 @@ def build_filing_filesystem_dataset(
     - フォルダ内既存ファイル（seed 文書）を投入ファイルと同じ日本語へ統一し、
       keyword/TF-IDF・Embedding・LLM・System 1 の全ベースラインを完全公平条件とする。
     - 投入ファイル名から連番・カテゴリ名を完全排除する。
+
+    extra_id_per_leaf > 0 で葉フォルダごとに ID 文書を追加できる（既定 0 は従来と完全同一）。
+    McNemar 検定の検出力を上げたいときに使う。
     """
     rng = random.Random(seed)
     tree_spec: Dict[str, Dict[str, Tuple[str, ...]]] = {
@@ -413,7 +417,76 @@ def build_filing_filesystem_dataset(
         ),
     }
 
-    id_titles = _unique_opaque_names(40, seed=seed + 301, prefix="inbox")
+    extra_id_templates: Dict[str, Tuple[str, ...]] = {
+        "engineering/auth": (
+            "パスワードリセットメールの送信失敗とレート制限の調査手順、認証プロバイダの証明書更新。",
+        ),
+        "engineering/billing": (
+            "クレジットカード決済のリトライ方針と領収書再発行フロー、返金処理の承認手順。",
+        ),
+        "engineering/database": (
+            "スロークエリ分析とインデックス再構築の手順、接続プール枯渇時の切り分け。",
+        ),
+        "engineering/frontend": (
+            "フォーム入力値のバリデーション共通化と国際化（i18n）メッセージ管理の指針。",
+        ),
+        "engineering/infra": (
+            "本番クラスタのノード障害時のフェイルオーバー演習と監視アラート閾値の見直し。",
+        ),
+        "finance/budget": (
+            "部門予算の月次モニタリングと予算超過アラートの運用ルール。",
+        ),
+        "finance/tax": (
+            "年末の税務スケジュールと申告書類の電子保存・バックアップ体制の確認。",
+        ),
+        "finance/audit": (
+            "監査調書のワークペーパー作成基準とサンプリング手法、是正勧告の管理方法。",
+        ),
+        "finance/payroll": (
+            "賞与支給計算と社会保険料改定の反映、給与明細配信失敗時の対応。",
+        ),
+        "finance/procurement": (
+            "サプライヤー評価スコアカードの更新と調達コンプライアンスチェック。",
+        ),
+        "hr/recruiting": (
+            "中途採用の面接官トレーニング資料と候補者体験（応募者アンケート）改善案。",
+        ),
+        "hr/onboarding": (
+            "入社 1 ヶ月目のフォローアップ面談テンプレートと試用期間評価の運用。",
+        ),
+        "hr/benefits": (
+            "健康保険の扶養家族追加手続きと福利厚生ポイント制度の年次見直し。",
+        ),
+        "hr/compliance": (
+            "ハラスメント相談窓口の運用フローと従業員規程の改定周知手順。",
+        ),
+        "hr/training": (
+            "社内技術研修の年間カリキュラム設計と受講トレース、資格取得支援制度。",
+        ),
+        "legal/contracts": (
+            "業務委託契約の更新時チェックリストと再委託承認条項の確認手順。",
+        ),
+        "legal/privacy": (
+            "プライバシーポリシー改定の社内レビューと越境移転同意記録の管理。",
+        ),
+        "legal/ip_patents": (
+            "商標出願の指定商品分類の確認と職務発明規程の改定ポイント整理。",
+        ),
+        "legal/disputes": (
+            "契約違反通知書の雛形と未払い請求に係る支払督促手続きの段取り。",
+        ),
+        "legal/licensing": (
+            "オープンソース利用ポリシーの更新とライセンス互換性チェックの自動化要件。",
+        ),
+    }
+    if extra_id_per_leaf > 0:
+        id_templates = {
+            key: tuple(texts) + tuple(extra_id_templates.get(key, ())[:extra_id_per_leaf])
+            for key, texts in id_templates.items()
+        }
+
+    n_id_total = sum(len(texts) for texts in id_templates.values())
+    id_titles = _unique_opaque_names(n_id_total, seed=seed + 301, prefix="inbox")
     id_items: List[SortItem] = []
     id_truth: Dict[str, str] = {}
     idx_counter = 0

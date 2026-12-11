@@ -30,8 +30,11 @@ def main() -> None:
     client = SystemOneHttpClient(endpoint=endpoint, model=model, timeout_sec=60.0)
 
     rows = []
+    extra_id_per_leaf = int(os.getenv("EXTRA_ID_PER_LEAF", "0"))
     with tempfile.TemporaryDirectory() as td:
-        root_path, id_items, id_truth, ood_items, _ = build_filing_filesystem_dataset(Path(td), seed=42)
+        root_path, id_items, id_truth, ood_items, _ = build_filing_filesystem_dataset(
+            Path(td), seed=42, extra_id_per_leaf=extra_id_per_leaf
+        )
         all_items = list(id_items) + list(ood_items)
         random.Random(42).shuffle(all_items)
         for rep in range(1, REPEATS + 1):
@@ -100,9 +103,10 @@ def main() -> None:
                         "p_exact_two_sided": round(mcnemar_exact(b, c), 6)})
     summary["mcnemar_T2.5_vs_T1.0"] = {
         "per_repeat": mcnemar,
-        "note": "deterministic decider -> repeats are identical; the same 40 ID items are tested each time, not pooled",
+        "note": "deterministic decider -> repeats are identical; the same ID items are tested each time, not pooled",
     }
-    OUT.write_text(json.dumps({"meta": {"endpoint": "<configured-via-env>", "model": model, "repeats": REPEATS},
+    OUT.write_text(json.dumps({"meta": {"endpoint": "<configured-via-env>", "model": model, "repeats": REPEATS,
+                                         "extra_id_per_leaf": extra_id_per_leaf},
                                "rows": rows, "summary": summary}, ensure_ascii=False, indent=2),
                    encoding="utf-8")
     print("SUMMARY", json.dumps(summary, ensure_ascii=False), flush=True)
