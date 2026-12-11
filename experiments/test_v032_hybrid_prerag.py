@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import contextlib
+import dataclasses
 import io
 import json
 import os
@@ -123,13 +124,17 @@ def combined_scorer(stage3_scorer: Any) -> Any:
 class RecordingClient(MockDecisionClient):
     """decide() に渡された state を記録するスパイ付きモッククライアント。"""
 
-    def __init__(self, scorer: Any = None) -> None:
+    def __init__(self, scorer: Any = None, input_tokens_per_call: int = 0) -> None:
         super().__init__(scorer=scorer)
         self.states: List[str] = []
+        self._input_tokens_per_call = input_tokens_per_call
 
     def decide(self, state: str, questions: Dict[str, Dict[str, Any]]):
         self.states.append(state)
-        return super().decide(state, questions)
+        resp = super().decide(state, questions)
+        if self._input_tokens_per_call:
+            resp = dataclasses.replace(resp, input_tokens=self._input_tokens_per_call)
+        return resp
 
 
 class TestHybridPreRAG(unittest.TestCase):
@@ -334,6 +339,104 @@ class TestHybridPreRAG(unittest.TestCase):
             self.assertEqual(cur["task_type"], "prerag_curation")
             self.assertTrue(cur["stats"]["hybrid_mode"])
             self.assertIn("friendly_report", cur)
+
+
+    # 8. ハイブリッド時のトークン集計 ＆ 環境変数非汚染 ＆ MCP false 上書き ---
+    def test_hybrid_stage3_token_accounting(self) -> None:
+        for mode, local_fn in (
+            ("always", combined_scorer(version_scorer(reversed_order=True))),
+            ("uncertain_only", combined_scorer(version_scorer(flat=True))),
+        ):
+            local = RecordingClient(scorer=local_fn, input_tokens_per_call=100)
+            cloud = RecordingClient(scorer=version_scorer(), input_tokens_per_call=250)
+            curator = PreRAGCurator(
+                client=local,
+                stage3_client=cloud,
+                stage3_escalation_mode=mode,  # type: ignore[arg-type]
+            )
+            plan = curator.curate(make_items())
+            self.assertGreater(plan.stage2_input_tokens, 0)
+            self.assertGreaterEqual(plan.stage3_input_tokens, 250)
+            self.assertEqual(
+                plan.total_input_tokens,
+                plan.stage2_input_tokens + plan.stage3_input_tokens,
+            )
+
+    def test_cli_stage3_flags_do_not_mutate_environ(self) -> None:
+        with clean_stage3_env(), tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            (root / "a_v1.txt").write_text("経費精算規程 初版。上限は 5000 円。", encoding="utf-8")
+            (root / "a_v2.txt").write_text("経費精算規程 改訂版。承認フローを追加。", encoding="utf-8")
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                rc = cli_main(
+                    [
+                        "curate", "--dir", str(root), "--provider", "mock",
+                        "--stage3-provider", "mock", "--json",
+                    ]
+                )
+            self.assertEqual(rc, 0)
+            self.assertNotIn("DECIDER_STAGE3_PROVIDER", os.environ)
+
+    def test_mcp_stage3_symmetric_explicit_false_overrides_env(self) -> None:
+        cfg = PathfinderConfig(
+            provider="mock",
+            endpoint="",
+            model="mock",
+            api_key="",
+            timeout_sec=5.0,
+            temperature=1.0,
+            prob_epsilon=1e-6,
+            stop_threshold=0.75,
+            max_expansions=10,
+            max_depth=4,
+        )
+        with clean_stage3_env(), tempfile.TemporaryDirectory() as td:
+            os.environ["DECIDER_STAGE3_PROVIDER"] = "mock"
+            os.environ["DECIDER_STAGE3_SYMMETRIC"] = "true"
+            root = Path(td)
+            (root / "zeimu_kitei_v1.txt").write_text(
+                "経費精算規程 初版ドラフト。交通費と宿泊費の上限を定める。", encoding="utf-8"
+            )
+            (root / "zeimu_kitei_v2.txt").write_text(
+                "経費精算規程 改訂版。交通費と宿泊費の上限を改定し、承認フローを追加した最終版。",
+                encoding="utf-8",
+            )
+            with (
+                mock.patch(
+                    "systemone_pathfinder.mcp_server.create_client",
+                    return_value=MockDecisionClient(scorer=stage2_scorer),
+                ),
+                mock.patch(
+                    "systemone_pathfinder.mcp_server.create_stage3_client",
+                    side_effect=lambda _cfg: RecordingClient(scorer=version_scorer()),
+                ),
+            ):
+                r_true = handle_jsonrpc_message(
+                    {
+                        "jsonrpc": "2.0",
+                        "id": 10,
+                        "method": "tools/call",
+                        "params": {"name": "curate_for_rag", "arguments": {"directory": str(root)}},
+                    },
+                    cfg,
+                )
+                r_false = handle_jsonrpc_message(
+                    {
+                        "jsonrpc": "2.0",
+                        "id": 11,
+                        "method": "tools/call",
+                        "params": {
+                            "name": "curate_for_rag",
+                            "arguments": {"directory": str(root), "stage3_symmetric": False},
+                        },
+                    },
+                    cfg,
+                )
+            assert r_true is not None and r_false is not None
+            calls_true = json.loads(r_true["result"]["content"][0]["text"])["stats"]["stage3_escalated_api_calls"]
+            calls_false = json.loads(r_false["result"]["content"][0]["text"])["stats"]["stage3_escalated_api_calls"]
+            self.assertGreater(calls_true, calls_false)
 
 
 if __name__ == "__main__":

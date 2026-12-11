@@ -74,13 +74,22 @@ def _stage3_defaults(provider: ProviderName) -> tuple[str, str]:
     return endpoint, model
 
 
-def load_stage3_config(project_root: Path | None = None) -> PathfinderConfig | None:
+def load_stage3_config(
+    project_root: Path | None = None,
+    *,
+    provider_override: str | None = None,
+    endpoint_override: str | None = None,
+    model_override: str | None = None,
+) -> PathfinderConfig | None:
     """Stage 3（上位モデル）用の設定を環境変数から読み込む。
 
-    `DECIDER_STAGE3_PROVIDER` が未設定なら None（ハイブリッド無効）を返す。
+    `DECIDER_STAGE3_PROVIDER`（または `provider_override`）が未設定なら None（ハイブリッド無効）を返す。
 
     Args:
         project_root: .env を探索するルートディレクトリ。未指定時はカレントを参照。
+        provider_override: CLI 引数等によるプロバイダ上書き（環境変数は変更しない）。
+        endpoint_override: CLI 引数等による接続先 URL 上書き。
+        model_override: CLI 引数等によるモデル名上書き。
 
     Returns:
         Stage 3 用の PathfinderConfig。未設定時は None。
@@ -90,7 +99,9 @@ def load_stage3_config(project_root: Path | None = None) -> PathfinderConfig | N
     else:
         load_dotenv(Path.cwd() / ".env")
 
-    raw_provider = os.getenv("DECIDER_STAGE3_PROVIDER", "").strip().lower()
+    raw_provider = (
+        provider_override if provider_override is not None else os.getenv("DECIDER_STAGE3_PROVIDER", "")
+    ).strip().lower()
     if not raw_provider:
         return None
     if raw_provider not in ("systemone", "gemini", "mock"):
@@ -127,8 +138,8 @@ def load_stage3_config(project_root: Path | None = None) -> PathfinderConfig | N
 
     return PathfinderConfig(
         provider=provider,
-        endpoint=os.getenv("DECIDER_STAGE3_ENDPOINT", default_endpoint).rstrip("/"),
-        model=os.getenv("DECIDER_STAGE3_MODEL", default_model),
+        endpoint=(endpoint_override or os.getenv("DECIDER_STAGE3_ENDPOINT", default_endpoint)).rstrip("/"),
+        model=model_override or os.getenv("DECIDER_STAGE3_MODEL", default_model),
         api_key=api_key,
         timeout_sec=float(timeout_raw),
         temperature=float(os.getenv("DECIDER_TEMPERATURE", "1.0")),

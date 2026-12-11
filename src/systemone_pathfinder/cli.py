@@ -431,19 +431,18 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(f"キュレーション対象文書が見つかりませんでした: {args.dir}", file=sys.stderr)
             return 1
 
-        # Hybrid Pre-RAG (Issue #10): 引数 > .env の順で Stage 3 を解決する
-        if args.stage3_provider is not None:
-            os.environ["DECIDER_STAGE3_PROVIDER"] = args.stage3_provider
-            if args.stage3_endpoint:
-                os.environ["DECIDER_STAGE3_ENDPOINT"] = args.stage3_endpoint
-            if args.stage3_model:
-                os.environ["DECIDER_STAGE3_MODEL"] = args.stage3_model
+        # Hybrid Pre-RAG (Issue #10): 引数 > .env の順で Stage 3 を解決する（os.environ は変更しない）
         stage3_escalation, stage3_symmetric = load_stage3_options()
         if args.stage3_escalation is not None:
             stage3_escalation = args.stage3_escalation
         if args.stage3_symmetric:
             stage3_symmetric = True
-        stage3_client = create_stage3_client(load_stage3_config())
+        stage3_cfg = load_stage3_config(
+            provider_override=args.stage3_provider,
+            endpoint_override=args.stage3_endpoint,
+            model_override=args.stage3_model,
+        )
+        stage3_client = create_stage3_client(stage3_cfg)
 
         curator = PreRAGCurator(
             client=client,

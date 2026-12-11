@@ -452,6 +452,8 @@ class PreRAGCurator:
                 plan = self._sort_group(group, self._stage3_client, self._stage3_symmetric_eval, rem_budget, criterion_text)
                 stage3_escalated_calls += plan.api_calls
                 stage3_escalated_clusters += 1
+                stage3_in_tok += plan.total_input_tokens
+                stage3_out_tok += plan.total_output_tokens
                 note = "（上位モデルで判定）"
             else:
                 local_plan = self._sort_group(group, self._client, False, rem_budget, criterion_text)
@@ -474,6 +476,8 @@ class PreRAGCurator:
                     plan = self._sort_group(group, self._stage3_client, self._stage3_symmetric_eval, rem2, criterion_text)
                     stage3_escalated_calls += plan.api_calls
                     stage3_escalated_clusters += 1
+                    stage3_in_tok += plan.total_input_tokens
+                    stage3_out_tok += plan.total_output_tokens
                     note = "（ローカル判定が不確実 → 上位モデルで再判定）"
                 else:
                     plan = local_plan

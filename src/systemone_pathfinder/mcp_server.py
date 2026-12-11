@@ -574,8 +574,8 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
         stage3_escalation, stage3_symmetric = load_stage3_options()
         if arguments.get("stage3_escalation_mode"):
             stage3_escalation = str(arguments["stage3_escalation_mode"])
-        if bool(arguments.get("stage3_symmetric", False)):
-            stage3_symmetric = True
+        if "stage3_symmetric" in arguments and arguments["stage3_symmetric"] is not None:
+            stage3_symmetric = bool(arguments["stage3_symmetric"])
         stage3_client = create_stage3_client(load_stage3_config())
 
         curator = PreRAGCurator(
