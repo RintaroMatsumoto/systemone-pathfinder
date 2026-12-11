@@ -15,7 +15,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
-from typing import Any, Dict
+from typing import Any, Dict, Optional
 
 from .client import DecisionClient, MockDecisionClient, SystemOneHttpClient, SystemOneResponse
 from .config import PathfinderConfig
@@ -159,6 +159,20 @@ class GeminiDecisionClient:
             input_tokens=input_tokens,
             output_tokens=output_tokens,
         )
+
+
+def create_stage3_client(stage3_cfg: Optional[PathfinderConfig]) -> Optional[DecisionClient]:
+    """Stage 3（上位モデル）用クライアントを生成する。設定が無ければ None。
+
+    Args:
+        stage3_cfg: `load_stage3_config()` が返した設定（None ならハイブリッド無効）。
+
+    Returns:
+        DecisionClient。設定が無ければ None。
+    """
+    if stage3_cfg is None:
+        return None
+    return create_client(stage3_cfg)
 
 
 def create_client(cfg: PathfinderConfig) -> DecisionClient:

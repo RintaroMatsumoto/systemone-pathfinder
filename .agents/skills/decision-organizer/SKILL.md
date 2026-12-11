@@ -56,6 +56,16 @@ sys1-find undo
 sys1-curate --dir ./company_docs --recursive --out-manifest ./rag_manifest.json
 ```
 
+### ハイブリッド Pre-RAG（ローカル Stage 2 ＋ 上位モデル Stage 3）
+
+機密文書を外部へ出さずに最新版判定の精度を上げたいときは、**Stage 2（ノイズ・機密除外）をローカルの小型モデル、Stage 3（改訂クラスタ内の最新版判定）だけ上位モデル**に任せられる。
+
+- 有効化: `.env` に `DECIDER_STAGE3_PROVIDER=gemini`（または `systemone` / `mock`）を設定
+  - 任意: `DECIDER_STAGE3_ESCALATION=always|uncertain_only`、`DECIDER_STAGE3_SYMMETRIC=true`
+- CLI: `sys1-curate --dir ./company_docs --stage3-provider gemini --stage3-escalation uncertain_only`
+- MCP: `curate_for_rag` は `.env` を自動検出する（`stage3_escalation_mode` / `stage3_symmetric` で上書き可）
+- 使い分け: 機密が混ざる共有フォルダ → ハイブリッド。完全オフラインが要件 → ローカルのみ。
+
 ---
 
 ## 2. MCP ツールとしての使い方（推奨フロー）

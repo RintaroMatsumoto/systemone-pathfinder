@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Sequence
 
 from .binary_bayes import ProbabilisticBinarySearch
-from .config import PathfinderConfig, ProviderName, load_config
+from .config import PathfinderConfig, ProviderName, load_config, load_stage3_config, load_stage3_options
 from .criterion_elicitor import CriterionElicitor
 from .decision_filing import DecisionFiler, FolderTreeAdapter
 from .decision_sort import DecisionSorter
@@ -34,7 +34,7 @@ from .mcp_server import (
     run_stdio_server,
 )
 from .prerag_curator import PreRAGCurator
-from .providers import create_client
+from .providers import create_client, create_stage3_client
 from .sprt import SPRTMonitor
 from .tree_search import FileSystemTreeAdapter, Pathfinder
 from .ux_ops import (
@@ -185,6 +185,25 @@ def build_parser() -> argparse.ArgumentParser:
     p_curate.add_argument("--recursive", action="store_true", help="サブディレクトリを再帰探索")
     p_curate.add_argument("--max-files", type=int, default=80, help="最大検査ファイル数")
     p_curate.add_argument("--out-manifest", type=Path, default=None, help="キュレーション結果 JSON の保存先")
+    p_curate.add_argument(
+        "--stage3-provider",
+        choices=["systemone", "gemini", "mock"],
+        default=None,
+        help="Hybrid Pre-RAG: Stage 3（最新版判定）だけ上位モデルへ委譲するプロバイダ",
+    )
+    p_curate.add_argument("--stage3-endpoint", type=str, default=None, help="Stage 3 の接続先 URL 上書き")
+    p_curate.add_argument("--stage3-model", type=str, default=None, help="Stage 3 のモデル名上書き")
+    p_curate.add_argument(
+        "--stage3-escalation",
+        choices=["always", "uncertain_only"],
+        default=None,
+        help="Stage 3 のエスカレーション方式（既定: .env または always）",
+    )
+    p_curate.add_argument(
+        "--stage3-symmetric",
+        action="store_true",
+        help="Stage 3 の対称評価（位置バイアス緩和）を有効化",
+    )
     _add_common_provider_args(p_curate)
 
     # 7. health
@@ -412,7 +431,28 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(f"キュレーション対象文書が見つかりませんでした: {args.dir}", file=sys.stderr)
             return 1
 
-        curator = PreRAGCurator(client=client, max_api_calls=300, seed=42)
+        # Hybrid Pre-RAG (Issue #10): 引数 > .env の順で Stage 3 を解決する
+        if args.stage3_provider is not None:
+            os.environ["DECIDER_STAGE3_PROVIDER"] = args.stage3_provider
+            if args.stage3_endpoint:
+                os.environ["DECIDER_STAGE3_ENDPOINT"] = args.stage3_endpoint
+            if args.stage3_model:
+                os.environ["DECIDER_STAGE3_MODEL"] = args.stage3_model
+        stage3_escalation, stage3_symmetric = load_stage3_options()
+        if args.stage3_escalation is not None:
+            stage3_escalation = args.stage3_escalation
+        if args.stage3_symmetric:
+            stage3_symmetric = True
+        stage3_client = create_stage3_client(load_stage3_config())
+
+        curator = PreRAGCurator(
+            client=client,
+            max_api_calls=300,
+            seed=42,
+            stage3_client=stage3_client,
+            stage3_escalation_mode=stage3_escalation,
+            stage3_symmetric_eval=stage3_symmetric,
+        )
         plan = curator.curate(items, policy=args.policy)
         payload = plan.to_dict()
         if args.out_manifest is not None:

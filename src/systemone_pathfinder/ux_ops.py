@@ -384,8 +384,14 @@ def format_curation_plan_friendly(plan: CurationPlan) -> str:
         "🧹 RAG DB 構築前のお掃除（Pre-RAG キュレーション）結果",
         f"   全 {plan.total_input_docs} 件 → 📌 最新版（登録推奨）{plan.kept_latest_count} 件（{red_pct:.1f}% 削減）",
         f"   内訳: 🗄️ 旧版 {plan.archived_stale_count} 件 / 🚫 ノイズ・機密 {plan.excluded_noise_count} 件 / ♻️ 完全重複 {plan.excluded_duplicate_count} 件",
-        "-" * 64,
     ]
+    if plan.hybrid_mode:
+        lines.append(
+            f"   🔀 ハイブリッド: Stage 2 ローカル {plan.stage2_api_calls} 回（機密・ノイズは外部送信ゼロ）"
+            f" ＋ Stage 3 上位モデル {plan.stage3_escalated_clusters} クラスタ"
+            f"（ローカル {plan.stage3_local_api_calls} 回 / 上位 {plan.stage3_escalated_api_calls} 回）"
+        )
+    lines.append("-" * 64)
     icons = {
         "keep_latest": "📌 登録推奨",
         "archive_stale": "🗄️ 旧版除外",

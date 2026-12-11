@@ -47,6 +47,127 @@ def load_dotenv(env_path: Path) -> None:
             os.environ[key] = value
 
 
+def _parse_bool_env(raw: str, name: str) -> bool | None:
+    """環境変数の真偽値を解析する（空文字は None を返す）。"""
+    val = raw.strip().lower()
+    if val == "":
+        return None
+    if val in ("1", "true", "yes", "on"):
+        return True
+    if val in ("0", "false", "no", "off"):
+        return False
+    raise ValueError(f"Invalid {name}={raw!r}. Use 1/true/yes/on or 0/false/no/off.")
+
+
+def _stage3_defaults(provider: ProviderName) -> tuple[str, str]:
+    """Stage 3 のプロバイダ別既定 (endpoint, model) を返す。"""
+    endpoint = {
+        "systemone": "http://127.0.0.1:8001",
+        "gemini": "https://generativelanguage.googleapis.com/v1beta",
+        "mock": "",
+    }[provider]
+    model = {
+        "systemone": "strands-decider-e2b",
+        "gemini": "gemini-decision-1",
+        "mock": "mock",
+    }[provider]
+    return endpoint, model
+
+
+def load_stage3_config(project_root: Path | None = None) -> PathfinderConfig | None:
+    """Stage 3（上位モデル）用の設定を環境変数から読み込む。
+
+    `DECIDER_STAGE3_PROVIDER` が未設定なら None（ハイブリッド無効）を返す。
+
+    Args:
+        project_root: .env を探索するルートディレクトリ。未指定時はカレントを参照。
+
+    Returns:
+        Stage 3 用の PathfinderConfig。未設定時は None。
+    """
+    if project_root is not None:
+        load_dotenv(project_root / ".env")
+    else:
+        load_dotenv(Path.cwd() / ".env")
+
+    raw_provider = os.getenv("DECIDER_STAGE3_PROVIDER", "").strip().lower()
+    if not raw_provider:
+        return None
+    if raw_provider not in ("systemone", "gemini", "mock"):
+        raise ValueError(
+            f"Unsupported DECIDER_STAGE3_PROVIDER={raw_provider!r}. "
+            "Choose from: systemone, gemini, mock"
+        )
+    provider: ProviderName = raw_provider  # type: ignore[assignment]
+    default_endpoint, default_model = _stage3_defaults(provider)
+
+    api_key = os.getenv("DECIDER_STAGE3_API_KEY", "").strip()
+    if not api_key and provider == "gemini":
+        api_key = os.getenv("GEMINI_API_KEY", "").strip()
+
+    raw_bypass = os.getenv("DECIDER_STAGE3_BYPASS_PROXY", "")
+    if raw_bypass.strip() == "":
+        bypass_proxy = _parse_bool_env(os.getenv("DECIDER_BYPASS_PROXY", ""), "DECIDER_BYPASS_PROXY")
+    else:
+        bypass_proxy = _parse_bool_env(raw_bypass, "DECIDER_STAGE3_BYPASS_PROXY")
+
+    raw_interval = os.getenv("DECIDER_STAGE3_MIN_INTERVAL_SEC", "").strip()
+    if raw_interval == "":
+        min_interval_sec = 0.45 if provider == "gemini" else 0.0
+    else:
+        min_interval_sec = float(raw_interval)
+        if min_interval_sec < 0:
+            raise ValueError(
+                f"Invalid DECIDER_STAGE3_MIN_INTERVAL_SEC={raw_interval!r}. Must be >= 0."
+            )
+
+    timeout_raw = os.getenv("DECIDER_STAGE3_TIMEOUT_SEC", "").strip() or os.getenv(
+        "DECIDER_TIMEOUT_SEC", "20.0"
+    )
+
+    return PathfinderConfig(
+        provider=provider,
+        endpoint=os.getenv("DECIDER_STAGE3_ENDPOINT", default_endpoint).rstrip("/"),
+        model=os.getenv("DECIDER_STAGE3_MODEL", default_model),
+        api_key=api_key,
+        timeout_sec=float(timeout_raw),
+        temperature=float(os.getenv("DECIDER_TEMPERATURE", "1.0")),
+        prob_epsilon=float(os.getenv("DECIDER_PROB_EPSILON", "1e-6")),
+        stop_threshold=float(os.getenv("DECIDER_STOP_THRESHOLD", "0.75")),
+        max_expansions=int(os.getenv("DECIDER_MAX_EXPANSIONS", "30")),
+        max_depth=int(os.getenv("DECIDER_MAX_DEPTH", "5")),
+        bypass_proxy=bypass_proxy,
+        min_interval_sec=min_interval_sec,
+    )
+
+
+def load_stage3_options(
+    project_root: Path | None = None,
+) -> tuple[Literal["always", "uncertain_only"], bool]:
+    """Stage 3 のエスカレーション方式と対称評価フラグを環境変数から読み込む。
+
+    Args:
+        project_root: .env を探索するルートディレクトリ。未指定時はカレントを参照。
+
+    Returns:
+        (escalation_mode, symmetric_eval)。既定は ("always", False)。
+    """
+    if project_root is not None:
+        load_dotenv(project_root / ".env")
+    else:
+        load_dotenv(Path.cwd() / ".env")
+
+    raw_mode = os.getenv("DECIDER_STAGE3_ESCALATION", "").strip().lower() or "always"
+    if raw_mode not in ("always", "uncertain_only"):
+        raise ValueError(
+            f"Invalid DECIDER_STAGE3_ESCALATION={raw_mode!r}. Choose from: always, uncertain_only"
+        )
+    escalation_mode: Literal["always", "uncertain_only"] = raw_mode  # type: ignore[assignment]
+
+    symmetric = _parse_bool_env(os.getenv("DECIDER_STAGE3_SYMMETRIC", ""), "DECIDER_STAGE3_SYMMETRIC")
+    return escalation_mode, bool(symmetric)
+
+
 def load_config(project_root: Path | None = None) -> PathfinderConfig:
     """設定を環境変数（および .env）から構築して返す。
 

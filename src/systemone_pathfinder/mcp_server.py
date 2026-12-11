@@ -27,12 +27,12 @@ from typing import Any, Dict, List, Sequence, Tuple
 
 from .akinator import AkinatorSearcher, Hypothesis
 from .binary_bayes import ProbabilisticBinarySearch
-from .config import PathfinderConfig
+from .config import PathfinderConfig, load_stage3_config, load_stage3_options
 from .criterion_elicitor import CriterionElicitor
 from .decision_filing import DecisionFiler, FolderTreeAdapter
 from .decision_sort import DecisionSorter
 from .prerag_curator import PreRAGCurator
-from .providers import create_client
+from .providers import create_client, create_stage3_client
 from .sprt import SPRTMonitor
 from .tree_search import FileSystemTreeAdapter, Pathfinder
 from .ux_ops import (
@@ -243,6 +243,20 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
                 },
                 "recursive": {"type": "boolean", "description": "Scan subdirectories recursively.", "default": True},
                 "max_files": {"type": "integer", "description": "Maximum documents to curate.", "default": 80},
+                "stage3_escalation_mode": {
+                    "type": "string",
+                    "enum": ["always", "uncertain_only"],
+                    "description": (
+                        "Hybrid Pre-RAG only (Stage 3 configured via .env): escalate every multi-doc cluster "
+                        "('always') or only uncertain clusters ('uncertain_only')."
+                    ),
+                    "default": "always",
+                },
+                "stage3_symmetric": {
+                    "type": "boolean",
+                    "description": "Hybrid Pre-RAG only: evaluate Stage 3 comparisons in both directions.",
+                    "default": False,
+                },
             },
             "required": ["directory"],
         },
@@ -323,11 +337,24 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
 
     if name == "health_check":
         healthy = client.health_check() if hasattr(client, "health_check") else True
+        stage3_cfg = load_stage3_config()
+        stage3_client = create_stage3_client(stage3_cfg)
+        stage3_healthy = None
+        if stage3_client is not None:
+            stage3_healthy = (
+                stage3_client.health_check() if hasattr(stage3_client, "health_check") else True
+            )
         return {
             "provider": cfg.provider,
             "endpoint": cfg.endpoint,
             "model": cfg.model,
             "healthy": bool(healthy),
+            "stage3_hybrid": {
+                "enabled": stage3_client is not None,
+                "provider": stage3_cfg.provider if stage3_cfg is not None else None,
+                "model": stage3_cfg.model if stage3_cfg is not None else None,
+                "healthy": bool(stage3_healthy) if stage3_client is not None else None,
+            },
         }
 
     if name == "search_tree":
@@ -543,7 +570,22 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
         if not items:
             return {"ux_summary": f"対象ディレクトリに文書が見つかりませんでした: {directory}", "manifest": []}
 
-        curator = PreRAGCurator(client=client, max_api_calls=300, seed=42)
+        # Hybrid Pre-RAG (Issue #10): .env から自動検出（シークレットは引数に取らない）
+        stage3_escalation, stage3_symmetric = load_stage3_options()
+        if arguments.get("stage3_escalation_mode"):
+            stage3_escalation = str(arguments["stage3_escalation_mode"])
+        if bool(arguments.get("stage3_symmetric", False)):
+            stage3_symmetric = True
+        stage3_client = create_stage3_client(load_stage3_config())
+
+        curator = PreRAGCurator(
+            client=client,
+            max_api_calls=300,
+            seed=42,
+            stage3_client=stage3_client,
+            stage3_escalation_mode=stage3_escalation,
+            stage3_symmetric_eval=stage3_symmetric,
+        )
         plan = curator.curate(items, policy=policy)
         out = plan.to_dict()
         out["friendly_report"] = format_curation_plan_friendly(plan)
