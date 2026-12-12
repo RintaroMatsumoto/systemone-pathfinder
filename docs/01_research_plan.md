@@ -65,7 +65,7 @@
   - Phase 3（PoC 実装・数理監査修正・合成検証 H1〜H5・非汚染実機ベンチマーク）：[04_benchmark_report.md](04_benchmark_report.md) / [06_formal_verification_plan.md](06_formal_verification_plan.md)
 - **次のアクション**:
   - Step 2（公開 OSS 大規模リポジトリ $N \ge 100$ 問および非切り捨て OpenCode 会話ログ $N = 100$ 問での外部妥当性検証）の実施。
-  - Step 2 完了後、統計的有意差（McNemar / Wilcoxon $p < 0.01$）付きの結果をもって [05_publication_drafts.md](05_publication_drafts.md) を最終確定し対外発信する。
+  - Step 2 完了後、統計的有意差（McNemar / Wilcoxon $p < 0.01$）付きの結果をもって対外発信ドラフトを最終確定し対外発信する。
 - **残された課題**:
   - 公開実データでのホップ別 ECE / Brier Score および `noul` 並列バッチ内候補シャッフルによる文脈依存バイアスの実測。
   - LATTICE / PageIndex 型（汎用 LLM 評価器）との同一コーパス上での直接比較。

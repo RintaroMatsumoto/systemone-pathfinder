@@ -14,9 +14,6 @@ venv/
 !.env.example
 
 # Internal notes (not for public release)
-docs/06_publication_record.md
-docs/05_publication_drafts.md
-docs/07_publishing_playbook.md
 docs/internal_*
 .env.vertex
 application_default_credentials.json

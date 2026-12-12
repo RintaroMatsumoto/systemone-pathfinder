@@ -27,7 +27,10 @@ BENCHMARK_EXCLUDE_FILES = {
     "benchmark_v2_results.json",
     "benchmark_opencode_rag_vs_sys1.json",
     "synthetic_verification_results.json",
-    "05_publication_drafts.md",
+    "internal_publication_drafts.md",
+    "internal_publication_record.md",
+    "internal_publishing_playbook.md",
+    "internal_machine_and_vertex_notes.md",
     "06_formal_verification_plan.md",
 }
 

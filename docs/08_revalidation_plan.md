@@ -217,7 +217,7 @@ py experiments/revalidation_suite.py --exp summarize
    - Abstract・Section 5（Exp 0 合成検証）・Section 6（新 Exp 1〜5 実測表：ECE/Brier/トークン表、505 ファイル View A vs View B & Lexical vs Semantic 比較表、SPRT パレート表、$N=32/64/128$ `bisect` 比較表、$Q^*$ 損益分岐考察、バッチシャッフル $\tau$）を全面更新。
 2. **`docs/04_benchmark_report.md`**:
    - Exp 1〜5 の全結果表・統計検定 $p$ 値・$Q^*$ 損益分岐点・参考コスト列を反映。
-3. **`docs/05_publication_drafts.md`**（Reddit `r/LocalLLaMA` 投稿最終稿）および **`articles/systemone-pathfinder.md`**（Zenn 日本語記事）、**`articles-en/systemone-pathfinder-en.md`**（dev.to 英語記事）:
+3. **`articles/systemone-pathfinder.md`**（Zenn 日本語記事）、**`articles-en/systemone-pathfinder-en.md`**（dev.to 英語記事）:
    - 「汎用 LLM（`gemini-3.5-flash-lite`）vs System 1（`gemini-decision-1`）vs 非 AI 検索（FTS5 / Grep / TF-IDF）」の最新実測値へ全面差し替え。
 4. **`README.md` / `README_ja.md` / `scripts/publish_to_zenodo.py`**:
    - ハイライト数値を最新化し、`scripts/publish_to_zenodo.py` の `DEFAULT_FILES` に `experiments/revalidation_summary.json` を追加。
