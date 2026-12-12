@@ -86,7 +86,7 @@ sys1-curate --dir ./docs --recursive --out-manifest ./rag_manifest.json --provid
 
 ## ドキュメント・論文・記事
 
-- **初心者向けガイド**: [docs/USER_MANUAL_ja.md](docs/USER_MANUAL_ja.md)（セットアップ・MCP・用語解説）
+- **ユーザーマニュアル**: [docs/USER_MANUAL_ja.md](docs/USER_MANUAL_ja.md)（セットアップ・MCP・用語解説）
 - **読み物記事（公開済み: Zenn / dev.to / Note）**:
   - 第 1 弾（検索編）: [articles/systemone-pathfinder.md](articles/systemone-pathfinder.md)
   - 第 2 弾（ソート・仕訳・RAG お掃除編）: [articles/decision-sort-filing-prerag.md](articles/decision-sort-filing-prerag.md)
