@@ -1,6 +1,6 @@
 # System 1 Pathfinder v0.4.0（日本語ガイド）
 
-[English README](README.md) | [論文1 (Zenodo DOI: 10.5281/zenodo.24972909)](https://doi.org/10.5281/zenodo.24972909) | [論文2 (Zenodo DOI: 10.5281/zenodo.25001970)](https://doi.org/10.5281/zenodo.25001970) | [やさしいマニュアル＆用語解説](docs/USER_MANUAL_ja.md)
+[English README](README.md) | [論文1 (Zenodo DOI: 10.5281/zenodo.24972909)](https://doi.org/10.5281/zenodo.24972909) | [論文2 (Zenodo DOI: 10.5281/zenodo.25001970)](https://doi.org/10.5281/zenodo.25001970) | [マニュアル＆用語解説](docs/USER_MANUAL_ja.md)
 
 **System 1 Pathfinder** は、Vector DB やタグ付けといった下ごしらえなしに、手元の散らかったフォルダを「探す・並べる・仕分ける・RAG 用に整える」ための Python ライブラリ／CLI／MCP サーバーです。
 
@@ -60,7 +60,7 @@ sys1-find undo
 sys1-curate --dir ./docs --recursive --out-manifest ./rag_manifest.json --provider mock
 ```
 
-> 実際のモデル（`gemini-decision-1` やローカルの `Strands Decider v2`）の接続方法、MCP の登録手順、略語のやさしい解説は、[やさしいユーザーマニュアル](docs/USER_MANUAL_ja.md) にまとめてあります。
+> 実際のモデル（`gemini-decision-1` やローカルの `Strands Decider v2`）の接続方法、MCP の登録手順、略語の解説は、[ユーザーマニュアル](docs/USER_MANUAL_ja.md) にまとめてあります。
 
 ---
 
@@ -86,7 +86,7 @@ sys1-curate --dir ./docs --recursive --out-manifest ./rag_manifest.json --provid
 
 ## ドキュメント・論文・記事
 
-- **初心者向けガイド**: [docs/USER_MANUAL_ja.md](docs/USER_MANUAL_ja.md)（セットアップ・MCP・やさしい用語解説）
+- **初心者向けガイド**: [docs/USER_MANUAL_ja.md](docs/USER_MANUAL_ja.md)（セットアップ・MCP・用語解説）
 - **読み物記事（公開済み: Zenn / dev.to / Note）**:
   - 第 1 弾（検索編）: [articles/systemone-pathfinder.md](articles/systemone-pathfinder.md)
   - 第 2 弾（ソート・仕訳・RAG お掃除編）: [articles/decision-sort-filing-prerag.md](articles/decision-sort-filing-prerag.md)
