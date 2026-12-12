@@ -23,7 +23,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any, Dict, List, Sequence, Tuple
+from typing import Any, Dict, List, Tuple
 
 from .akinator import AkinatorSearcher, Hypothesis
 from .binary_bayes import ProbabilisticBinarySearch
