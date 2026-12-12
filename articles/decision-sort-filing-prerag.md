@@ -3,7 +3,7 @@ title: "下ごしらえゼロで「並び替え・フォルダ仕訳・RAGお掃
 emoji: "🗂️"
 type: "tech"
 topics: ["AI", "RAG", "LLM", "アルゴリズム", "Python"]
-published: false
+published: true
 github_url: "https://github.com/RintaroMatsumoto/systemone-pathfinder"
 ---
 

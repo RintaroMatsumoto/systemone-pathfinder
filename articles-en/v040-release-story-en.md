@@ -1,6 +1,7 @@
 ---
 title: "v0.4.0: Hybrid Pre-RAG That Keeps Confidential Data On-Prem While Matching Cloud Accuracy"
 tags: ai, rag, llm, python
+published: true
 github_url: "https://github.com/RintaroMatsumoto/systemone-pathfinder"
 ---
 

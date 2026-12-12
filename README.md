@@ -7,7 +7,7 @@
 
 **Zero-dependency Python library, friendly CLI (`sys1-find`, `sys1-sort`, `sys1-triage`, `sys1-curate`), Agent Skills, and 9-tool MCP stdio server for local & cloud native System 1 decision models (`Strands Decider v2`, `Jev`, `Laya`, Google `gemini-decision-1`).**
 
-> [日本語 README](README_ja.md) | [日本語マニュアル・用語解説](docs/USER_MANUAL_ja.md) | [User Manual (EN)](docs/USER_MANUAL_en.md) | [Paper 1 (LaTeX)](paper/main.tex) | [Paper 2 (LaTeX)](paper/paper2_sort_filing_prerag.tex) | [Blog Article (EN)](articles-en/decision-sort-filing-prerag-en.md)
+> [日本語 README](README_ja.md) | [日本語マニュアル・用語解説](docs/USER_MANUAL_ja.md) | [User Manual (EN)](docs/USER_MANUAL_en.md) | [Paper 1 (LaTeX)](paper/main.tex) | [Paper 2 (LaTeX)](paper/paper2_sort_filing_prerag.tex) | [Blog Articles (EN)](articles-en/)
 
 ---
 

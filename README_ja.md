@@ -72,9 +72,12 @@ sys1-curate --dir ./docs --recursive --out-manifest ./rag_manifest.json --provid
 ## 公開ドキュメント・論文・読み物記事
 
 * **初心者向けガイド**: [docs/USER_MANUAL_ja.md](docs/USER_MANUAL_ja.md)（セットアップ・MCP・やさしい用語解説）
-* **読み物記事（Zenn / Note 向け）**:
+* **読み物記事（公開済み: Zenn / dev.to / Note）**:
   * 第 1 弾（検索編）: [articles/systemone-pathfinder.md](articles/systemone-pathfinder.md)
   * 第 2 弾（ソート・仕訳・RAG お掃除編）: [articles/decision-sort-filing-prerag.md](articles/decision-sort-filing-prerag.md)
+  * 第 3 弾（v0.4.0 リリース編）: [articles/v040_release_story.md](articles/v040_release_story.md)
+  * 英語版: [articles-en/](articles-en/)
+  * Reddit 投稿稿（r/LocalLLaMA のカルマ待ち）: [docs/05_publication_drafts.md](docs/05_publication_drafts.md)
 * **学術論文（LaTeX・数学的定式化と全実験データ）**:
   * Paper 1（木探索・二分探索・SPRT）: [paper/main.tex](paper/main.tex)
   * Paper 2（デシジョンソート・Open-Set 仕訳・基準特定・Pre-RAG）: [paper/paper2_sort_filing_prerag.tex](paper/paper2_sort_filing_prerag.tex)
