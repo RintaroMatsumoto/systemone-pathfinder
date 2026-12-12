@@ -10,6 +10,16 @@
 
 ## v0.4.0 でできる 4 つのこと（ぜんぶ下ごしらえゼロ！）
 
+```mermaid
+flowchart LR
+    A["社内文書群"] --> B["Stage 0: 空・完全重複を除外"]
+    B --> C["Stage 2: 機密・ノイズ判定（ローカル System 1）"]
+    C --> D["教師なし改訂クラスタリング"]
+    D --> E["Stage 3: 最新版判定（HodgeRank + SPRT）"]
+    E --> F["クリーンな RAG マニフェスト"]
+    E -. "必要なときだけ" .-> G["上位モデル（任意）"]
+```
+
 | やりたいこと | 使うコマンド / MCP ツール | うれしいポイント |
 | :--- | :--- | :--- |
 | 🔍 **初見フォルダ・履歴から探す** | `sys1-find tree` / `bisect`<br>MCP: `search_tree`, `bisect_history` | Vector DB を作らずそのまま探索。ない探し物は統計ブレーキ（SPRT）で 90.8% 早く見切る。 |
@@ -24,8 +34,13 @@
 必要なのは **Python 3.10 以上** だけ（`numpy` などの追加パッケージは一切不要です）。
 
 ```bash
-pip install -e .
+# PyPI から（パッケージ名: `systemone-pathfinder`）
+pip install systemone-pathfinder
 cp .env.example .env
+
+# インストールせずに試す場合（uv / pipx）
+uvx --from systemone-pathfinder sys1-find health --provider mock
+pipx run --spec systemone-pathfinder sys1-find health --provider mock
 
 # 1. 接続チェック
 sys1-find health --provider mock

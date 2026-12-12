@@ -16,6 +16,16 @@
 
 Instead of asking a slow generative LLM (System 2) to write text, System 1 decision models return **calibrated probabilities with 0 output tokens**. `systemone-pathfinder v0.4.0` embeds those probabilities inside classical algorithms across the full document lifecycle:
 
+```mermaid
+flowchart LR
+    A["Document pile"] --> B["Stage 0: blank & exact duplicates"]
+    B --> C["Stage 2: confidential / noise gate (local System 1)"]
+    C --> D["Unsupervised revision clustering"]
+    D --> E["Stage 3: canonical latest version (HodgeRank + SPRT)"]
+    E --> F["Clean RAG manifest"]
+    E -. "only when needed" .-> G["Upper-tier model (optional)"]
+```
+
 | Capability | CLI / MCP Tools | Highlights (Revalidated Live Benchmarks) |
 | :--- | :--- | :--- |
 | **1. Vectorless Tree Search & Git Bisect** | `sys1-find tree` / `bisect`<br>MCP: `search_tree`, `bisect_history` | **97.1% R@1** (100% semantic) on 505 files with 0\,ms index build; Beta-SPRT cuts negative API calls by **90.8%**; `transition` bisect hits **100%** exact match. |
@@ -28,8 +38,13 @@ Instead of asking a slow generative LLM (System 2) to write text, System 1 decis
 ## Install & Quickstart (Python 3.10+ stdlib only)
 
 ```bash
-pip install -e .
+# from PyPI (published as `systemone-pathfinder`)
+pip install systemone-pathfinder
 cp .env.example .env
+
+# ... or run it without installing (uv / pipx)
+uvx --from systemone-pathfinder sys1-find health --provider mock
+pipx run --spec systemone-pathfinder sys1-find health --provider mock
 
 # 1. Verify connectivity (start with offline --provider mock)
 sys1-find health --provider mock
@@ -57,9 +72,9 @@ sys1-curate --dir ./docs --recursive --out-manifest ./rag_manifest.json --provid
 | `gemini` | Google Gemini Decisions API (`v1beta/decisions`, `gemini-decision-1`) | stdlib only |
 | `mock` | Offline rule-based mock for CI & testing | stdlib only |
 
-### MCP Server Integration (8 Tools via `sys1-find mcp`)
+### MCP Server Integration (9 Tools via `sys1-find mcp`)
 
-Add this to Claude Code, Cursor, OpenCode, or Antigravity MCP config to unlock `search_tree`, `bisect_history`, `health_check`, `sort_documents`, `triage_files`, `undo_triage`, `curate_for_rag`, and `suggest_criterion_questions`:
+Add this to Claude Code, Cursor, OpenCode, or Antigravity MCP config to unlock `search_tree`, `bisect_history`, `health_check`, `sort_documents`, `triage_files`, `undo_triage`, `apply_triage_moves`, `curate_for_rag`, and `suggest_criterion_questions`:
 
 ```json
 {
@@ -75,6 +90,13 @@ Add this to Claude Code, Cursor, OpenCode, or Antigravity MCP config to unlock `
     }
   }
 }
+```
+
+No global install? Use `uvx` instead of `sys1-find`:
+
+```json
+"command": "uvx",
+"args": ["--from", "systemone-pathfinder", "sys1-find", "mcp"]
 ```
 
 ### Agent Skills Included (`.agents/skills/`)
