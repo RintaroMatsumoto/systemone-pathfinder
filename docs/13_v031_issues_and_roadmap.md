@@ -333,14 +333,14 @@ SubQ Savant 等の実行担当へ渡す際は、**一度に 9 本すべて投げ
 ### 8.1 即クローズ可能（Issue #1〜#6, #8, #9）
 
 ```powershell
-gh issue close 1 --comment "完了: commit 7978de2 にて MCP stdin/stdout/stderr および CLI stdout/stderr を UTF-8 reconfigure 化し、test_v031_encoding.py（cp932 / 未設定サブプロセス試験）を unittest/CI 互換で全 61 テスト PASS 確認済み。"
-gh issue close 2 --comment "完了: commit 04e17e1 にて ux_ops.apply_explicit_moves と MCP ツール apply_triage_moves を追加し、dry-run 時の ready_to_apply_moves 返却および SKILL.md への手動 mv/Move-Item 禁止を明記。test_v031_apply_moves.py（適用→Undo 完全復元・衝突回避）全 PASS 確認済み。"
-gh issue close 3 --comment "完了: commit f63fccc にて MCP 5 ツールのスキーマ説明・SKILL.md 2 件へ英語/日英併記クエリガイドと空結果ヒントを追加。ローカル e2b 追試で T1 日英併記が τ=0.72→0.8533 (+13.3pt) へ改善することを確認済み。"
-gh issue close 4 --comment "完了: commit e673c4e にて SystemOneHttpClient.decide() の usage パース（input/output/prompt/completion/total 系エイリアス）および未提供時の正直表示を実装。test_v031_usage.py 全 6 テスト PASS 確認済み。"
-gh issue close 5 --comment "完了: commit b89082f にて DecisionFiler Layer B の並列 noul 1 リクエスト統合（batch_layer_b=True 既定）を実装。test_v031_batch_filing.py 全 PASS（クロスプラットフォーム修正済み）、30 件ローカル実測で API 178→150 (-15.7%)、時間 29.1→27.1s、ID 正答 0.90→0.92、assign 10→26 件を確認。v0.3.0 一次 JSON 不変更・生 IP マスク済み。"
-gh issue close 6 --comment "完了: commit dffbc7f にて DecisionSorter に threading.Lock 保護付き max_workers=1..4 を実装。test_v031_parallel_sort.py 全 PASS、30 件ローカル実測で並び順完全一致・13.24→12.36s（ローカル単一 GPU 制約を記録、クラウド長文ベンチは別課題化）。生 IP・個人絶対パス除去済み。"
-gh issue close 8 --comment "完了: commit eefc20b にて suggest_criterion_questions に安定した pair_id を付与し、pair_id 優先照合と既回答ペアの再提示防止を実装。test_v031_wizard.py 全 3 テスト PASS 確認済み。"
-gh issue close 9 --comment "完了: commit 0043a64 にて search_tree の不存在 root 明示エラー・0 件時ヒントおよび bisect_history の親切な日本語例外を実装。test_v031_error_handling.py 全 3 テストを追加し CI/unittest 61 件 PASS 確認済み。"
+gh issue close 1 --comment "完了: commit 792230f にて MCP stdin/stdout/stderr および CLI stdout/stderr を UTF-8 reconfigure 化し、test_v031_encoding.py（cp932 / 未設定サブプロセス試験）を unittest/CI 互換で全 61 テスト PASS 確認済み。"
+gh issue close 2 --comment "完了: commit e7532f4 にて ux_ops.apply_explicit_moves と MCP ツール apply_triage_moves を追加し、dry-run 時の ready_to_apply_moves 返却および SKILL.md への手動 mv/Move-Item 禁止を明記。test_v031_apply_moves.py（適用→Undo 完全復元・衝突回避）全 PASS 確認済み。"
+gh issue close 3 --comment "完了: commit e011a4b にて MCP 5 ツールのスキーマ説明・SKILL.md 2 件へ英語/日英併記クエリガイドと空結果ヒントを追加。ローカル e2b 追試で T1 日英併記が τ=0.72→0.8533 (+13.3pt) へ改善することを確認済み。"
+gh issue close 4 --comment "完了: commit d766bfb にて SystemOneHttpClient.decide() の usage パース（input/output/prompt/completion/total 系エイリアス）および未提供時の正直表示を実装。test_v031_usage.py 全 6 テスト PASS 確認済み。"
+gh issue close 5 --comment "完了: commit 75c9533 にて DecisionFiler Layer B の並列 noul 1 リクエスト統合（batch_layer_b=True 既定）を実装。test_v031_batch_filing.py 全 PASS（クロスプラットフォーム修正済み）、30 件ローカル実測で API 178→150 (-15.7%)、時間 29.1→27.1s、ID 正答 0.90→0.92、assign 10→26 件を確認。v0.3.0 一次 JSON 不変更・生 IP マスク済み。"
+gh issue close 6 --comment "完了: commit 5b67728 にて DecisionSorter に threading.Lock 保護付き max_workers=1..4 を実装。test_v031_parallel_sort.py 全 PASS、30 件ローカル実測で並び順完全一致・13.24→12.36s（ローカル単一 GPU 制約を記録、クラウド長文ベンチは別課題化）。生 IP・個人絶対パス除去済み。"
+gh issue close 8 --comment "完了: commit 5fc1579 にて suggest_criterion_questions に安定した pair_id を付与し、pair_id 優先照合と既回答ペアの再提示防止を実装。test_v031_wizard.py 全 3 テスト PASS 確認済み。"
+gh issue close 9 --comment "完了: commit ad33876 にて search_tree の不存在 root 明示エラー・0 件時ヒントおよび bisect_history の親切な日本語例外を実装。test_v031_error_handling.py 全 3 テストを追加し CI/unittest 61 件 PASS 確認済み。"
 ```
 
 ### 8.2 Issue #7（完了・クローズ待ち）＆ 新規起票案（Issue #10）
