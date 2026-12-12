@@ -3,6 +3,7 @@
 [![CI](https://github.com/RintaroMatsumoto/systemone-pathfinder/actions/workflows/ci.yml/badge.svg)](https://github.com/RintaroMatsumoto/systemone-pathfinder/actions/workflows/ci.yml)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24972909.svg)](https://doi.org/10.5281/zenodo.24972909)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25001970.svg)](https://doi.org/10.5281/zenodo.25001970)
+[![Glama MCP Server](https://glama.ai/mcp/servers/RintaroMatsumoto/systemone-pathfinder/badges/score.svg)](https://glama.ai/mcp/servers/RintaroMatsumoto/systemone-pathfinder)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 **Zero-dependency Python library, friendly CLI (`sys1-find`, `sys1-sort`, `sys1-triage`, `sys1-curate`), Agent Skills, and 9-tool MCP stdio server for local & cloud native System 1 decision models (`Strands Decider v2`, `Jev`, `Laya`, Google `gemini-decision-1`).**
