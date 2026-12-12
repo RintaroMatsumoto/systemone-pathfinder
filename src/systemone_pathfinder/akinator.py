@@ -129,7 +129,7 @@ class AkinatorSearcher:
             norm = sum(updated.values())
             posterior = {k: v / norm for k, v in updated.items()}
 
-            top_id = max(posterior, key=posterior.get)
+            top_id = max(posterior, key=lambda k: posterior[k])
             top_p = posterior[top_id]
             trace.append(
                 AkinatorStep(
@@ -145,7 +145,7 @@ class AkinatorSearcher:
                 converged = True
                 break
 
-        top_id = max(posterior, key=posterior.get)
+        top_id = max(posterior, key=lambda k: posterior[k])
         return AkinatorResult(
             identified_id=top_id,
             confidence=posterior[top_id],

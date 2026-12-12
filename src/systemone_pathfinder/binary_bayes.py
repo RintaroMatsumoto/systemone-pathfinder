@@ -178,7 +178,7 @@ class ProbabilisticBinarySearch:
                     break
                 continue
 
-            questions = {
+            point_questions: Dict[str, Any] = {
                 "is_here": {
                     "type": "noul",
                     "instructions": (
@@ -197,7 +197,7 @@ class ProbabilisticBinarySearch:
                     },
                 },
             }
-            resp = self._client.decide(state=state, questions=questions)
+            resp = self._client.decide(state=state, questions=point_questions)
             total_lat += resp.latency_ms
 
             p_before, p_here, p_after = self._parse_response(resp.answers)
@@ -239,18 +239,18 @@ class ProbabilisticBinarySearch:
             # 位置 pivot 自体は直接一致しなかったため、here 確率に応じて減衰させる
             q_here = min(max(p_here, self._epsilon), self._eta)
 
-            updated: List[float] = []
+            updated_probs: List[float] = []
             for i in range(n):
                 if i < pivot:
-                    updated.append(posterior[i] * q_left)
+                    updated_probs.append(posterior[i] * q_left)
                 elif i == pivot:
-                    updated.append(posterior[i] * q_here)
+                    updated_probs.append(posterior[i] * q_here)
                 else:
-                    updated.append(posterior[i] * q_right)
+                    updated_probs.append(posterior[i] * q_right)
 
-            norm = sum(updated)
+            norm = sum(updated_probs)
             if norm > 0.0:
-                posterior = [v / norm for v in updated]
+                posterior = [v / norm for v in updated_probs]
 
             map_idx = max(range(n), key=lambda idx: posterior[idx])
             max_p = posterior[map_idx]

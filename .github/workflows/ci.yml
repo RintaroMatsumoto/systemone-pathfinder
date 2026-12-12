@@ -22,6 +22,12 @@ jobs:
         run: |
           python -m pip install --quiet setuptools wheel
           pip install --no-build-isolation --no-deps -e .
+      - name: Static checks (ruff + mypy)
+        run: |
+          python -m pip install --quiet ruff mypy
+          python -m ruff check src --select E9,F
+          # cli.py / mcp_server.py は既知の型エラーが残るため段階的に対応（除外）
+          python -m mypy src/systemone_pathfinder --ignore-missing-imports --exclude '(cli|mcp_server)\.py'
       - name: Run unit, mathematical identity, provider, CLI & MCP tests
         run: python -m unittest discover -s experiments -p "test_*.py" -v
       - name: Run controlled synthetic verification (H1-H5)

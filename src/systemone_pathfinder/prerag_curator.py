@@ -19,7 +19,7 @@ import math
 import re
 import time
 from collections import Counter, defaultdict
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Dict, List, Literal, Optional, Sequence, Tuple
 
 from .client import DecisionClient
@@ -369,7 +369,6 @@ class PreRAGCurator:
         stage2_latency_ms = (time.perf_counter() - stage2_t0) * 1000.0
         stage2_api_calls = api_calls
         stage2_in_tok = total_in_tok
-        stage2_out_tok = total_out_tok
 
         keep_prob_map = {it.item_id: p for it, p in kept_stage2}
         clusters = cluster_items_unsupervised(

@@ -136,10 +136,13 @@ def load_stage3_config(
         "DECIDER_TIMEOUT_SEC", "20.0"
     )
 
+    endpoint = endpoint_override or os.getenv("DECIDER_STAGE3_ENDPOINT") or default_endpoint
+    model = model_override or os.getenv("DECIDER_STAGE3_MODEL") or default_model
+
     return PathfinderConfig(
         provider=provider,
-        endpoint=(endpoint_override or os.getenv("DECIDER_STAGE3_ENDPOINT", default_endpoint)).rstrip("/"),
-        model=model_override or os.getenv("DECIDER_STAGE3_MODEL", default_model),
+        endpoint=endpoint.rstrip("/"),
+        model=model,
         api_key=api_key,
         timeout_sec=float(timeout_raw),
         temperature=float(os.getenv("DECIDER_TEMPERATURE", "1.0")),

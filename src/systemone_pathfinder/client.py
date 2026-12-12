@@ -150,7 +150,7 @@ class MockDecisionClient:
             if q_type == "choice":
                 criteria: Dict[str, str] = q_spec.get("criteria", {})
                 scores = self._keyword_overlap_scores(state, criteria)
-                best_key = max(scores, key=scores.get) if scores else ""
+                best_key = max(scores, key=lambda k: scores[k]) if scores else ""
                 answers[q_id] = {
                     "choice": best_key,
                     "confidence": scores.get(best_key, 0.0),
