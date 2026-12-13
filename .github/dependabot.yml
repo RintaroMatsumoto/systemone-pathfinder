@@ -1,0 +1,7 @@
+version: 2
+updates:
+  # Keep the pinned GitHub Actions versions current
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
