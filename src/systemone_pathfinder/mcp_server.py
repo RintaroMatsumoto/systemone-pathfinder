@@ -66,17 +66,26 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
         "name": "search_tree",
         "description": (
             "Search an unindexed local directory or documentation tree without a Vector DB, "
-            "using a calibrated System 1 decision model (-log(p) best-first search)."
+            "using a calibrated System 1 decision model (-log(p) best-first search). "
+            "READ-ONLY: returns candidate file paths with sufficiency scores and never modifies, "
+            "moves or deletes files. Use it to LOCATE files by topic; to ORDER documents by a "
+            "criterion use sort_documents, and to find WHEN something changed in history use bisect_history."
         ),
+        "annotations": {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False},
         "inputSchema": {
             "type": "object",
             "properties": {
                 "query": {"type": "string", "description": "Natural-language search query." + _QUERY_LANG_TIP},
                 "root": {"type": "string", "description": "Root directory path to search.", "default": "."},
-                "top_k": {"type": "integer", "description": "Maximum targets to return.", "default": 1},
+                "top_k": {"type": "integer", "description": "Maximum targets to return (1-5 recommended).", "default": 1},
                 "scoring_mode": {
                     "type": "string",
                     "enum": ["normalized", "noul_independent"],
+                    "description": (
+                        "normalized (default): sibling probabilities are normalized so folders are comparable. "
+                        "noul_independent: each candidate is asked independently (robust when the model is "
+                        "over-confident in wide folders)."
+                    ),
                     "default": "normalized",
                 },
                 "use_sprt": {
@@ -92,25 +101,28 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
         "name": "bisect_history",
         "description": (
             "Natural-language O(log N) Burnashev-Zigangirov Bayesian binary search over either "
-            "a chronological Markdown file (split by '## ' headings) or a Git repository commit history."
+            "a chronological Markdown file (split by '## ' headings) or a Git repository commit history. "
+            "READ-ONLY. Use it when you know WHAT event to locate in a timeline; to find a file by "
+            "content use search_tree instead."
         ),
+        "annotations": {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False},
         "inputSchema": {
             "type": "object",
             "properties": {
                 "query": {"type": "string", "description": "Event or change point to locate." + _QUERY_LANG_TIP},
                 "file_path": {
                     "type": "string",
-                    "description": "Path to a chronological Markdown/text log file.",
+                    "description": "Path to a chronological Markdown/text log file (takes precedence over git_repo).",
                     "default": "",
                 },
                 "git_repo": {
                     "type": "string",
-                    "description": "Path to a Git repository (used if file_path is empty).",
+                    "description": "Path to a Git repository (used when file_path is empty).",
                     "default": "",
                 },
                 "max_commits": {
                     "type": "integer",
-                    "description": "Maximum recent commits to inspect in git_repo.",
+                    "description": "Maximum recent commits to inspect in git_repo (older commits are ignored).",
                     "default": 50,
                 },
             },
@@ -119,7 +131,12 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
     },
     {
         "name": "health_check",
-        "description": "Inspect active Decision Model provider configuration and check connectivity.",
+        "description": (
+            "Inspect the active Decision Model provider configuration and check connectivity. "
+            "READ-ONLY. Also reports the optional Stage 3 hybrid summary "
+            "(enabled / provider / model / healthy) without exposing API keys or raw URLs."
+        ),
+        "annotations": {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False},
         "inputSchema": {"type": "object", "properties": {}},
     },
     {
@@ -127,9 +144,12 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
         "description": (
             "Sort unstructured text/Markdown files in a directory by their body content "
             "(even when filenames and timestamps are messy or missing), using zero-output-token "
-            "System 1 relative comparison + HodgeRank. Returns a human-friendly summary and highlights "
-            "any ambiguous pairs for user review."
+            "System 1 relative comparison + HodgeRank. READ-ONLY: returns the ordering, a "
+            "human-friendly summary, and any ambiguous pairs for user review; nothing is renamed or moved. "
+            "Use it to ORDER a folder; to MOVE files into folders use triage_files, and to CLEAN a corpus "
+            "before RAG ingestion use curate_for_rag."
         ),
+        "annotations": {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False},
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -150,8 +170,11 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
             "Organize inbox files into an existing target folder hierarchy using two-layer Open-Set "
             "classification (protects against junk/off-topic/confidential misfiling). "
             "SAFE BY DEFAULT: dry-run preview only unless apply=true is explicitly passed, and every "
-            "applied move is logged for 1-click undo via undo_triage."
+            "applied move is logged for 1-click undo via undo_triage. MUTATES FILES only with apply=true. "
+            "After the user approves a preview, prefer apply_triage_moves (0 API calls) over re-running "
+            "this tool with apply=true."
         ),
+        "annotations": {"readOnlyHint": False, "destructiveHint": True, "idempotentHint": False, "openWorldHint": False},
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -179,7 +202,12 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
     },
     {
         "name": "undo_triage",
-        "description": "Safely undo the most recent applied triage_files transaction and restore all moved files to their original paths.",
+        "description": (
+            "Safely undo the most recent applied triage_files transaction and restore all moved files "
+            "to their original paths. MUTATES FILES (moves them back). Use it immediately after a wrong "
+            "apply; the transaction is consumed so each call reverts one batch."
+        ),
+        "annotations": {"readOnlyHint": False, "destructiveHint": True, "idempotentHint": False, "openWorldHint": False},
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -196,8 +224,10 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
         "description": (
             "Apply already-confirmed triage moves WITHOUT calling the model again (0 API calls). "
             "Every move is recorded in the Undo journal, so undo_triage restores it. Use this after the "
-            "user approves a triage_files dry-run preview instead of moving files with mv/Move-Item."
+            "user approves a triage_files dry-run preview instead of moving files with mv/Move-Item. "
+            "MUTATES FILES. Invalid sources or destination directories are skipped and reported, never guessed."
         ),
+        "annotations": {"readOnlyHint": False, "destructiveHint": True, "idempotentHint": False, "openWorldHint": False},
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -227,7 +257,10 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
         "description": (
             "Non-destructive Pre-RAG Curation: cleans messy corporate folders before Vector DB ingestion. "
             "Removes exact duplicates and junk/personal/confidential noise, clusters near-duplicate revisions "
-            "without metadata, and identifies the canonical latest version of each topic (archiving stale versions)."
+            "without metadata, and identifies the canonical latest version of each topic (archiving stale versions). "
+            "READ-ONLY on source files: never deletes or moves anything - it returns a manifest with "
+            "keep_latest / archive_stale / exclude_noise decisions. Use it before RAG ingestion; for a plain "
+            "ordering of one folder use sort_documents."
         ),
         "inputSchema": {
             "type": "object",
@@ -266,7 +299,9 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
         "description": (
             "Interactive A-vs-B criterion wizard for ambiguous user requests like 'sort these nicely'. "
             "Given a directory and optional prior Yes/No answers, either returns the single most informative "
-            "A-vs-B example question to ask the user next, or returns the identified criterion ready for sort_documents."
+            "A-vs-B example question to ask the user next, or returns the identified criterion ready for "
+            "sort_documents. READ-ONLY (reads sample documents only). Call it only when the criterion is "
+            "vague; if the user already stated an explicit criterion, call sort_documents directly."
         ),
         "inputSchema": {
             "type": "object",
