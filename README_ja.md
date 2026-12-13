@@ -1,4 +1,4 @@
-# System 1 Pathfinder v0.4.0（日本語ガイド）
+# System 1 Pathfinder v0.4.1（日本語ガイド）
 
 [English README](README.md) | [論文1 (Zenodo DOI: 10.5281/zenodo.24972909)](https://doi.org/10.5281/zenodo.24972909) | [論文2 (Zenodo DOI: 10.5281/zenodo.25001970)](https://doi.org/10.5281/zenodo.25001970) | [マニュアル＆用語解説](docs/USER_MANUAL_ja.md)
 
@@ -8,7 +8,7 @@
 
 ---
 
-## できること（v0.4.0）
+## できること（v0.4.1）
 
 ```mermaid
 flowchart LR
