@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.RintaroMatsumoto/systemone-pathfinder",
   "title": "System 1 Pathfinder",
-  "description": "Vectorless tree search, decision sorting, open-set filing and pre-RAG curation with calibrated System 1 decision models.",
+  "description": "Vectorless search, decision sorting, open-set filing and pre-RAG curation with System 1 models.",
   "repository": {
     "url": "https://github.com/RintaroMatsumoto/systemone-pathfinder",
     "source": "github"
