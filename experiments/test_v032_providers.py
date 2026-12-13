@@ -24,7 +24,7 @@ from systemone_pathfinder.providers import GeminiDecisionClient, create_client  
 
 @contextlib.contextmanager
 def clean_decider_env() -> Iterator[None]:
-    """DECIDER_* と GEMINI_API_KEY を退避して削除し、終了時に復元する。"""
+    """DECIDER_* と GEMINI_API_KEY を退避して削除し、終了時に完全復元する。"""
     saved = {
         key: value
         for key, value in os.environ.items()
@@ -35,6 +35,12 @@ def clean_decider_env() -> Iterator[None]:
     try:
         yield
     finally:
+        # テスト中に新たに設定された DECIDER_* も残さない
+        # （urllib は *_PROXY という名前の環境変数をプロキシ設定として解釈するため）
+        for key in [
+            k for k in os.environ if k.startswith("DECIDER_") or k == "GEMINI_API_KEY"
+        ]:
+            del os.environ[key]
         os.environ.update(saved)
 
 
