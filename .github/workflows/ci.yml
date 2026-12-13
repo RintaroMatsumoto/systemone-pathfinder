@@ -10,6 +10,8 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     strategy:
+      # 1 つのバージョンが落ちても、他のバージョンの結果を全部見られるようにする
+      fail-fast: false
       matrix:
         python-version: ["3.10", "3.12", "3.13"]
     steps:
@@ -30,9 +32,12 @@ jobs:
           python -m mypy src/systemone_pathfinder --ignore-missing-imports --exclude '(cli|mcp_server)\.py'
       - name: Run unit, mathematical identity, provider, CLI & MCP tests
         run: python -m unittest discover -s experiments -p "test_*.py" -v
+      # 重い検証は PR では回さず push 時のみ（PR の待ち時間を短縮）
       - name: Run controlled synthetic verification (H1-H5)
+        if: github.event_name == 'push'
         run: python experiments/synthetic_verification.py
       - name: Run sys1-find CLI smoke tests (mock provider)
+        if: github.event_name == 'push'
         run: |
           sys1-find health --provider mock --json
           sys1-find tree --provider mock --root "." --query "calibration drift" --json
