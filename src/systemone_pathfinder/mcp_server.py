@@ -65,11 +65,14 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
     {
         "name": "search_tree",
         "description": (
-            "Search an unindexed local directory or documentation tree without a Vector DB, "
-            "using a calibrated System 1 decision model (-log(p) best-first search). "
-            "READ-ONLY: returns candidate file paths with sufficiency scores and never modifies, "
-            "moves or deletes files. Use it to LOCATE files by topic; to ORDER documents by a "
-            "criterion use sort_documents, and to find WHEN something changed in history use bisect_history."
+            "Locate files in an unindexed local directory or documentation tree by topic, with no "
+            "Vector DB and no index build: a calibrated System 1 decision model scores folders and "
+            "files with -log(p) best-first search. READ-ONLY - returns candidate paths with "
+            "sufficiency scores and never modifies, moves or deletes files. Use it when you only "
+            "have a fuzzy description of what you are looking for; use sort_documents to ORDER a "
+            "known set of documents, bisect_history to find WHEN something changed in a timeline, "
+            "and plain glob/grep when you already know an exact filename or string. Returns the "
+            "ranked targets plus expansions and API-call counts."
         ),
         "annotations": {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False},
         "inputSchema": {
@@ -100,10 +103,15 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
     {
         "name": "bisect_history",
         "description": (
-            "Natural-language O(log N) Burnashev-Zigangirov Bayesian binary search over either "
-            "a chronological Markdown file (split by '## ' headings) or a Git repository commit history. "
-            "READ-ONLY. Use it when you know WHAT event to locate in a timeline; to find a file by "
-            "content use search_tree instead."
+            "Find the moment an event happened in a timeline: an O(log N) Burnashev-Zigangirov "
+            "Bayesian binary search that asks a System 1 model 'does the event occur before or "
+            "after this point?'. Works on a chronological Markdown/text log (split by '## ' "
+            "headings; pass file_path) or on a Git commit history (pass git_repo, optionally "
+            "max_commits). READ-ONLY - only reads the file or git log. Use it for questions like "
+            "'when did the retry logic start failing'; use search_tree to find a file by content, "
+            "and grep / git log -S when you have an exact string to match. Provide one source: "
+            "file_path takes precedence over git_repo. Returns the identified index or commit, its "
+            "label, the posterior confidence and the questions asked."
         ),
         "annotations": {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False},
         "inputSchema": {
@@ -132,9 +140,12 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
     {
         "name": "health_check",
         "description": (
-            "Inspect the active Decision Model provider configuration and check connectivity. "
-            "READ-ONLY. Also reports the optional Stage 3 hybrid summary "
-            "(enabled / provider / model / healthy) without exposing API keys or raw URLs."
+            "Check the active Decision Model configuration and connectivity before running the "
+            "other tools (provider, model, endpoint reachability). READ-ONLY and side-effect "
+            "free; takes no arguments. Also returns a stage3_hybrid summary "
+            "(enabled / provider / model / healthy) for the optional Hybrid Pre-RAG escalation, "
+            "without exposing API keys or raw URL parameters. Returns "
+            "{provider, endpoint, model, healthy, stage3_hybrid}."
         ),
         "annotations": {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False},
         "inputSchema": {"type": "object", "properties": {}},
@@ -255,12 +266,16 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
     {
         "name": "curate_for_rag",
         "description": (
-            "Non-destructive Pre-RAG Curation: cleans messy corporate folders before Vector DB ingestion. "
-            "Removes exact duplicates and junk/personal/confidential noise, clusters near-duplicate revisions "
-            "without metadata, and identifies the canonical latest version of each topic (archiving stale versions). "
-            "READ-ONLY on source files: never deletes or moves anything - it returns a manifest with "
-            "keep_latest / archive_stale / exclude_noise decisions. Use it before RAG ingestion; for a plain "
-            "ordering of one folder use sort_documents."
+            "Clean a messy folder BEFORE ingesting it into a RAG / Vector DB: drop blank files and "
+            "exact duplicates, filter junk / personal memos / confidential records with a System 1 "
+            "gate, cluster near-duplicate revisions without metadata, and mark the canonical latest "
+            "version of each topic. READ-ONLY - never deletes or moves source files; it returns a "
+            "manifest where each document is keep_latest, archive_stale (with superseded_by) or "
+            "exclude_noise, plus ux_summary / stats / next_step_hint. Use it before RAG ingestion; "
+            "use sort_documents for a plain ordering of one folder and triage_files to physically "
+            "move files into folders. Optional Hybrid Pre-RAG (configured via .env): Stage 2 stays "
+            "local while Stage 3 revision judging can escalate to a stronger model; "
+            "stage3_escalation_mode and stage3_symmetric tune that."
         ),
         "inputSchema": {
             "type": "object",
