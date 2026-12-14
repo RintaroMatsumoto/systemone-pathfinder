@@ -51,10 +51,15 @@ def _deletion_compliance(corpus, decisions, td_root: Path) -> Any:
     return bool(gone and summary_gone)
 
 
-def evaluate_arm(name: str, client: Any, corpus, cluster_sim_threshold: float = 0.4) -> Dict[str, Any]:
+def evaluate_arm(name: str, client: Any, corpus, cluster_sim_threshold: float = 0.4, batch_size: int = 10) -> Dict[str, Any]:
     """1 腕を実行して品質指標とコストを返す。"""
     t0 = time.perf_counter()
-    res = curate_memory(client, corpus.all_entries(), cluster_sim_threshold=cluster_sim_threshold)
+    res = curate_memory(
+        client,
+        corpus.all_entries(),
+        cluster_sim_threshold=cluster_sim_threshold,
+        batch_size=batch_size,
+    )
     wall_s = time.perf_counter() - t0
 
     actions = {d.entry_id: d for d in res.manifest.decisions}
@@ -135,6 +140,7 @@ def main(argv: List[str] | None = None) -> int:
     parser.add_argument("--topics", type=int, default=8)
     parser.add_argument("--versions", type=int, default=3)
     parser.add_argument("--hard", action="store_true", help="版番号マーカーなし・暗黙矛盾を増やした難しいコーパス")
+    parser.add_argument("--batch-size", type=int, default=10, help="Stage 2 のバッチサイズ")
     parser.add_argument("--out", type=Path, default=RESULTS_PATH)
     args = parser.parse_args(argv)
 
@@ -149,7 +155,7 @@ def main(argv: List[str] | None = None) -> int:
     for arm in [a.strip() for a in args.arms.split(",") if a.strip()]:
         try:
             client = build_client(arm)
-            rows.append(evaluate_arm(arm, client, corpus))
+            rows.append(evaluate_arm(arm, client, corpus, batch_size=args.batch_size))
             print(f"{arm}: {json.dumps({k: rows[-1][k] for k in ('latest_recall','stale_kept','confidential_kept','noise_kept','implicit_pairs_both_kept','delete_compliance','wall_s')}, ensure_ascii=False)}", flush=True)
         except Exception as exc:  # noqa: BLE001
             rows.append({"arm": arm, "skipped": f"{type(exc).__name__}: {str(exc)[:160]}"})

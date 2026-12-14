@@ -85,6 +85,43 @@ def _sort_cluster(
     return sorter.sort(items, criterion=_CRITERION)
 
 
+def _plain_cosine(a: str, b: str) -> float:
+    """IDF を使わない素の文字 bi-gram コサイン類似度。"""
+    from collections import Counter
+
+    def grams(t: str) -> Counter:
+        return Counter(t[i : i + 2] for i in range(max(0, len(t) - 1)))
+
+    ca, cb = grams(a), grams(b)
+    dot = sum(v * cb.get(k, 0) for k, v in ca.items())
+    na = sum(v * v for v in ca.values()) ** 0.5
+    nb = sum(v * v for v in cb.values()) ** 0.5
+    return dot / (na * nb) if na > 0 and nb > 0 else 0.0
+
+
+def _split_revisions(items: Sequence[SortItem], threshold: float) -> List[List[SortItem]]:
+    """素のコサイン類似度で改訂グループへ分割する（閾値未満のペアは別グループ）。"""
+    n = len(items)
+    parent = list(range(n))
+
+    def find(x: int) -> int:
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    for i in range(n):
+        for j in range(i + 1, n):
+            if _plain_cosine(items[i].full_text or items[i].preview_text, items[j].full_text or items[j].preview_text) >= threshold:
+                ri, rj = find(i), find(j)
+                if ri != rj:
+                    parent[rj] = ri
+    groups: Dict[int, List[SortItem]] = {}
+    for idx, it in enumerate(items):
+        groups.setdefault(find(idx), []).append(it)
+    return list(groups.values())
+
+
 def curate_memory(
     client: DecisionClient,
     entries: Sequence[MemoryEntry],
@@ -92,6 +129,8 @@ def curate_memory(
     policy: str = DEFAULT_POLICY,
     keep_threshold: float = 0.55,
     cluster_sim_threshold: float = 0.28,
+    topic_sim_threshold: float = 0.3,
+    revision_min_sim: float = 0.5,
     batch_size: int = 10,
     max_api_calls: int = 300,
     stage3_client: Optional[DecisionClient] = None,
@@ -110,6 +149,8 @@ def curate_memory(
         policy: 価値・機密の判断方針（自然言語）。
         keep_threshold: Stage 2 で残す確率の下限。
         cluster_sim_threshold: クラスタリングの類似度しきい値。
+        topic_sim_threshold: topic 既知グループ内の粗い類似度しきい値（外側で話題が分かれているので緩め）。
+        revision_min_sim: 改訂とみなす最小類似度（これ未満のペアは暗黙矛盾の候補として扱う）。
         batch_size: Stage 2 のバッチサイズ（最大 10）。
         max_api_calls: Stage 2/ローカル Stage 3 の予算。
         stage3_client: 上位モデル（ハイブリッド時）。
@@ -187,9 +228,29 @@ def curate_memory(
                 excluded += 1
 
     # クラスタリング（話題の同一性）
+    # 記憶は書き込み時に topic を持つことが多い。短文では文字 n-gram だけでは別話題が
+    # 融合しやすいため、topic が分かっているものは topic 内でクラスタ化する。
     items = [SortItem(item_id=e.id, title=e.id, preview_text=e.text, full_text=e.text) for e in kept]
     id_to_entry = {e.id: e for e in kept}
-    clusters = cluster_items_unsupervised(items, sim_threshold=cluster_sim_threshold)
+    clusters: List[List[SortItem]] = []
+    by_topic: Dict[str, List[SortItem]] = {}
+    untagged: List[SortItem] = []
+    for it in items:
+        tp = id_to_entry[it.item_id].topic
+        if tp:
+            by_topic.setdefault(tp, []).append(it)
+        else:
+            untagged.append(it)
+    for its in by_topic.values():
+        for coarse in cluster_items_unsupervised(its, sim_threshold=topic_sim_threshold):
+            if len(coarse) == 1:
+                clusters.append(coarse)
+                continue
+            # 粗いグループは「関連はある」だけ。改訂と言えるほど似ているかで分ける。
+            for sub in _split_revisions(coarse, revision_min_sim):
+                clusters.append(sub)
+    if untagged:
+        clusters.extend(cluster_items_unsupervised(untagged, sim_threshold=cluster_sim_threshold))
 
     # Stage 3: 最新版の特定（ハイブリッド境界 M-06）
     escalated_clusters = 0
