@@ -52,6 +52,7 @@ class MemoryCurationResult:
     stats: Dict[str, Any] = field(default_factory=dict)
     reasons: Dict[str, str] = field(default_factory=dict)
     implicit_contradiction_candidates: List[Tuple[str, str]] = field(default_factory=list)
+    contradiction_records: List[Dict[str, Any]] = field(default_factory=list)
 
 
 def _extract_noul(answer: Dict[str, Any]) -> float:
@@ -139,6 +140,9 @@ def curate_memory(
     stage3_max_workers: int = 1,
     escalation_curl_threshold: float = 0.15,
     escalation_score_margin: float = 0.5,
+    confirm_contradictions: bool = False,
+    contradiction_threshold: float = 0.6,
+    max_contradiction_pairs_per_topic: int = 4,
     seed: int = 42,
 ) -> MemoryCurationResult:
     """記憶を整理し、適用可能なマニフェストを返す（非破壊）。
@@ -159,6 +163,9 @@ def curate_memory(
         stage3_max_workers: 並列数。
         escalation_curl_threshold: uncertain_only の CurlRatio しきい値。
         escalation_score_margin: uncertain_only のスコア差しきい値。
+        confirm_contradictions: 同一 topic の別クラスタ間で「矛盾するか」を判定モデルに直接確認する。
+        contradiction_threshold: 矛盾と確認する確率の下限。
+        max_contradiction_pairs_per_topic: 1 話題あたりの確認ペア上限（コスト制御）。
         seed: 乱数シード。
 
     Returns:
@@ -311,6 +318,65 @@ def curate_memory(
             for j in range(i + 1, len(idxs)):
                 implicit.append((groups[idxs[i]][-1], groups[idxs[j]][-1]))
 
+    # 暗黙矛盾の直接確認（任意）: 「同時に真になれないか」を判定モデルに聞く
+    contradiction_records: List[Dict[str, Any]] = []
+    confirmed = rejected = 0
+    if confirm_contradictions:
+        dec_by_id = {d.entry_id: d for d in decisions}
+        for tp, groups in topic_to_clusters.items():
+            idxs = sorted(groups)
+            asked = 0
+            for i in range(len(idxs)):
+                for j in range(i + 1, len(idxs)):
+                    if asked >= max_contradiction_pairs_per_topic:
+                        break
+                    if used_local() + api_escalated >= max_api_calls:
+                        break
+                    a_id, b_id = groups[idxs[i]][-1], groups[idxs[j]][-1]
+                    a_entry, b_entry = id_to_entry.get(a_id), id_to_entry.get(b_id)
+                    if a_entry is None or b_entry is None:
+                        continue
+                    state = f"Memory A: {a_entry.text[:400]}\nMemory B: {b_entry.text[:400]}"
+                    questions = {
+                        "contradict": {
+                            "type": "noul",
+                            "instructions": (
+                                "Can these two memories not both be true at the same time "
+                                "(they contradict each other)?"
+                            ),
+                        },
+                        "newer": {
+                            "type": "choice",
+                            "instructions": "Which memory is more recent or supersedes the other?",
+                            "criteria": {"A": a_entry.text[:200], "B": b_entry.text[:200]},
+                        },
+                    }
+                    resp = client.decide(state=state, questions=questions)
+                    api_stage3_local += 1
+                    asked += 1
+                    p = _extract_noul(resp.answers.get("contradict", {}))
+                    is_conflict = p >= contradiction_threshold
+                    newer_ans = resp.answers.get("newer", {})
+                    newer = str(newer_ans.get("choice", "")) if isinstance(newer_ans, dict) else ""
+                    newer_id, older_id = (a_id, b_id) if newer == "A" else (b_id, a_id)
+                    if is_conflict:
+                        confirmed += 1
+                        old_dec = dec_by_id.get(older_id)
+                        if old_dec is not None and old_dec.action == "keep":
+                            decisions.remove(old_dec)
+                            new_dec = ManifestDecision(
+                                older_id, "archive", superseded_by=newer_id,
+                                reason=f"contradicted by newer fact (p={p:.2f})",
+                            )
+                            decisions.append(new_dec)
+                            reasons[older_id] = f"矛盾を確認: より新しい {newer_id} に置き換え"
+                            dec_by_id[older_id] = new_dec
+                    else:
+                        rejected += 1
+                    contradiction_records.append(
+                        {"a": a_id, "b": b_id, "p_contradict": round(p, 4), "newer": newer, "confirmed": is_conflict}
+                    )
+
     kept_ids = {d.entry_id for d in decisions if d.action == "keep"}
     reduction = 1.0 - len(kept_ids) / max(1, len(entries))
     stats = {
@@ -327,10 +393,14 @@ def curate_memory(
         "stage3_escalation_mode": stage3_escalation_mode if stage3_client is not None else "single",
         "reduction_ratio": round(reduction, 4),
         "implicit_contradiction_candidates": len(implicit),
+        "contradiction_checks": len(contradiction_records),
+        "contradictions_confirmed": confirmed,
+        "contradictions_rejected": rejected,
     }
     return MemoryCurationResult(
         manifest=MemoryManifest(revision=0, decisions=decisions),
         stats=stats,
         reasons=reasons,
         implicit_contradiction_candidates=implicit,
+        contradiction_records=contradiction_records,
     )

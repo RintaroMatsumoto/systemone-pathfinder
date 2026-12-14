@@ -149,6 +149,35 @@ class TestSleepMemoryCore(unittest.TestCase):
             [(d.entry_id, d.action) for d in r2.manifest.decisions],
         )
 
+    def test_contradiction_confirmation_archives_older(self) -> None:
+        base = make_scorer(self.versions, self.confidential)
+
+        def scorer(state: str, q_spec: dict) -> dict:
+            inst = str(q_spec.get("instructions", ""))
+            if "not both be true" in inst or "contradict each other" in inst:
+                looks_conflicting = any(w in state for w in ("大阪", "在宅", "もう触らない"))
+                return {"probability": 0.9 if looks_conflicting else 0.05}
+            if "more recent or supersedes" in inst:
+                return {"choice": "B", "confidence": 0.9, "probabilities": {"A": 0.1, "B": 0.9}}
+            return base(state, q_spec)
+
+        client = MockDecisionClient(scorer=scorer)
+        res = curate_memory(
+            client, self.entries, cluster_sim_threshold=0.4, confirm_contradictions=True
+        )
+        self.assertGreaterEqual(res.stats["contradictions_confirmed"], 1)
+        actions = {d.entry_id: d for d in res.manifest.decisions}
+        for rec in res.contradiction_records:
+            if not rec["confirmed"]:
+                continue
+            newer, older = (rec["a"], rec["b"]) if rec["newer"] == "A" else (rec["b"], rec["a"])
+            older_dec = actions[older]
+            self.assertEqual(older_dec.action, "archive")
+            self.assertIsNotNone(older_dec.superseded_by)
+            # 既に別の新しい版でアーカイブ済みなら上書きしない（最初の判断を優先）
+            if older_dec.superseded_by != newer:
+                self.assertIn(older_dec.superseded_by, {r["b"] if r["newer"] == "B" else r["a"] for r in res.contradiction_records})
+
 
 if __name__ == "__main__":
     unittest.main()
