@@ -1,0 +1,431 @@
+# -*- coding: utf-8 -*-
+"""M-02: 記憶ストア抽象化の契約（5 メソッド）とファイル型実装。
+
+C5（パッケージ配置）が未確定のため、まずは experiments/ に置く。
+判断層（キュレーション）はこの契約だけに依存し、ストレージ形式はアダプタで差し替える。
+
+ファイル型の保存形式:
+    <root>/entries/<id>.md   … 先頭の --- で囲んだ JSON メタデータ＋本文
+    <root>/manifest.json     … 状態（status / superseded_by）と tombstone・revision
+    <root>/.sys1_undo_log.json … 適用前後の記録（既存 Undo ジャーナルと同じ発想）
+"""
+
+from __future__ import annotations
+
+import json
+import os
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Dict, List, Literal, Optional, Protocol, Tuple, runtime_checkable
+
+SCHEMA_VERSION = "1"
+MemoryStatus = Literal["active", "archived", "excluded", "quarantined"]
+ManifestAction = Literal["keep", "archive", "exclude", "quarantine"]
+_SENSITIVITY = {"public", "internal", "confidential", "personal"}
+
+
+class MemoryStoreError(Exception):
+    """記憶ストアの共通例外。"""
+
+
+class InvalidEntryError(MemoryStoreError):
+    """必須フィールド欠落など、エントリが不正。"""
+
+
+class StaleRevisionError(MemoryStoreError):
+    """楽観ロックの競合（マニフェストの revision が古い）。"""
+
+
+class CycleError(MemoryStoreError):
+    """derived_from が DAG になっていない。"""
+
+
+@dataclass
+class MemoryEntry:
+    """1 記憶（原子的な事実）。A4 の最小メタデータ。
+
+    Attributes:
+        id: 安定 ID（不変）。
+        text: 記憶の本文。
+        topic: 話題ラベル。
+        valid_from: この事実が真になった時刻（ISO 8601）。
+        valid_to: 偽になった時刻。None は現在も有効。
+        source: 出典（セッション ID 等）。
+        sensitivity: public / internal / confidential / personal。
+        supersedes: この記憶が置き換える旧記憶 ID。
+        derived_from: 派生元の記憶 ID（削除伝播に必須）。
+        extra: 拡張領域。
+        schema_version: 形式バージョン。
+        status: ストアが管理する現在状態。
+    """
+
+    id: str
+    text: str
+    topic: str = ""
+    valid_from: Optional[str] = None
+    valid_to: Optional[str] = None
+    source: str = ""
+    sensitivity: str = "internal"
+    supersedes: List[str] = field(default_factory=list)
+    derived_from: List[str] = field(default_factory=list)
+    extra: Dict[str, Any] = field(default_factory=dict)
+    schema_version: str = SCHEMA_VERSION
+    status: MemoryStatus = "active"
+
+    def validate(self) -> None:
+        """必須フィールド・値域・自己参照を検査する。
+
+        Raises:
+            InvalidEntryError: 不正な場合。
+        """
+        if not self.id or not self.text:
+            raise InvalidEntryError("id and text are required")
+        if self.sensitivity not in _SENSITIVITY:
+            raise InvalidEntryError(f"unknown sensitivity: {self.sensitivity!r}")
+        if self.id in self.derived_from:
+            raise CycleError(f"entry {self.id!r} derives from itself")
+
+    def to_dict(self) -> Dict[str, Any]:
+        """JSON 化可能な辞書へ変換する。"""
+        return {
+            "schema_version": self.schema_version,
+            "id": self.id,
+            "text": self.text,
+            "topic": self.topic,
+            "valid_from": self.valid_from,
+            "valid_to": self.valid_to,
+            "source": self.source,
+            "sensitivity": self.sensitivity,
+            "supersedes": list(self.supersedes),
+            "derived_from": list(self.derived_from),
+            "extra": dict(self.extra),
+            "status": self.status,
+        }
+
+    @classmethod
+    def from_dict(cls, data: Dict[str, Any]) -> "MemoryEntry":
+        """辞書から復元する（未知キーは無視）。"""
+        return cls(
+            id=str(data["id"]),
+            text=str(data["text"]),
+            topic=str(data.get("topic", "")),
+            valid_from=data.get("valid_from"),
+            valid_to=data.get("valid_to"),
+            source=str(data.get("source", "")),
+            sensitivity=str(data.get("sensitivity", "internal")),
+            supersedes=list(data.get("supersedes") or []),
+            derived_from=list(data.get("derived_from") or []),
+            extra=dict(data.get("extra") or {}),
+            schema_version=str(data.get("schema_version", SCHEMA_VERSION)),
+            status=data.get("status", "active"),
+        )
+
+
+@dataclass
+class ManifestDecision:
+    """マニフェストの 1 判断（keep / archive / exclude / quarantine）。"""
+
+    entry_id: str
+    action: ManifestAction
+    superseded_by: Optional[str] = None
+    reason: str = ""
+
+
+@dataclass
+class MemoryManifest:
+    """ストアへ適用する判断の指示書。"""
+
+    revision: int
+    decisions: List[ManifestDecision]
+
+    def to_dict(self) -> Dict[str, Any]:
+        """JSON 化可能な辞書へ変換する。"""
+        return {
+            "revision": self.revision,
+            "decisions": [
+                {"entry_id": d.entry_id, "action": d.action, "superseded_by": d.superseded_by, "reason": d.reason}
+                for d in self.decisions
+            ],
+        }
+
+
+@dataclass(frozen=True)
+class StoreCapabilities:
+    """ストアが何を保証できるか（アダプタの自己申告）。"""
+
+    bitemporal: bool
+    physical_delete: bool
+    transactional_apply: bool
+    max_entries: Optional[int] = None
+
+
+@runtime_checkable
+class MemoryStore(Protocol):
+    """記憶ストアの最小契約（5 メソッド）。
+
+    キュレーション層はこの契約だけに依存する。
+    """
+
+    def list_entries(self, include_inactive: bool = False) -> List[MemoryEntry]:
+        """現在のエントリ一覧を返す（既定は active のみ）。"""
+        ...
+
+    def read(self, entry_id: str) -> Optional[MemoryEntry]:
+        """ID 指定で 1 件読む。存在しなければ None。"""
+        ...
+
+    def apply(self, manifest: MemoryManifest) -> Dict[str, Any]:
+        """マニフェストを適用し、適用サマリを返す。
+
+        Raises:
+            StaleRevisionError: revision が現在値と一致しない。
+        """
+        ...
+
+    def delete(self, entry_id: str, physical: bool = False) -> Dict[str, Any]:
+        """削除する。既定は論理削除、physical=True は derived_from の子孫にも伝播する。"""
+        ...
+
+    def capabilities(self) -> StoreCapabilities:
+        """このストアの保証範囲を返す。"""
+        ...
+
+
+class FileMemoryStore:
+    """Markdown＋マニフェスト JSON のファイル型ストア（MVP ネイティブ実装）。
+
+    書き込みは一時ファイル→os.replace の原子置換で行い、適用前にジャーナルへ記録する。
+    """
+
+    def __init__(self, root: Path) -> None:
+        """ルートディレクトリを初期化する。
+
+        Args:
+            root: ストアのルート。entries/ と manifest.json を作成する。
+        """
+        self._root = Path(root)
+        self._entries_dir = self._root / "entries"
+        self._manifest_path = self._root / "manifest.json"
+        self._journal_path = self._root / ".sys1_undo_log.json"
+        self._entries_dir.mkdir(parents=True, exist_ok=True)
+        if not self._manifest_path.exists():
+            self._save_manifest(
+                {"schema_version": SCHEMA_VERSION, "revision": 0, "status": {}, "tombstones": {}}
+            )
+
+    # --- 内部ヘルパ -------------------------------------------------
+    def _load_manifest(self) -> Dict[str, Any]:
+        return json.loads(self._manifest_path.read_text(encoding="utf-8"))
+
+    def _save_manifest(self, manifest: Dict[str, Any]) -> None:
+        fd, tmp = self._atomic_tmp(self._manifest_path)
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            json.dump(manifest, fh, ensure_ascii=False, indent=2)
+        os.replace(tmp, self._manifest_path)
+
+    def _atomic_tmp(self, target: Path) -> Tuple[int, str]:
+        import tempfile
+
+        return tempfile.mkstemp(dir=str(target.parent), prefix=target.name + ".", suffix=".tmp")
+
+    def _entry_path(self, entry_id: str) -> Path:
+        return self._entries_dir / f"{entry_id}.md"
+
+    def _write_entry(self, entry: MemoryEntry) -> None:
+        path = self._entry_path(entry.id)
+        fd, tmp = self._atomic_tmp(path)
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write("---\n")
+            fh.write(json.dumps(entry.to_dict(), ensure_ascii=False))
+            fh.write("\n---\n\n")
+            fh.write(entry.text)
+        os.replace(tmp, path)
+
+    def _parse_entry_file(self, path: Path) -> MemoryEntry:
+        raw = path.read_text(encoding="utf-8")
+        if not raw.startswith("---\n"):
+            raise InvalidEntryError(f"missing metadata header: {path.name}")
+        _, meta, body = raw.split("---", 2)
+        data = json.loads(meta)
+        data.setdefault("text", body.strip())
+        entry = MemoryEntry.from_dict(data)
+        entry.validate()
+        return entry
+
+    def _journal(self, record: Dict[str, Any]) -> None:
+        log = json.loads(self._journal_path.read_text(encoding="utf-8")) if self._journal_path.exists() else []
+        log.append(record)
+        self._journal_path.write_text(json.dumps(log, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    def _unlink(self, path: Path) -> None:
+        """ファイルを削除する（テストから差し替え可能なフック）。"""
+        path.unlink()
+
+    def recover(self) -> Dict[str, Any]:
+        """未完了のトランザクションから整合状態へ復旧する。
+
+        物理削除は「マニフェスト保存 → ファイル削除」の順で行うため、
+        途中で落ちても削除の続きを再実行できる（冪等）。マニフェスト保存前の
+        適用はディスク上に何も残していないので、そのまま何もしない。
+
+        Returns:
+            復旧内容のサマリ。
+        """
+        if not self._journal_path.exists():
+            return {"completed_deletes": 0, "discarded_apply_records": 0}
+        log = json.loads(self._journal_path.read_text(encoding="utf-8"))
+        manifest = self._load_manifest()
+        completed = 0
+        discarded = 0
+        for rec in log:
+            if rec.get("op") == "physical_delete":
+                if int(manifest["revision"]) >= int(rec["revision_after"]):
+                    for aid in rec.get("affected", []):
+                        path = self._entry_path(aid)
+                        if path.exists():
+                            self._unlink(path)
+                            completed += 1
+                # マニフェスト保存前なら何も削除されていない（no-op）
+            elif rec.get("op") == "apply" and int(manifest["revision"]) == int(rec["revision_before"]):
+                # マニフェスト保存前に落ちた適用 → ディスク上は未変更
+                discarded += 1
+        return {"completed_deletes": completed, "discarded_apply_records": discarded}
+
+    def undo_last_apply(self) -> Dict[str, Any]:
+        """直近のマニフェスト適用を巻き戻す（物理削除は対象外）。
+
+        Returns:
+            復元件数と新しい revision。
+        """
+        if not self._journal_path.exists():
+            return {"restored": 0, "reason": "no journal"}
+        log = json.loads(self._journal_path.read_text(encoding="utf-8"))
+        last = next((rec for rec in reversed(log) if rec.get("op") == "apply"), None)
+        if last is None:
+            return {"restored": 0, "reason": "no apply record"}
+        manifest = self._load_manifest()
+        if int(manifest["revision"]) != int(last["revision_after"]):
+            return {"restored": 0, "reason": "journal is not at the current revision"}
+        restored = len(last.get("status_after", {}))
+        manifest["status"] = last["status_before"]
+        manifest["revision"] = int(manifest["revision"]) + 1
+        self._save_manifest(manifest)
+        return {"restored": restored, "revision": manifest["revision"]}
+
+    def put(self, entry: MemoryEntry) -> None:
+        """エントリを書き込む補助メソッド（契約外・ハーネスやテスト用）。"""
+        entry.validate()
+        existing = {e.id: e for e in self.list_entries(include_inactive=True)}
+        if entry.id in existing:
+            raise InvalidEntryError(f"entry already exists: {entry.id}")
+        # DAG 検査（祖先を辿って循環を検出）
+        ancestors: set = set()
+        stack = list(entry.derived_from)
+        while stack:
+            cur = stack.pop()
+            if cur == entry.id:
+                raise CycleError(f"cycle detected via {cur!r}")
+            if cur in ancestors:
+                continue
+            ancestors.add(cur)
+            parent = existing.get(cur)
+            if parent:
+                stack.extend(parent.derived_from)
+        self._write_entry(entry)
+
+    # --- 契約 5 メソッド ---------------------------------------------
+    def list_entries(self, include_inactive: bool = False) -> List[MemoryEntry]:
+        """エントリ一覧（既定は active のみ）を返す。"""
+        manifest = self._load_manifest()
+        out: List[MemoryEntry] = []
+        for path in sorted(self._entries_dir.glob("*.md")):
+            entry = self._parse_entry_file(path)
+            status = manifest["status"].get(entry.id, {}).get("status", "active")
+            entry.status = status
+            if include_inactive or status == "active":
+                out.append(entry)
+        return out
+
+    def read(self, entry_id: str) -> Optional[MemoryEntry]:
+        """ID 指定で 1 件読む（状態に関係なく）。"""
+        path = self._entry_path(entry_id)
+        if not path.exists():
+            return None
+        entry = self._parse_entry_file(path)
+        manifest = self._load_manifest()
+        entry.status = manifest["status"].get(entry.id, {}).get("status", "active")
+        return entry
+
+    def apply(self, manifest: MemoryManifest) -> Dict[str, Any]:
+        """マニフェストを適用する（楽観ロック＋ジャーナル）。"""
+        current = self._load_manifest()
+        if manifest.revision != int(current["revision"]):
+            raise StaleRevisionError(
+                f"revision mismatch: expected {manifest.revision}, store has {current['revision']}"
+            )
+        before = json.loads(json.dumps(current))
+        counts: Dict[str, int] = {}
+        for dec in manifest.decisions:
+            if self.read(dec.entry_id) is None:
+                continue
+            status = {"keep": "active", "archive": "archived", "exclude": "excluded", "quarantine": "quarantined"}[dec.action]
+            current["status"][dec.entry_id] = {
+                "status": status,
+                "superseded_by": dec.superseded_by,
+                "reason": dec.reason,
+            }
+            counts[dec.action] = counts.get(dec.action, 0) + 1
+        current["revision"] = int(current["revision"]) + 1
+        self._journal(
+            {"op": "apply", "revision_before": before["revision"], "revision_after": current["revision"],
+             "status_before": before["status"], "status_after": current["status"]}
+        )
+        self._save_manifest(current)
+        return {"applied": sum(counts.values()), "by_action": counts, "revision": current["revision"]}
+
+    def delete(self, entry_id: str, physical: bool = False) -> Dict[str, Any]:
+        """削除する。既定は論理削除（検索・注入から除外、本文は残す）。"""
+        manifest = self._load_manifest()
+        entry = self.read(entry_id)
+        if entry is None:
+            return {"deleted": 0, "reason": "not found"}
+        if not physical:
+            manifest["status"][entry_id] = {"status": "excluded", "superseded_by": None, "reason": "logical delete"}
+            manifest["revision"] = int(manifest["revision"]) + 1
+            self._journal({"op": "logical_delete", "id": entry_id})
+            self._save_manifest(manifest)
+            return {"deleted": 1, "physical": False, "cascade": []}
+
+        # 物理削除: derived_from の逆辺を BFS して子孫を集める
+        children: Dict[str, List[str]] = {}
+        for it in self.list_entries(include_inactive=True):
+            for parent in it.derived_from:
+                children.setdefault(parent, []).append(it.id)
+        affected: List[str] = []
+        queue, seen = [entry_id], set()
+        while queue:
+            cur = queue.pop(0)
+            if cur in seen:
+                continue
+            seen.add(cur)
+            affected.append(cur)
+            queue.extend(children.get(cur, []))
+
+        manifest_before = json.loads(json.dumps(manifest))
+        for aid in affected:
+            manifest["status"].pop(aid, None)
+            manifest["tombstones"][aid] = {"deleted_at": __import__("datetime").datetime.now().isoformat(timespec="seconds"), "reason": "physical delete", "root": entry_id}
+        manifest["revision"] = int(manifest["revision"]) + 1
+        self._journal({"op": "physical_delete", "root": entry_id, "affected": affected,
+                       "revision_before": manifest_before["revision"], "revision_after": manifest["revision"]})
+        # マニフェストを先に確定させる（途中で落ちても recover() が削除を再実行できる）
+        self._save_manifest(manifest)
+        for aid in affected:
+            path = self._entry_path(aid)
+            if path.exists():
+                self._unlink(path)
+        return {"deleted": len(affected), "physical": True, "cascade": affected[1:]}
+
+    def capabilities(self) -> StoreCapabilities:
+        """ファイル型は双時間・物理削除・トランザクション適用をサポートする。"""
+        return StoreCapabilities(bitemporal=True, physical_delete=True, transactional_apply=True)
