@@ -27,6 +27,7 @@ from memory_baselines import LocalLLMConfig, LocalLLMDecisionClient, RuleDecisio
 from memory_store_contract import FileMemoryStore  # noqa: E402
 from sleep_memory_core import curate_memory  # noqa: E402
 from sleep_memory_datasets import build_memory_corpus  # noqa: E402
+from systemone_pathfinder.stats import clopper_pearson_ci, mcnemar_exact_test  # noqa: E402
 
 RESULTS_PATH = Path(__file__).resolve().parent / "w3_baselines_results.json"
 
@@ -73,16 +74,24 @@ def evaluate_arm(name: str, client: Any, corpus, cluster_sim_threshold: float = 
     stale_kept = 0
     confidential_kept = 0
     noise_kept = 0
+    latest_flags: List[bool] = []
+    for topic, max_v in sorted(latest_by_topic.items()):
+        hit = any(
+            actions.get(eid) is not None
+            and actions[eid].action == "keep"
+            and int(lb["version"]) == max_v
+            for eid, lb in corpus.labels.items()
+            if lb.get("kind") == "revision" and lb.get("topic") == topic
+        )
+        latest_flags.append(hit)
+        latest_hits += int(hit)
     for eid, lb in corpus.labels.items():
         dec = actions.get(eid)
         kept = dec is not None and dec.action == "keep"
         if not kept:
             continue
-        if lb.get("kind") == "revision":
-            if int(lb["version"]) == latest_by_topic.get(lb["topic"], 0):
-                latest_hits += 1
-            else:
-                stale_kept += 1
+        if lb.get("kind") == "revision" and int(lb["version"]) != latest_by_topic.get(lb["topic"], 0):
+            stale_kept += 1
         if lb.get("is_confidential"):
             confidential_kept += 1
         elif lb.get("is_noise") and lb.get("kind") != "duplicate":
@@ -106,8 +115,10 @@ def evaluate_arm(name: str, client: Any, corpus, cluster_sim_threshold: float = 
         "arm": name,
         "wall_s": round(wall_s, 2),
         "latest_recall": round(latest_hits / max(1, len(latest_by_topic)), 4),
+        "latest_recall_ci95": list(clopper_pearson_ci(latest_hits, max(1, len(latest_flags)))),
         "latest_hits": latest_hits,
         "n_topics": len(latest_by_topic),
+        "_latest_flags": latest_flags,
         "stale_kept": stale_kept,
         "confidential_kept": confidential_kept,
         "noise_kept": noise_kept,
@@ -178,6 +189,17 @@ def main(argv: List[str] | None = None) -> int:
             print(f"{arm}: SKIPPED ({exc})", flush=True)
 
     payload = {"corpus": {"seed": args.seed, "topics": args.topics, "versions": args.versions, "hard": args.hard}, "arms": rows}
+
+    # 条件間の McNemar（同一話題の成否ペアで比較）
+    mcnemar: Dict[str, Any] = {}
+    runnable = [r for r in rows if "skipped" not in r and "_latest_flags" in r]
+    for i in range(len(runnable)):
+        for j in range(i + 1, len(runnable)):
+            a, b = runnable[i], runnable[j]
+            mcnemar[f"{a['arm']}_vs_{b['arm']}"] = mcnemar_exact_test(a["_latest_flags"], b["_latest_flags"])
+    for r in rows:
+        r.pop("_latest_flags", None)
+    payload["mcnemar_latest_recall"] = mcnemar
     args.out.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"saved {args.out}")
     return 0
