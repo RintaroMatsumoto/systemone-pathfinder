@@ -187,6 +187,10 @@ def build_client(provider: str) -> DecisionClient:
     """プロバイダ名からクライアントを作る。"""
     if provider == "mock":
         return MockDecisionClient()
+    if provider == "rule":
+        from memory_baselines import RuleDecisionClient
+
+        return RuleDecisionClient()
     from systemone_pathfinder.config import load_config
     from systemone_pathfinder.providers import create_client
 
@@ -196,7 +200,7 @@ def build_client(provider: str) -> DecisionClient:
 def main(argv: List[str] | None = None) -> int:
     """CLI エントリーポイント。"""
     parser = argparse.ArgumentParser(description="LongMemEval memory-side evaluation")
-    parser.add_argument("--provider", choices=["mock", "systemone", "gemini"], default="mock")
+    parser.add_argument("--provider", choices=["mock", "rule", "systemone", "gemini"], default="mock")
     parser.add_argument("--limit", type=int, default=5)
     parser.add_argument("--batch-size", type=int, default=5)
     parser.add_argument("--question-type", type=str, default="knowledge-update")
