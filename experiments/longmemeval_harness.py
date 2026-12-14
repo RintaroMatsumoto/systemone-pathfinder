@@ -41,13 +41,13 @@ CONVERSATIONAL_POLICY = (
 
 
 def load_instances(
-    path: Path = DATA_PATH, question_type: Optional[str] = "knowledge-update", limit: int = 5
+    path: Path = DATA_PATH, question_type: Optional[str] = "knowledge-update", limit: int = 5, offset: int = 0
 ) -> List[Dict[str, Any]]:
     """LongMemEval のインスタンスを読み込む（既定は knowledge-update のみ）。"""
     data = json.loads(path.read_text(encoding="utf-8"))
     if question_type:
         data = [d for d in data if d.get("question_type") == question_type]
-    return data[:limit]
+    return data[offset : offset + limit]
 
 
 def instance_to_entries(instance: Dict[str, Any], max_chars: int = 1800) -> List[MemoryEntry]:
@@ -72,7 +72,7 @@ def instance_to_entries(instance: Dict[str, Any], max_chars: int = 1800) -> List
 
 
 def evaluate_instance(
-    client: DecisionClient, instance: Dict[str, Any], batch_size: int = 5, cluster_sim_threshold: float = 0.3, policy: str = CONVERSATIONAL_POLICY
+    client: DecisionClient, instance: Dict[str, Any], batch_size: int = 5, cluster_sim_threshold: float = 0.3, policy: str = CONVERSATIONAL_POLICY, keep_threshold: float = 0.55
 ) -> Dict[str, Any]:
     """1 インスタンスをキュレーションし、根拠セッションの保持率を返す。"""
     entries = instance_to_entries(instance)
@@ -81,6 +81,7 @@ def evaluate_instance(
         client,
         entries,
         policy=policy,
+        keep_threshold=keep_threshold,
         cluster_sim_threshold=cluster_sim_threshold,
         batch_size=batch_size,
         max_api_calls=400,
@@ -131,6 +132,8 @@ def main(argv: List[str] | None = None) -> int:
     parser.add_argument("--limit", type=int, default=5)
     parser.add_argument("--batch-size", type=int, default=5)
     parser.add_argument("--question-type", type=str, default="knowledge-update")
+    parser.add_argument("--offset", type=int, default=0, help="先頭からスキップする件数（開発/テスト分割用）")
+    parser.add_argument("--keep-threshold", type=float, default=0.55)
     parser.add_argument("--policy", type=str, default=CONVERSATIONAL_POLICY)
     parser.add_argument("--out", type=Path, default=RESULTS_PATH)
     args = parser.parse_args(argv)
@@ -140,8 +143,8 @@ def main(argv: List[str] | None = None) -> int:
 
     client = build_client(args.provider)
     rows = []
-    for inst in load_instances(limit=args.limit, question_type=args.question_type or None):
-        row = evaluate_instance(client, inst, batch_size=args.batch_size, policy=args.policy)
+    for inst in load_instances(limit=args.limit, question_type=args.question_type or None, offset=args.offset):
+        row = evaluate_instance(client, inst, batch_size=args.batch_size, policy=args.policy, keep_threshold=args.keep_threshold)
         print(json.dumps(row, ensure_ascii=False), flush=True)
         rows.append(row)
 

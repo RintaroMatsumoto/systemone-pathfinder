@@ -1,0 +1,143 @@
+{
+  "summary": {
+    "provider": "systemone",
+    "n_instances": 10,
+    "mean_evidence_kept_rate": 0.35,
+    "latest_evidence_kept_rate": 0.6,
+    "mean_reduction_ratio": 0.65,
+    "mean_api_calls": 1.0,
+    "mean_wall_s": 0.34
+  },
+  "instances": [
+    {
+      "question_id": "6a1eabeb",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "api_calls": 1,
+      "wall_s": 0.35
+    },
+    {
+      "question_id": "6aeb4375",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 0,
+      "reduction_ratio": 1.0,
+      "evidence_sessions": 2,
+      "evidence_kept": 0,
+      "evidence_kept_rate": 0.0,
+      "latest_evidence_kept": false,
+      "api_calls": 1,
+      "wall_s": 0.32
+    },
+    {
+      "question_id": "830ce83f",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": false,
+      "api_calls": 1,
+      "wall_s": 0.34
+    },
+    {
+      "question_id": "852ce960",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 0,
+      "reduction_ratio": 1.0,
+      "evidence_sessions": 2,
+      "evidence_kept": 0,
+      "evidence_kept_rate": 0.0,
+      "latest_evidence_kept": false,
+      "api_calls": 1,
+      "wall_s": 0.32
+    },
+    {
+      "question_id": "945e3d21",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "api_calls": 1,
+      "wall_s": 0.32
+    },
+    {
+      "question_id": "d7c942c3",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 0,
+      "reduction_ratio": 1.0,
+      "evidence_sessions": 2,
+      "evidence_kept": 0,
+      "evidence_kept_rate": 0.0,
+      "latest_evidence_kept": false,
+      "api_calls": 1,
+      "wall_s": 0.33
+    },
+    {
+      "question_id": "71315a70",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "api_calls": 1,
+      "wall_s": 0.34
+    },
+    {
+      "question_id": "89941a93",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "api_calls": 1,
+      "wall_s": 0.37
+    },
+    {
+      "question_id": "ce6d2d27",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "api_calls": 1,
+      "wall_s": 0.32
+    },
+    {
+      "question_id": "9ea5eabc",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "api_calls": 1,
+      "wall_s": 0.34
+    }
+  ]
+}
