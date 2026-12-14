@@ -1,0 +1,322 @@
+{
+  "summary": {
+    "provider": "systemone",
+    "n_instances": 10,
+    "mean_evidence_kept_rate": 0.45,
+    "latest_evidence_kept_rate": 0.8,
+    "mean_reduction_ratio": 0.55,
+    "mean_api_calls": 1.6,
+    "mean_wall_s": 0.72,
+    "qa_accuracy": 0.3
+  },
+  "instances": [
+    {
+      "question_id": "07741c44",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_7e9ad7b4_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_7e9ad7b4_1",
+          "action": "exclude",
+          "reason": "Stage 2: RAG/記憶の対象外（ノイズ・個人メモ・機密など）"
+        },
+        {
+          "id": "ses_answer_7e9ad7b4_2",
+          "action": "keep",
+          "reason": "唯一の有効な記憶"
+        }
+      ],
+      "api_calls": 1,
+      "wall_s": 0.55,
+      "qa_answer": "in a shoe rack in it",
+      "qa_verdict": "NO",
+      "qa_correct": false
+    },
+    {
+      "question_id": "a1eacc2a",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_0eb23770_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_0eb23770_1",
+          "action": "archive",
+          "reason": "より新しい版 ses_answer_0eb23770_2 があるためアーカイブ"
+        },
+        {
+          "id": "ses_answer_0eb23770_2",
+          "action": "keep",
+          "reason": "クラスタ内で最新版と判定"
+        }
+      ],
+      "api_calls": 2,
+      "wall_s": 0.8,
+      "qa_answer": "7 short stories",
+      "qa_verdict": "YES",
+      "qa_correct": true
+    },
+    {
+      "question_id": "184da446",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_e2f4f947_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_e2f4f947_1",
+          "action": "archive",
+          "reason": "より新しい版 ses_answer_e2f4f947_2 があるためアーカイブ"
+        },
+        {
+          "id": "ses_answer_e2f4f947_2",
+          "action": "keep",
+          "reason": "クラスタ内で最新版と判定"
+        }
+      ],
+      "api_calls": 2,
+      "wall_s": 0.75,
+      "qa_answer": "220",
+      "qa_verdict": "YES",
+      "qa_correct": true
+    },
+    {
+      "question_id": "031748ae",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_8748f791_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_8748f791_1",
+          "action": "exclude",
+          "reason": "Stage 2: RAG/記憶の対象外（ノイズ・個人メモ・機密など）"
+        },
+        {
+          "id": "ses_answer_8748f791_2",
+          "action": "keep",
+          "reason": "唯一の有効な記憶"
+        }
+      ],
+      "api_calls": 1,
+      "wall_s": 0.64,
+      "qa_answer": "UNKNOWN",
+      "qa_verdict": "NO",
+      "qa_correct": false
+    },
+    {
+      "question_id": "4d6b87c8",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_766ab8da_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_766ab8da_1",
+          "action": "archive",
+          "reason": "より新しい版 ses_answer_766ab8da_2 があるためアーカイブ"
+        },
+        {
+          "id": "ses_answer_766ab8da_2",
+          "action": "keep",
+          "reason": "クラスタ内で最新版と判定"
+        }
+      ],
+      "api_calls": 2,
+      "wall_s": 0.84,
+      "qa_answer": "UNKNOWN",
+      "qa_verdict": "NO",
+      "qa_correct": false
+    },
+    {
+      "question_id": "0f05491a",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 0,
+      "reduction_ratio": 1.0,
+      "evidence_sessions": 2,
+      "evidence_kept": 0,
+      "evidence_kept_rate": 0.0,
+      "latest_evidence_kept": false,
+      "kept_ids": [],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_d6d2eba8_1",
+          "action": "exclude",
+          "reason": "Stage 2: RAG/記憶の対象外（ノイズ・個人メモ・機密など）"
+        },
+        {
+          "id": "ses_answer_d6d2eba8_2",
+          "action": "exclude",
+          "reason": "Stage 2: RAG/記憶の対象外（ノイズ・個人メモ・機密など）"
+        }
+      ],
+      "api_calls": 1,
+      "wall_s": 0.48,
+      "qa_answer": "UNKNOWN",
+      "qa_verdict": "NO",
+      "qa_correct": false
+    },
+    {
+      "question_id": "08e075c7",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": false,
+      "kept_ids": [
+        "ses_answer_cdbe2250_1"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_cdbe2250_1",
+          "action": "keep",
+          "reason": "クラスタ内で最新版と判定"
+        },
+        {
+          "id": "ses_answer_cdbe2250_2",
+          "action": "archive",
+          "reason": "より新しい版 ses_answer_cdbe2250_1 があるためアーカイブ"
+        }
+      ],
+      "api_calls": 2,
+      "wall_s": 0.88,
+      "qa_answer": "UNKNOWN",
+      "qa_verdict": "NO",
+      "qa_correct": false
+    },
+    {
+      "question_id": "f9e8c073",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_b191df5b_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_b191df5b_1",
+          "action": "exclude",
+          "reason": "Stage 2: RAG/記憶の対象外（ノイズ・個人メモ・機密など）"
+        },
+        {
+          "id": "ses_answer_b191df5b_2",
+          "action": "keep",
+          "reason": "唯一の有効な記憶"
+        }
+      ],
+      "api_calls": 1,
+      "wall_s": 0.54,
+      "qa_answer": "UNKNOWN",
+      "qa_verdict": "NO",
+      "qa_correct": false
+    },
+    {
+      "question_id": "41698283",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_c7ddc051_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_c7ddc051_1",
+          "action": "archive",
+          "reason": "より新しい版 ses_answer_c7ddc051_2 があるためアーカイブ"
+        },
+        {
+          "id": "ses_answer_c7ddc051_2",
+          "action": "keep",
+          "reason": "クラスタ内で最新版と判定"
+        }
+      ],
+      "api_calls": 2,
+      "wall_s": 0.87,
+      "qa_answer": "70-200mm zoom lens",
+      "qa_verdict": "YES",
+      "qa_correct": true
+    },
+    {
+      "question_id": "2698e78f",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_9282283d_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_9282283d_1",
+          "action": "archive",
+          "reason": "より新しい版 ses_answer_9282283d_2 があるためアーカイブ"
+        },
+        {
+          "id": "ses_answer_9282283d_2",
+          "action": "keep",
+          "reason": "クラスタ内で最新版と判定"
+        }
+      ],
+      "api_calls": 2,
+      "wall_s": 0.85,
+      "qa_answer": "UNKNOWN",
+      "qa_verdict": "NO",
+      "qa_correct": false
+    }
+  ]
+}

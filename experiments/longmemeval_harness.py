@@ -17,8 +17,10 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import subprocess
 import sys
 import time
+import urllib.request
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -50,7 +52,7 @@ def load_instances(
     return data[offset : offset + limit]
 
 
-def instance_to_entries(instance: Dict[str, Any], max_chars: int = 1800) -> List[MemoryEntry]:
+def instance_to_entries(instance: Dict[str, Any], max_chars: int = 6000) -> List[MemoryEntry]:
     """1 インスタンスのセッションを記憶エントリ列へ変換する。"""
     entries: List[MemoryEntry] = []
     ids = instance.get("haystack_session_ids") or []
@@ -71,8 +73,63 @@ def instance_to_entries(instance: Dict[str, Any], max_chars: int = 1800) -> List
     return entries
 
 
+def _vertex_generate(prompt: str, model: str = "gemini-3.5-flash-lite", max_tokens: int = 512) -> str:
+    """Vertex AI（ADC 認証）で 1 回生成する（QA と審判用・モデルは安価なもの）。"""
+    project = os.getenv("VERTEX_PROJECT_ID") or os.getenv("GOOGLE_CLOUD_PROJECT")
+    if not project:
+        raise RuntimeError("VERTEX_PROJECT_ID (or GOOGLE_CLOUD_PROJECT) is required for --qa")
+    import shutil
+
+    gcloud = shutil.which("gcloud.cmd") or shutil.which("gcloud") or "gcloud"
+    token = subprocess.check_output(
+        [gcloud, "auth", "application-default", "print-access-token"], text=True
+    ).strip()
+    url = (
+        f"https://aiplatform.googleapis.com/v1/projects/{project}/locations/global"
+        f"/publishers/google/models/{model}:generateContent"
+    )
+    payload = {
+        "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+        "generationConfig": {"temperature": 0.0, "maxOutputTokens": max_tokens},
+    }
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json",
+            "x-goog-user-project": project,
+        },
+        method="POST",
+    )
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    with opener.open(req, timeout=90) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    return data["candidates"][0]["content"]["parts"][0]["text"].strip()
+
+
+def qa_instance(instance: Dict[str, Any], kept_texts: List[str]) -> Dict[str, Any]:
+    """残った記憶だけを文脈に回答を生成し、正解と照合（LLM 審判）する。"""
+    context = "\n\n".join(kept_texts)[:12000]
+    answer = _vertex_generate(
+        "You are a memory assistant. Using ONLY the memory below, answer the question "
+        "in a short phrase. If the memory does not contain it, say UNKNOWN.\n\n"
+        f"Memory:\n{context}\n\nQuestion: {instance.get('question')}\nAnswer:",
+        max_tokens=128,
+    )
+    verdict = _vertex_generate(
+        f"Question: {instance.get('question')}\n"
+        f"Gold answer: {instance.get('answer')}\n"
+        f"Model answer: {answer}\n"
+        "Is the model answer correct? It may be phrased differently but must convey the same fact. "
+        "Reply with exactly YES or NO.",
+        max_tokens=8,
+    )
+    return {"qa_answer": answer[:200], "qa_verdict": verdict[:10], "qa_correct": verdict.strip().upper().startswith("YES")}
+
+
 def evaluate_instance(
-    client: DecisionClient, instance: Dict[str, Any], batch_size: int = 5, cluster_sim_threshold: float = 0.3, policy: str = CONVERSATIONAL_POLICY, keep_threshold: float = 0.55
+    client: DecisionClient, instance: Dict[str, Any], batch_size: int = 5, cluster_sim_threshold: float = 0.3, policy: str = CONVERSATIONAL_POLICY, keep_threshold: float = 0.55, symmetric: bool = False
 ) -> Dict[str, Any]:
     """1 インスタンスをキュレーションし、根拠セッションの保持率を返す。"""
     entries = instance_to_entries(instance)
@@ -85,9 +142,11 @@ def evaluate_instance(
         cluster_sim_threshold=cluster_sim_threshold,
         batch_size=batch_size,
         max_api_calls=400,
+        symmetric_eval=symmetric,
     )
     wall_s = time.perf_counter() - t0
 
+    actions = {d.entry_id: d for d in res.manifest.decisions}
     kept = {d.entry_id for d in res.manifest.decisions if d.action == "keep"}
     evidence = [f"ses_{sid}" for sid in (instance.get("answer_session_ids") or [])]
     by_id = {e.id: e for e in entries}
@@ -110,6 +169,15 @@ def evaluate_instance(
         "evidence_kept": len(kept_evidence),
         "evidence_kept_rate": round(len(kept_evidence) / max(1, len(evidence)), 4),
         "latest_evidence_kept": bool(latest_evidence and latest_evidence in kept),
+        "kept_ids": sorted(kept),
+        "evidence_decisions": [
+            {
+                "id": eid,
+                "action": actions[eid].action if eid in actions else "not_curated",
+                "reason": res.reasons.get(eid, ""),
+            }
+            for eid in evidence
+        ],
         "api_calls": res.stats["stage2_api_calls"] + res.stats["stage3_local_api_calls"] + res.stats["stage3_escalated_api_calls"],
         "wall_s": round(wall_s, 2),
     }
@@ -134,6 +202,8 @@ def main(argv: List[str] | None = None) -> int:
     parser.add_argument("--question-type", type=str, default="knowledge-update")
     parser.add_argument("--offset", type=int, default=0, help="先頭からスキップする件数（開発/テスト分割用）")
     parser.add_argument("--keep-threshold", type=float, default=0.55)
+    parser.add_argument("--symmetric", action="store_true", help="Stage 3 の両方向評価")
+    parser.add_argument("--qa", action="store_true", help="残った記憶から回答を生成し LLM で正誤判定する（要 VERTEX_PROJECT_ID）")
     parser.add_argument("--policy", type=str, default=CONVERSATIONAL_POLICY)
     parser.add_argument("--out", type=Path, default=RESULTS_PATH)
     args = parser.parse_args(argv)
@@ -144,7 +214,18 @@ def main(argv: List[str] | None = None) -> int:
     client = build_client(args.provider)
     rows = []
     for inst in load_instances(limit=args.limit, question_type=args.question_type or None, offset=args.offset):
-        row = evaluate_instance(client, inst, batch_size=args.batch_size, policy=args.policy, keep_threshold=args.keep_threshold)
+        row = evaluate_instance(
+            client,
+            inst,
+            batch_size=args.batch_size,
+            policy=args.policy,
+            keep_threshold=args.keep_threshold,
+            symmetric=args.symmetric,
+        )
+        if args.qa:
+            by_id = {e.id: e for e in instance_to_entries(inst)}
+            kept_texts = [by_id[eid].text for eid in row["kept_ids"] if eid in by_id]
+            row.update(qa_instance(inst, kept_texts))
         print(json.dumps(row, ensure_ascii=False), flush=True)
         rows.append(row)
 
@@ -157,6 +238,9 @@ def main(argv: List[str] | None = None) -> int:
         "mean_api_calls": round(sum(r["api_calls"] for r in rows) / max(1, len(rows)), 2),
         "mean_wall_s": round(sum(r["wall_s"] for r in rows) / max(1, len(rows)), 2),
     }
+    if args.qa:
+        qa_rows = [r for r in rows if "qa_correct" in r]
+        summary["qa_accuracy"] = round(sum(1 for r in qa_rows if r["qa_correct"]) / max(1, len(qa_rows)), 4)
     args.out.write_text(
         json.dumps({"summary": summary, "instances": rows}, ensure_ascii=False, indent=2), encoding="utf-8"
     )
