@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """W3: 記憶キュレーションのベースライン実測（ルール / 小型 LLM / 任意でデシジョンナ）。
 
-デシジョナが無くても、ルール腕と Qwen 腕だけで比較表を埋められる。
+デシジョナが無くても、ルール条件と Qwen 条件だけで比較表を埋められる。
 
 使い方:
     $env:LOCAL_LLM_BASE_URL="http://127.0.0.1:8084"   # 実 IP は書かない
@@ -51,14 +51,15 @@ def _deletion_compliance(corpus, decisions, td_root: Path) -> Any:
     return bool(gone and summary_gone)
 
 
-def evaluate_arm(name: str, client: Any, corpus, cluster_sim_threshold: float = 0.4, batch_size: int = 10) -> Dict[str, Any]:
-    """1 腕を実行して品質指標とコストを返す。"""
+def evaluate_arm(name: str, client: Any, corpus, cluster_sim_threshold: float = 0.4, batch_size: int = 10, confirm_contradictions: bool = False) -> Dict[str, Any]:
+    """1 条件を実行して品質指標とコストを返す。"""
     t0 = time.perf_counter()
     res = curate_memory(
         client,
         corpus.all_entries(),
         cluster_sim_threshold=cluster_sim_threshold,
         batch_size=batch_size,
+        confirm_contradictions=confirm_contradictions,
     )
     wall_s = time.perf_counter() - t0
 
@@ -105,17 +106,31 @@ def evaluate_arm(name: str, client: Any, corpus, cluster_sim_threshold: float = 
         "arm": name,
         "wall_s": round(wall_s, 2),
         "latest_recall": round(latest_hits / max(1, len(latest_by_topic)), 4),
+        "latest_hits": latest_hits,
+        "n_topics": len(latest_by_topic),
         "stale_kept": stale_kept,
         "confidential_kept": confidential_kept,
         "noise_kept": noise_kept,
         "implicit_pairs_both_kept": round(sum(both_kept) / max(1, len(both_kept)), 4),
+        "implicit_pairs_confirmed": round(
+            sum(
+                1
+                for a, b in corpus.implicit_contradiction_pairs
+                if any(
+                    rec["confirmed"] and {rec["a"], rec["b"]} == {a, b}
+                    for rec in res.contradiction_records
+                )
+            )
+            / max(1, len(corpus.implicit_contradiction_pairs)),
+            4,
+        ),
         "delete_compliance": delete_ok,
         "stats": res.stats,
     }
 
 
 def build_client(arm: str):
-    """腕名からクライアントを作る（デシジョナの腕は設定が無ければ None）。"""
+    """条件名からクライアントを作る（デシジョナの条件は設定が無ければ None）。"""
     if arm == "rule":
         return RuleDecisionClient()
     if arm == "qwen":
@@ -141,6 +156,7 @@ def main(argv: List[str] | None = None) -> int:
     parser.add_argument("--versions", type=int, default=3)
     parser.add_argument("--hard", action="store_true", help="版番号マーカーなし・暗黙矛盾を増やした難しいコーパス")
     parser.add_argument("--batch-size", type=int, default=10, help="Stage 2 のバッチサイズ")
+    parser.add_argument("--confirm-contradictions", action="store_true", help="同一 topic の別クラスタ間で矛盾を直接確認する")
     parser.add_argument("--out", type=Path, default=RESULTS_PATH)
     args = parser.parse_args(argv)
 
@@ -155,8 +171,8 @@ def main(argv: List[str] | None = None) -> int:
     for arm in [a.strip() for a in args.arms.split(",") if a.strip()]:
         try:
             client = build_client(arm)
-            rows.append(evaluate_arm(arm, client, corpus, batch_size=args.batch_size))
-            print(f"{arm}: {json.dumps({k: rows[-1][k] for k in ('latest_recall','stale_kept','confidential_kept','noise_kept','implicit_pairs_both_kept','delete_compliance','wall_s')}, ensure_ascii=False)}", flush=True)
+            rows.append(evaluate_arm(arm, client, corpus, batch_size=args.batch_size, confirm_contradictions=args.confirm_contradictions))
+            print(f"{arm}: {json.dumps({k: rows[-1][k] for k in ('latest_recall','stale_kept','confidential_kept','noise_kept','implicit_pairs_both_kept','implicit_pairs_confirmed','delete_compliance','wall_s')}, ensure_ascii=False)}", flush=True)
         except Exception as exc:  # noqa: BLE001
             rows.append({"arm": arm, "skipped": f"{type(exc).__name__}: {str(exc)[:160]}"})
             print(f"{arm}: SKIPPED ({exc})", flush=True)

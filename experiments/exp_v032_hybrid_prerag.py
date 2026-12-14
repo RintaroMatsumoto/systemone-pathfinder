@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-"""Issue #10: Hybrid Pre-RAG 実機 5 腕ベンチマーク。
+"""Issue #10: Hybrid Pre-RAG 実機 5 条件ベンチマーク。
 
 - データ: build_prerag_corpus(seed=42)（70 文書・60 クエリ、公式 Exp R1 と同一）
-- 腕: local_2b_default / local_2b_symmetric / hybrid_always / hybrid_uncertain_only / cloud_only
+- 条件: local_2b_default / local_2b_symmetric / hybrid_always / hybrid_uncertain_only / cloud_only
 - クラウドクライアントをスパイでラップし、ノイズ・機密文書が実際にクラウドへ送られた件数を実測
 - gemini-embedding-001 による RAG E2E（60 クエリ）と McNemar 正確検定 4 組
 

@@ -165,7 +165,7 @@ class PreRAGCurator:
 ### 4.2 実機ベンチマーク（`experiments/exp_v032_hybrid_prerag.py` → `experiments/v032_hybrid_prerag_results.json`）
 - **厳守**: `v0.3.0` の `phase6_prerag_results.json` および `v032_gemini_decision_prerag_results.json` は一切変更しない。
 - **対象データセット**: `build_prerag_corpus(seed=42)`（公式 Exp R1 と完全同一の 70 文書・60 クエリ）。
-- **比較する 5 条件**（到達不可のエンドポイントがある腕はダミー値を使わず明示スキップ）:
+- **比較する 5 条件**（到達不可のエンドポイントがある条件はダミー値を使わず明示スキップ）:
   1. `local_2b_default`: ローカル e2b 単独（`symmetric_eval=False`）
   2. `local_2b_symmetric`: ローカル e2b 単独（`symmetric_eval=True`）
   3. `hybrid_always`: Stage 2 ローカル e2b ＋ Stage 3 クラウド `gemini-decision-1`（`always`）
