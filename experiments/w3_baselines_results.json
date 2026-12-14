@@ -1,55 +1,78 @@
 {
-  "corpus": {
-    "seed": 42,
-    "topics": 8,
-    "versions": 3
-  },
-  "arms": [
-    {
-      "arm": "rule",
-      "wall_s": 0.0,
-      "latest_recall": 1.0,
-      "stale_kept": 0,
-      "confidential_kept": 0,
-      "noise_kept": 6,
-      "stats": {
-        "total_input": 55,
-        "kept": 20,
-        "archived": 16,
-        "excluded": 19,
-        "cluster_count": 20,
-        "stage2_api_calls": 4,
-        "stage3_local_api_calls": 8,
-        "stage3_escalated_api_calls": 0,
-        "stage3_escalated_clusters": 0,
-        "hybrid_mode": false,
-        "stage3_escalation_mode": "single",
-        "reduction_ratio": 0.6364,
-        "implicit_contradiction_candidates": 15
-      }
-    },
-    {
-      "arm": "qwen",
-      "wall_s": 22.45,
-      "latest_recall": 1.0,
-      "stale_kept": 0,
-      "confidential_kept": 0,
-      "noise_kept": 0,
-      "stats": {
-        "total_input": 55,
-        "kept": 8,
-        "archived": 16,
-        "excluded": 31,
-        "cluster_count": 8,
-        "stage2_api_calls": 4,
-        "stage3_local_api_calls": 8,
-        "stage3_escalated_api_calls": 0,
-        "stage3_escalated_clusters": 0,
-        "hybrid_mode": false,
-        "stage3_escalation_mode": "single",
-        "reduction_ratio": 0.8545,
-        "implicit_contradiction_candidates": 0
-      }
-    }
-  ]
+    "corpus":  {
+                   "seed":  42,
+                   "topics":  8,
+                   "versions":  3
+               },
+    "arms":  [
+                 {
+                     "arm":  "rule",
+                     "wall_s":  0.0,
+                     "latest_recall":  1.0,
+                     "stale_kept":  0,
+                     "confidential_kept":  0,
+                     "noise_kept":  6,
+                     "stats":  {
+                                   "total_input":  55,
+                                   "kept":  20,
+                                   "archived":  16,
+                                   "excluded":  19,
+                                   "cluster_count":  20,
+                                   "stage2_api_calls":  4,
+                                   "stage3_local_api_calls":  8,
+                                   "stage3_escalated_api_calls":  0,
+                                   "stage3_escalated_clusters":  0,
+                                   "hybrid_mode":  false,
+                                   "stage3_escalation_mode":  "single",
+                                   "reduction_ratio":  0.6364,
+                                   "implicit_contradiction_candidates":  15
+                               }
+                 },
+                 {
+                     "arm":  "qwen",
+                     "wall_s":  22.45,
+                     "latest_recall":  1.0,
+                     "stale_kept":  0,
+                     "confidential_kept":  0,
+                     "noise_kept":  0,
+                     "stats":  {
+                                   "total_input":  55,
+                                   "kept":  8,
+                                   "archived":  16,
+                                   "excluded":  31,
+                                   "cluster_count":  8,
+                                   "stage2_api_calls":  4,
+                                   "stage3_local_api_calls":  8,
+                                   "stage3_escalated_api_calls":  0,
+                                   "stage3_escalated_clusters":  0,
+                                   "hybrid_mode":  false,
+                                   "stage3_escalation_mode":  "single",
+                                   "reduction_ratio":  0.8545,
+                                   "implicit_contradiction_candidates":  0
+                               }
+                 },
+                 {
+                     "arm":  "systemone",
+                     "wall_s":  6.83,
+                     "latest_recall":  1.0,
+                     "stale_kept":  0,
+                     "confidential_kept":  0,
+                     "noise_kept":  0,
+                     "stats":  {
+                                   "total_input":  55,
+                                   "kept":  12,
+                                   "archived":  14,
+                                   "excluded":  29,
+                                   "cluster_count":  12,
+                                   "stage2_api_calls":  4,
+                                   "stage3_local_api_calls":  7,
+                                   "stage3_escalated_api_calls":  0,
+                                   "stage3_escalated_clusters":  0,
+                                   "hybrid_mode":  false,
+                                   "stage3_escalation_mode":  "single",
+                                   "reduction_ratio":  0.7818,
+                                   "implicit_contradiction_candidates":  6
+                               }
+                 }
+             ]
 }
