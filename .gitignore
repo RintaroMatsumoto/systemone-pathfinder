@@ -25,3 +25,6 @@ outputs/
 *.db
 *.sqlite
 experiments/benchmark_opencode_rag_vs_sys1.json
+
+# Local benchmark data (never commit)
+experiments/data/

@@ -1,0 +1,48 @@
+{
+  "summary": {
+    "provider": "mock",
+    "n_instances": 3,
+    "mean_evidence_kept_rate": 0.5,
+    "mean_reduction_ratio": 0.5,
+    "mean_api_calls": 2.0,
+    "mean_wall_s": 0.0
+  },
+  "instances": [
+    {
+      "question_id": "6a1eabeb",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "api_calls": 2,
+      "wall_s": 0.0
+    },
+    {
+      "question_id": "6aeb4375",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "api_calls": 2,
+      "wall_s": 0.0
+    },
+    {
+      "question_id": "830ce83f",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "api_calls": 2,
+      "wall_s": 0.0
+    }
+  ]
+}

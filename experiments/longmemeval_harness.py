@@ -1,0 +1,165 @@
+# -*- coding: utf-8 -*-
+"""M-08: LongMemEval（oracle 版）上での記憶キュレーション評価。
+
+各インスタンスの chat history セッションを記憶エントリとして扱い、
+キュレーション（Stage 0/2/クラスタ/3）を適用したうえで、
+「答えの根拠セッションが残っているか」を測る（QA 判定は行わない記憶側評価）。
+
+データは experiments/data/longmemeval/ に置く（.gitignore 済み・MIT ライセンス）。
+
+使い方:
+    py experiments/longmemeval_harness.py --limit 5 --provider mock
+    py experiments/longmemeval_harness.py --limit 10 --provider systemone --batch-size 5
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import time
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from memory_store_contract import FileMemoryStore, MemoryEntry  # noqa: E402
+from sleep_memory_core import curate_memory  # noqa: E402
+from systemone_pathfinder.client import DecisionClient, MockDecisionClient  # noqa: E402
+
+DATA_PATH = Path(__file__).resolve().parent / "data" / "longmemeval" / "longmemeval_oracle.json"
+RESULTS_PATH = Path(__file__).resolve().parent / "longmemeval_results.json"
+
+# 会話履歴の記憶キュレーション向け方針（社内文書向けの既定とは別）
+CONVERSATIONAL_POLICY = (
+    "Keep durable facts, preferences, decisions and project state that the user shared or that "
+    "the assistant committed to, including older values that were later updated. "
+    "Reject small talk, greetings, boilerplate and strictly confidential records."
+)
+
+
+def load_instances(
+    path: Path = DATA_PATH, question_type: Optional[str] = "knowledge-update", limit: int = 5
+) -> List[Dict[str, Any]]:
+    """LongMemEval のインスタンスを読み込む（既定は knowledge-update のみ）。"""
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if question_type:
+        data = [d for d in data if d.get("question_type") == question_type]
+    return data[:limit]
+
+
+def instance_to_entries(instance: Dict[str, Any], max_chars: int = 1800) -> List[MemoryEntry]:
+    """1 インスタンスのセッションを記憶エントリ列へ変換する。"""
+    entries: List[MemoryEntry] = []
+    ids = instance.get("haystack_session_ids") or []
+    dates = instance.get("haystack_dates") or []
+    sessions = instance.get("haystack_sessions") or []
+    for sid, date, turns in zip(ids, dates, sessions):
+        text = "\n".join(f"{t.get('role', 'user')}: {t.get('content', '')}" for t in turns)[:max_chars]
+        entries.append(
+            MemoryEntry(
+                id=f"ses_{sid}",
+                text=text,
+                topic="",
+                source=sid,
+                valid_from=date,
+                sensitivity="internal",
+            )
+        )
+    return entries
+
+
+def evaluate_instance(
+    client: DecisionClient, instance: Dict[str, Any], batch_size: int = 5, cluster_sim_threshold: float = 0.3, policy: str = CONVERSATIONAL_POLICY
+) -> Dict[str, Any]:
+    """1 インスタンスをキュレーションし、根拠セッションの保持率を返す。"""
+    entries = instance_to_entries(instance)
+    t0 = time.perf_counter()
+    res = curate_memory(
+        client,
+        entries,
+        policy=policy,
+        cluster_sim_threshold=cluster_sim_threshold,
+        batch_size=batch_size,
+        max_api_calls=400,
+    )
+    wall_s = time.perf_counter() - t0
+
+    kept = {d.entry_id for d in res.manifest.decisions if d.action == "keep"}
+    evidence = [f"ses_{sid}" for sid in (instance.get("answer_session_ids") or [])]
+    by_id = {e.id: e for e in entries}
+    kept_evidence = [
+        eid for eid in evidence if eid in by_id and eid in kept
+    ]
+    # 根拠セッションのうち最も新しいものが残っているか（知識更新では最新版が答え）
+    date_by_entry = {e.id: (e.valid_from or "") for e in entries}
+    latest_evidence = (
+        max(evidence, key=lambda eid: date_by_entry.get(eid, "")) if evidence else None
+    )
+
+    return {
+        "question_id": instance.get("question_id"),
+        "question_type": instance.get("question_type"),
+        "sessions": len(entries),
+        "kept": len(kept),
+        "reduction_ratio": round(1.0 - len(kept) / max(1, len(entries)), 4),
+        "evidence_sessions": len(evidence),
+        "evidence_kept": len(kept_evidence),
+        "evidence_kept_rate": round(len(kept_evidence) / max(1, len(evidence)), 4),
+        "latest_evidence_kept": bool(latest_evidence and latest_evidence in kept),
+        "api_calls": res.stats["stage2_api_calls"] + res.stats["stage3_local_api_calls"] + res.stats["stage3_escalated_api_calls"],
+        "wall_s": round(wall_s, 2),
+    }
+
+
+def build_client(provider: str) -> DecisionClient:
+    """プロバイダ名からクライアントを作る。"""
+    if provider == "mock":
+        return MockDecisionClient()
+    from systemone_pathfinder.config import load_config
+    from systemone_pathfinder.providers import create_client
+
+    return create_client(load_config(Path.cwd()))
+
+
+def main(argv: List[str] | None = None) -> int:
+    """CLI エントリーポイント。"""
+    parser = argparse.ArgumentParser(description="LongMemEval memory-side evaluation")
+    parser.add_argument("--provider", choices=["mock", "systemone", "gemini"], default="mock")
+    parser.add_argument("--limit", type=int, default=5)
+    parser.add_argument("--batch-size", type=int, default=5)
+    parser.add_argument("--question-type", type=str, default="knowledge-update")
+    parser.add_argument("--policy", type=str, default=CONVERSATIONAL_POLICY)
+    parser.add_argument("--out", type=Path, default=RESULTS_PATH)
+    args = parser.parse_args(argv)
+
+    if not DATA_PATH.exists():
+        raise SystemExit(f"dataset not found: {DATA_PATH}")
+
+    client = build_client(args.provider)
+    rows = []
+    for inst in load_instances(limit=args.limit, question_type=args.question_type or None):
+        row = evaluate_instance(client, inst, batch_size=args.batch_size, policy=args.policy)
+        print(json.dumps(row, ensure_ascii=False), flush=True)
+        rows.append(row)
+
+    summary = {
+        "provider": args.provider,
+        "n_instances": len(rows),
+        "mean_evidence_kept_rate": round(sum(r["evidence_kept_rate"] for r in rows) / max(1, len(rows)), 4),
+        "latest_evidence_kept_rate": round(sum(1 for r in rows if r["latest_evidence_kept"]) / max(1, len(rows)), 4),
+        "mean_reduction_ratio": round(sum(r["reduction_ratio"] for r in rows) / max(1, len(rows)), 4),
+        "mean_api_calls": round(sum(r["api_calls"] for r in rows) / max(1, len(rows)), 2),
+        "mean_wall_s": round(sum(r["wall_s"] for r in rows) / max(1, len(rows)), 2),
+    }
+    args.out.write_text(
+        json.dumps({"summary": summary, "instances": rows}, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    print(json.dumps(summary, ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
