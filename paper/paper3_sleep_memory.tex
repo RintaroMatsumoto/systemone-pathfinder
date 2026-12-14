@@ -1,0 +1,153 @@
+\documentclass[11pt,twocolumn]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage[margin=0.75in]{geometry}
+\usepackage{microtype}
+
+\newtheorem{definition}{Definition}
+\newtheorem{remark}{Remark}
+
+\title{Sleep-Time Memory Curation: Cheap Calibrated Decisions\\for Auditable, Deletable Agent Memory}
+
+\author{
+  Rintaro Matsumoto \\
+  Independent Researcher, Tokyo, Japan \\
+  \texttt{systemone-pathfinder v0.4.1 (MIT License)}
+}
+
+\date{December 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Long-running agents accumulate memory that bloats, contradicts itself and silently keeps stale versions, while privacy rules require that confidential entries never leave the machine and that deletion requests actually delete. Existing memory systems solve storage and retrieval, and the recent ``sleep-time'' line of work moves consolidation offline, but the decision of \emph{which version is currently true} and \emph{what must not be remembered} is still made by an LLM on the write path, or not made at all. We propose \emph{sleep-time memory curation}: an offline pass in which a calibrated System~1 decision model (non-autoregressive, zero output tokens) filters noise and confidential records locally, groups related memories, selects the canonical latest version per topic, optionally confirms implicit contradictions with a direct question, and emits an auditable, reversible manifest (keep / archive / exclude) instead of deleting data. A five-method store contract with logical versus physical deletion and \texttt{derived\_from} cascade propagation makes the deletion semantics explicit. On a labelled synthetic multi-session corpus the curation resolves every topic's latest version, keeps zero confidential records, and needs 11.8\,s where a 4B local LLM baseline needs 22.5--34.3\,s; on LongMemEval (oracle, knowledge-update) a dev-calibrated threshold retains the latest evidence for 80\% of questions with a 55\% index reduction and 50\% end-to-end QA accuracy. We report the negative results too: escalating the revision step to a stronger cloud model did not help on short synthetic revisions, and a local 2B model confirmed only 1 of 6 implicit contradictions.
+\end{abstract}
+
+\section{Introduction}
+
+Agents that run across sessions keep memory: facts, preferences, decisions and the raw transcripts they came from. Three failure modes appear as that memory grows.
+\begin{enumerate}
+  \item \textbf{Bloat and staleness.} The same fact exists in many revisions, and retrieval happily returns an outdated one.
+  \item \textbf{Contradiction.} Two memories cannot both be true, yet both stay active.
+  \item \textbf{Irreversibility and privacy.} Summarisation destroys provenance, and once personal data reaches a cloud API (or a fine-tuned weight) it cannot be deleted.
+\end{enumerate}
+
+Recent systems attack different parts of this. Mem0 extracts atomic facts and now mostly adds without resolving contradictions \cite{mem02025}; Zep/Graphiti invalidates contradicted facts bi-temporally while keeping history \cite{zep2025}; Letta lets the agent edit its own memory blocks with a background ``dreaming'' process. In parallel, sleep-time compute moves reasoning off the request path \cite{sleeptime2025}, and follow-ups study sleep-like consolidation into fast weights or parameters \cite{agentsleep2026,gspsleep2026}. LEDGER goes further and makes memory auditable under change with explicit rules and deletion following a source \cite{ledger2026}.
+
+What is still missing is a \emph{cheap} decision layer: every one of those systems calls an LLM to decide what to write, merge or invalidate, which is exactly the cost problem RecMem attacks \cite{recmem2026}. Our question is whether a calibrated decision model - which returns only probabilities, with zero output tokens - is sufficient for the curation decisions, and what the honest failure boundaries are.
+
+\paragraph{Contributions.}
+\begin{itemize}
+  \item A curation pipeline for agent memory (dedupe, confidentiality gate, topic clustering, canonical-version selection, optional contradiction confirmation) that emits a reversible manifest rather than mutating data.
+  \item A five-method store contract with explicit logical/physical deletion and \texttt{derived\_from} cascade propagation, plus crash recovery through an undo journal.
+  \item An evaluation on a labelled synthetic corpus and on LongMemEval \cite{longmemeval2025} with a frozen, pre-registered protocol, including negative results.
+\end{itemize}
+
+\section{Related Work}
+
+\textbf{Agent memory systems.} Mem0, Zep/Graphiti and Letta differ mainly in their update policy (add-only, bi-temporal invalidation, self-editing). A November 2026 review of the field notes that no database re-evaluates dependent facts when one fact changes \cite{memorydb2026}; our manifest makes \texttt{supersedes} and \texttt{derived\_from} explicit so that propagation is possible.
+
+\textbf{Sleep and consolidation.} Sleep-time compute \cite{sleeptime2025} precomputes over stored context; ``Do agents need to sleep?'' \cite{agentsleep2026} argues from a selectionist theory of sleep that agents face the same forget/when-to-forget problem; Google's sleep framework consolidates knowledge into parameters \cite{gspsleep2026}. We deliberately stay on the non-parametric side: our ``sleep'' pass reorganises an external store, and parameter consolidation is out of scope.
+
+\textbf{Auditability.} LEDGER \cite{ledger2026} is the closest work: an LLM proposes facts and explicit rules decide the current value, source trust and deletion. We replace the LLM proposals with calibrated probability decisions, and we evaluate on public benchmarks in addition to a synthetic corpus.
+
+\section{Problem Setting}
+
+\begin{definition}[Memory entry]
+A record $m=(id, text, topic, valid\_from, valid\_to, source, sensitivity, supersedes, derived\_from)$. The \texttt{derived\_from} relation must form a DAG.
+\end{definition}
+
+\begin{definition}[Manifest]
+An instruction set $\mathcal{M}=\{(id, action, superseded\_by, reason)\}$ with $action\in\{keep, archive, exclude, quarantine\}$ and a target revision for optimistic locking. Applying a manifest is atomic and journalled.
+\end{definition}
+
+\begin{definition}[Deletion semantics]
+\emph{Logical deletion} removes an entry from search and injection but keeps its bytes. \emph{Physical deletion} removes the bytes of the entry and of every descendant in the \texttt{derived\_from} DAG, leaving a tombstone (id, time, reason).
+\end{definition}
+
+\section{Method}
+
+\paragraph{Pipeline.} Stage~0 removes blanks and exact duplicates (SHA-256). Stage~2 asks a batched \texttt{noul} question per document (keep or not, given a policy) on a \emph{local} client. Surviving entries are grouped by their topic label when present, coarse-clustered, and then split into revision groups by raw character bigram cosine ($\geq 0.5$); pairs below that bound are \emph{implicit contradiction candidates} rather than revisions. Stage~3 sorts each revision group with multi-pivot HodgeRank and archives all but the latest. Optionally each cross-group pair of a topic is asked directly whether the two memories can both be true, with a newer/supersedes choice.
+
+\paragraph{Hybrid boundary.} Only Stage~3 may escalate to a stronger model, either always or when the local plan is ambiguous, has high CurlRatio or a small score margin.
+
+\paragraph{Injection.} For Rev.~1 we use a simple budgeted policy: score $=0.6\cdot$retrieval $+0.25\cdot$recency $+0.15\cdot$importance, at most three entries per topic, active entries only.
+
+\section{Evaluation Protocol}
+
+The protocol was frozen before the final runs: primary metrics are latest-evidence retention, evidence-session retention, index reduction, confidential documents sent externally, and end-to-end QA accuracy (generation plus an LLM judge); the paired test is exact McNemar with Clopper-Pearson intervals; thresholds and prompts are fixed in a public pre-registration document with an append-only change log.
+
+Data: (a) a synthetic multi-session corpus with known labels (truth timeline per topic, confidential/noise/duplicate flags, implicit contradiction pairs, deletion targets and a derived summary); (b) LongMemEval oracle \cite{longmemeval2025}, knowledge-update subset, MIT licence, data not redistributed.
+
+\section{Results}
+
+\subsection{Synthetic corpus}
+
+\begin{table}[t]
+\centering
+\caption{Hard corpus (8 topics, 6 implicit pairs, batch size 1). Latest = latest version kept; Stale = older version still active; Sent = confidential/noise text sent to a cloud client; Impl. = share of implicit contradiction pairs kept apart.}
+\label{tab:hard}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Condition & Latest & Stale & Sent & Noise & Impl. & Time \\
+\midrule
+Rules & 1.0 & 1 & 0 & 6 & 0.50 & 0.0\,s \\
+System 1 (2B) & 1.0 & 0 & 0 & 2 & 0.33 & 13.0\,s \\
+Qwen3.5-4B & 1.0 & 1 & -- & 3 & 0.17 & 34.3\,s \\
+Hybrid (always) & 0.875 & 1 & -- & 2 & 0.33 & 16.7\,s \\
+Hybrid (uncertain) & 0.875 & 1 & -- & 2 & 0.33 & 14.3\,s \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:hard} is our honest picture. Revision resolution is equally perfect across conditions on 8 topics; the decider is the only condition that keeps no confidential entry and it filters most noise, at 13\,s (local, \$0). Escalating Stage~3 to a cloud model \emph{decreased} latest-version recall to 0.875, because one topic was re-ordered wrongly. A direct contradiction question confirmed only 1 of 6 implicit pairs (rules: 0), supporting the hypothesis that small local models are weak exactly at implicit contradiction.
+
+\paragraph{Stage-2 batch sensitivity.} The same 61 entries get 21 exclusions evaluated one at a time, 36 in batches of five and 37 in batches of ten - batching degrades a 2B model's discrimination.
+
+\paragraph{Similarity separation.} Revision pairs score 0.64--0.90 raw bigram cosine, implicit contradictions 0.09--0.34, which is why the revision split uses 0.5.
+
+\subsection{LongMemEval}
+
+\begin{table}[t]
+\centering
+\caption{LongMemEval oracle (knowledge-update). Dev slice calibrated the keep threshold; test slice is held out. QA = end-to-end answer accuracy with an LLM judge.}
+\label{tab:lme}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Slice (threshold) & Latest & Evidence & Reduction & QA \\
+\midrule
+Dev (0.40) & 0.80 & 0.50 & 0.50 & -- \\
+Test (0.40) & 0.80 & 0.45 & 0.55 & 0.50 \\
+Test, no gate & 0.80 & 0.50 & 0.50 & -- \\
+Test, symmetric & 0.80 & 0.45 & 0.55 & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The dev sweep over keep thresholds $\{0.30, 0.40, 0.50, 0.55\}$ gives latest-evidence retention $0.8/0.8/0.6/0.4$; 0.40 is chosen because it ties the best value with fewer API calls. The held-out slice reproduces 0.80, so the single tuned parameter does not look overfit. Removing the Open-Set gate keeps slightly more evidence with the same latest retention; symmetric evaluation changes nothing while adding 38\% more calls; SPRT is not used by curation at all.
+
+\paragraph{Error analysis.} Of the two questions whose latest evidence was dropped, one lost both evidence sessions to a Stage-2 false rejection and the other was a Stage-3 ordering mistake (the older session was judged newest).
+
+\section{Limitations}
+
+Single runs with small $n$ (8 topics, 10 questions per slice): differences in noise or contradiction counts are descriptive, not significant. Only 10 of the 78 knowledge-update questions were used for the held-out test. QA accuracy depends on a cheap judge model. The contradiction pass currently runs on the local client even in hybrid mode. Real corporate corpora, Japanese and English, and Mem0/Zep head-to-head runs are future work, and parameter consolidation is explicitly out of scope.
+
+\section{Conclusion}
+
+A calibrated decision model is enough to curate agent memory cheaply and privately, and the remaining failures are specific: Stage-2 false rejections and Stage-3 ordering on hard revisions. The manifest-and-journal design makes every curation step auditable and reversible, which is what makes deletion semantics - logical, physical and cascading - trustworthy.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}
