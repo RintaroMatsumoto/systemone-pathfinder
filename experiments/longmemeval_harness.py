@@ -132,6 +132,7 @@ def qa_instance(instance: Dict[str, Any], kept_texts: List[str]) -> Dict[str, An
         f"Gold answer: {instance.get('answer')}\n"
         f"Model answer: {answer}\n"
         "Is the model answer correct? It may be phrased differently but must convey the same fact. "
+        "If the model answer is UNKNOWN, empty, or does not state the fact, reply NO. "
         "Reply with exactly YES or NO.",
         max_tokens=8,
     )
