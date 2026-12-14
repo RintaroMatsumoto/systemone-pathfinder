@@ -52,7 +52,7 @@ def _deletion_compliance(corpus, decisions, td_root: Path) -> Any:
     return bool(gone and summary_gone)
 
 
-def evaluate_arm(name: str, client: Any, corpus, cluster_sim_threshold: float = 0.4, batch_size: int = 10, confirm_contradictions: bool = False) -> Dict[str, Any]:
+def evaluate_arm(name: str, client: Any, corpus, cluster_sim_threshold: float = 0.4, batch_size: int = 10, confirm_contradictions: bool = False, stage3_client: Any = None, stage3_mode: str = "always") -> Dict[str, Any]:
     """1 条件を実行して品質指標とコストを返す。"""
     t0 = time.perf_counter()
     res = curate_memory(
@@ -61,6 +61,8 @@ def evaluate_arm(name: str, client: Any, corpus, cluster_sim_threshold: float = 
         cluster_sim_threshold=cluster_sim_threshold,
         batch_size=batch_size,
         confirm_contradictions=confirm_contradictions,
+        stage3_client=stage3_client,
+        stage3_escalation_mode=stage3_mode,
     )
     wall_s = time.perf_counter() - t0
 
@@ -141,7 +143,7 @@ def evaluate_arm(name: str, client: Any, corpus, cluster_sim_threshold: float = 
 
 
 def build_client(arm: str):
-    """条件名からクライアントを作る（デシジョナの条件は設定が無ければ None）。"""
+    """条件名からクライアントを作る。"""
     if arm == "rule":
         return RuleDecisionClient()
     if arm == "qwen":
@@ -150,12 +152,25 @@ def build_client(arm: str):
             model=os.getenv("LOCAL_LLM_MODEL", "Qwen3.5-4B"),
         )
         return LocalLLMDecisionClient(cfg)
-    if arm == "systemone":
+    if arm in ("systemone", "hybrid_always", "hybrid_uncertain"):
         from systemone_pathfinder.config import load_config
         from systemone_pathfinder.providers import create_client
 
         return create_client(load_config(Path.cwd()))
     raise ValueError(f"unknown arm: {arm}")
+
+
+def build_stage3(arm: str):
+    """ハイブリッド条件の上位モデル（クラウド gemini）を作る。"""
+    if arm not in ("hybrid_always", "hybrid_uncertain"):
+        return None, "always"
+    from systemone_pathfinder.providers import GeminiDecisionClient
+
+    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        raise RuntimeError("GEMINI_API_KEY is required for hybrid conditions")
+    client = GeminiDecisionClient(api_key=api_key, model="gemini-decision-1", timeout_sec=30.0)
+    return client, ("always" if arm == "hybrid_always" else "uncertain_only")
 
 
 def main(argv: List[str] | None = None) -> int:
@@ -182,7 +197,8 @@ def main(argv: List[str] | None = None) -> int:
     for arm in [a.strip() for a in args.arms.split(",") if a.strip()]:
         try:
             client = build_client(arm)
-            rows.append(evaluate_arm(arm, client, corpus, batch_size=args.batch_size, confirm_contradictions=args.confirm_contradictions))
+            stage3, mode = build_stage3(arm)
+            rows.append(evaluate_arm(arm, client, corpus, batch_size=args.batch_size, confirm_contradictions=args.confirm_contradictions, stage3_client=stage3, stage3_mode=mode))
             print(f"{arm}: {json.dumps({k: rows[-1][k] for k in ('latest_recall','stale_kept','confidential_kept','noise_kept','implicit_pairs_both_kept','implicit_pairs_confirmed','delete_compliance','wall_s')}, ensure_ascii=False)}", flush=True)
         except Exception as exc:  # noqa: BLE001
             rows.append({"arm": arm, "skipped": f"{type(exc).__name__}: {str(exc)[:160]}"})
