@@ -270,6 +270,10 @@ def main(argv: List[str] | None = None) -> int:
 
     summary = {
         "provider": args.provider,
+        "question_type": args.question_type,
+        "offset": args.offset,
+        "limit": args.limit,
+        "keep_threshold": args.keep_threshold,
         "n_instances": len(rows),
         "mean_evidence_kept_rate": round(sum(r["evidence_kept_rate"] for r in rows) / max(1, len(rows)), 4),
         "latest_evidence_kept_rate": round(sum(1 for r in rows if r["latest_evidence_kept"]) / max(1, len(rows)), 4),
