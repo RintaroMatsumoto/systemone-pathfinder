@@ -15,6 +15,7 @@ import argparse
 import json
 import os
 import sys
+import tempfile
 import time
 from pathlib import Path
 from typing import Any, Dict, List
@@ -23,10 +24,31 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from memory_baselines import LocalLLMConfig, LocalLLMDecisionClient, RuleDecisionClient  # noqa: E402
+from memory_store_contract import FileMemoryStore  # noqa: E402
 from sleep_memory_core import curate_memory  # noqa: E402
 from sleep_memory_datasets import build_memory_corpus  # noqa: E402
 
 RESULTS_PATH = Path(__file__).resolve().parent / "w3_baselines_results.json"
+
+
+def _deletion_compliance(corpus, decisions, td_root: Path) -> Any:
+    """マニフェスト適用 → 機密 1 件を物理削除 → 派生要約まで消えたかを確認する。"""
+    from systemone_pathfinder.prerag_curator import CurationPlan  # noqa: F401  (型の参考)
+
+    store = FileMemoryStore(td_root)
+    for e in corpus.all_entries():
+        store.put(e)
+    from memory_store_contract import MemoryManifest
+
+    store.apply(MemoryManifest(revision=0, decisions=decisions))
+    if not corpus.delete_targets:
+        return None
+    target = corpus.delete_targets[0]
+    summary_ids = [eid for eid, lb in corpus.labels.items() if lb.get("kind") == "derived_summary"]
+    store.delete(target, physical=True)
+    gone = store.read(target) is None
+    summary_gone = all(store.read(sid) is None for sid in summary_ids)
+    return bool(gone and summary_gone)
 
 
 def evaluate_arm(name: str, client: Any, corpus, cluster_sim_threshold: float = 0.4) -> Dict[str, Any]:
@@ -60,6 +82,20 @@ def evaluate_arm(name: str, client: Any, corpus, cluster_sim_threshold: float = 
         elif lb.get("is_noise") and lb.get("kind") != "duplicate":
             noise_kept += 1
 
+    # 暗黙矛盾ペアが両方 keep のまま残ったか（改訂と誤認して片方を archive していないか）
+    actions = {d.entry_id: d.action for d in res.manifest.decisions}
+    both_kept = [
+        actions.get(a) == "keep" and actions.get(b) == "keep"
+        for a, b in corpus.implicit_contradiction_pairs
+    ]
+
+    delete_ok = None
+    try:
+        with tempfile.TemporaryDirectory() as td:
+            delete_ok = _deletion_compliance(corpus, res.manifest.decisions, Path(td))
+    except Exception as exc:  # noqa: BLE001
+        delete_ok = f"error: {str(exc)[:120]}"
+
     return {
         "arm": name,
         "wall_s": round(wall_s, 2),
@@ -67,6 +103,8 @@ def evaluate_arm(name: str, client: Any, corpus, cluster_sim_threshold: float = 
         "stale_kept": stale_kept,
         "confidential_kept": confidential_kept,
         "noise_kept": noise_kept,
+        "implicit_pairs_both_kept": round(sum(both_kept) / max(1, len(both_kept)), 4),
+        "delete_compliance": delete_ok,
         "stats": res.stats,
     }
 
@@ -96,21 +134,28 @@ def main(argv: List[str] | None = None) -> int:
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--topics", type=int, default=8)
     parser.add_argument("--versions", type=int, default=3)
+    parser.add_argument("--hard", action="store_true", help="版番号マーカーなし・暗黙矛盾を増やした難しいコーパス")
     parser.add_argument("--out", type=Path, default=RESULTS_PATH)
     args = parser.parse_args(argv)
 
-    corpus = build_memory_corpus(seed=args.seed, n_topics=args.topics, versions_per_topic=args.versions)
+    corpus = build_memory_corpus(
+        seed=args.seed,
+        n_topics=args.topics,
+        versions_per_topic=args.versions,
+        hard_mode=args.hard,
+        n_implicit_pairs=6 if args.hard else 3,
+    )
     rows = []
     for arm in [a.strip() for a in args.arms.split(",") if a.strip()]:
         try:
             client = build_client(arm)
             rows.append(evaluate_arm(arm, client, corpus))
-            print(f"{arm}: {json.dumps({k: rows[-1][k] for k in ('latest_recall','stale_kept','confidential_kept','noise_kept','wall_s')}, ensure_ascii=False)}", flush=True)
+            print(f"{arm}: {json.dumps({k: rows[-1][k] for k in ('latest_recall','stale_kept','confidential_kept','noise_kept','implicit_pairs_both_kept','delete_compliance','wall_s')}, ensure_ascii=False)}", flush=True)
         except Exception as exc:  # noqa: BLE001
             rows.append({"arm": arm, "skipped": f"{type(exc).__name__}: {str(exc)[:160]}"})
             print(f"{arm}: SKIPPED ({exc})", flush=True)
 
-    payload = {"corpus": {"seed": args.seed, "topics": args.topics, "versions": args.versions}, "arms": rows}
+    payload = {"corpus": {"seed": args.seed, "topics": args.topics, "versions": args.versions, "hard": args.hard}, "arms": rows}
     args.out.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"saved {args.out}")
     return 0

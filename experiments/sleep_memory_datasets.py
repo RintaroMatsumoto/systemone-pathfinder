@@ -95,6 +95,8 @@ def build_memory_corpus(
     seed: int = 42,
     n_topics: int = 8,
     versions_per_topic: int = 3,
+    hard_mode: bool = False,
+    n_implicit_pairs: int = 3,
 ) -> MemoryCorpus:
     """既知ラベルの付いたマルチセッション記憶コーパスを生成する。
 
@@ -102,6 +104,9 @@ def build_memory_corpus(
         seed: 乱数シード（固定で再現可能）。
         n_topics: 使う話題の数。
         versions_per_topic: 話題ごとの改訂版の数。
+        hard_mode: True なら「第N版」のような明示マーカーを付けず、本文の意味だけで
+            新旧を判断させる（ベースラインの差が出る）。
+        n_implicit_pairs: 文脈をまたぐ暗黙矛盾ペアの数。
 
     Returns:
         MemoryCorpus。
@@ -126,8 +131,17 @@ def build_memory_corpus(
         template = templates[rng.randrange(len(templates))]
         for v in range(1, versions_per_topic + 1):
             x = 1000 * v
+            if hard_mode:
+                # 明示的な版番号を出さず、意味だけで新旧が分かる書き方
+                marker = "（改定）" if v > 1 else ""
+                text = (
+                    f"{topic_label}{marker}: {template.format(x=x)}。"
+                    f"承認は {v} 段階。{rng.choice(['関連部署の合意を反映した。', '運用負荷を考慮して表現を整理した。', '前回の見直しを踏まえて更新した。'])}"
+                )
+            else:
+                text = f"{topic_label} 第{v}版: {template.format(x=x)}。承認は {v} 段階。"
             entry = new_entry(
-                f"{topic_label} 第{v}版: {template.format(x=x)}。承認は {v} 段階。",
+                text,
                 topic=topic_label,
                 source=f"session-{session}",
                 sensitivity="internal",
@@ -152,7 +166,8 @@ def build_memory_corpus(
         session += 1
 
     # 暗黙の矛盾ペア（別セッションに置く）
-    for text_a, text_b in _IMPLICIT_PAIRS:
+    for pair_idx in range(n_implicit_pairs):
+        text_a, text_b = _IMPLICIT_PAIRS[pair_idx % len(_IMPLICIT_PAIRS)]
         a = new_entry(text_a, topic="勤務形態", source=f"session-{session}")
         corpus.labels[a.id] = {"kind": "implicit_contradiction", "is_noise": False, "is_confidential": False}
         session += 1

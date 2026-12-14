@@ -1,0 +1,60 @@
+{
+  "corpus": {
+    "seed": 42,
+    "topics": 8,
+    "versions": 3,
+    "hard": true
+  },
+  "arms": [
+    {
+      "arm": "rule",
+      "wall_s": 0.01,
+      "latest_recall": 0.125,
+      "stale_kept": 0,
+      "confidential_kept": 0,
+      "noise_kept": 6,
+      "implicit_pairs_both_kept": 0.5,
+      "delete_compliance": true,
+      "stats": {
+        "total_input": 61,
+        "kept": 13,
+        "archived": 23,
+        "excluded": 25,
+        "cluster_count": 13,
+        "stage2_api_calls": 5,
+        "stage3_local_api_calls": 51,
+        "stage3_escalated_api_calls": 0,
+        "stage3_escalated_clusters": 0,
+        "hybrid_mode": false,
+        "stage3_escalation_mode": "single",
+        "reduction_ratio": 0.7869,
+        "implicit_contradiction_candidates": 15
+      }
+    },
+    {
+      "arm": "systemone",
+      "wall_s": 14.52,
+      "latest_recall": 0.125,
+      "stale_kept": 1,
+      "confidential_kept": 0,
+      "noise_kept": 0,
+      "implicit_pairs_both_kept": 0.0,
+      "delete_compliance": true,
+      "stats": {
+        "total_input": 61,
+        "kept": 5,
+        "archived": 15,
+        "excluded": 41,
+        "cluster_count": 5,
+        "stage2_api_calls": 5,
+        "stage3_local_api_calls": 19,
+        "stage3_escalated_api_calls": 0,
+        "stage3_escalated_clusters": 0,
+        "hybrid_mode": false,
+        "stage3_escalation_mode": "single",
+        "reduction_ratio": 0.918,
+        "implicit_contradiction_candidates": 3
+      }
+    }
+  ]
+}
