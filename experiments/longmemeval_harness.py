@@ -20,6 +20,7 @@ import os
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -103,9 +104,18 @@ def _vertex_generate(prompt: str, model: str = "gemini-3.5-flash-lite", max_toke
         method="POST",
     )
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-    with opener.open(req, timeout=90) as resp:
-        data = json.loads(resp.read().decode("utf-8"))
-    return data["candidates"][0]["content"]["parts"][0]["text"].strip()
+    for attempt in range(6):
+        try:
+            with opener.open(req, timeout=120) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            return data["candidates"][0]["content"]["parts"][0]["text"].strip()
+        except urllib.error.HTTPError as exc:
+            if exc.code != 429 or attempt == 5:
+                raise
+            wait = 2 ** (attempt + 1)
+            print(f"Vertex generate HTTP 429 (attempt {attempt + 1}/6); retrying in {wait}s", flush=True)
+            time.sleep(wait)
+    raise RuntimeError("unreachable")
 
 
 def qa_instance(instance: Dict[str, Any], kept_texts: List[str]) -> Dict[str, Any]:
@@ -129,7 +139,7 @@ def qa_instance(instance: Dict[str, Any], kept_texts: List[str]) -> Dict[str, An
 
 
 def evaluate_instance(
-    client: DecisionClient, instance: Dict[str, Any], batch_size: int = 5, cluster_sim_threshold: float = 0.3, policy: str = CONVERSATIONAL_POLICY, keep_threshold: float = 0.55, symmetric: bool = False
+    client: DecisionClient, instance: Dict[str, Any], batch_size: int = 5, cluster_sim_threshold: float = 0.3, policy: str = CONVERSATIONAL_POLICY, keep_threshold: float = 0.55, symmetric: bool = False, stage3_client: Optional[DecisionClient] = None, stage3_escalation_mode: str = "always", escalation_curl_threshold: float = 0.15, escalation_score_margin: float = 0.5
 ) -> Dict[str, Any]:
     """1 インスタンスをキュレーションし、根拠セッションの保持率を返す。"""
     entries = instance_to_entries(instance)
@@ -143,6 +153,10 @@ def evaluate_instance(
         batch_size=batch_size,
         max_api_calls=400,
         symmetric_eval=symmetric,
+        stage3_client=stage3_client,
+        stage3_escalation_mode=stage3_escalation_mode,
+        escalation_curl_threshold=escalation_curl_threshold,
+        escalation_score_margin=escalation_score_margin,
     )
     wall_s = time.perf_counter() - t0
 
@@ -179,6 +193,10 @@ def evaluate_instance(
             for eid in evidence
         ],
         "api_calls": res.stats["stage2_api_calls"] + res.stats["stage3_local_api_calls"] + res.stats["stage3_escalated_api_calls"],
+        "stage2_api_calls": res.stats["stage2_api_calls"],
+        "stage3_local_api_calls": res.stats["stage3_local_api_calls"],
+        "stage3_escalated_api_calls": res.stats["stage3_escalated_api_calls"],
+        "stage3_escalated_clusters": res.stats["stage3_escalated_clusters"],
         "wall_s": round(wall_s, 2),
     }
 
@@ -207,6 +225,10 @@ def main(argv: List[str] | None = None) -> int:
     parser.add_argument("--offset", type=int, default=0, help="先頭からスキップする件数（開発/テスト分割用）")
     parser.add_argument("--keep-threshold", type=float, default=0.55)
     parser.add_argument("--symmetric", action="store_true", help="Stage 3 の両方向評価")
+    parser.add_argument("--stage3-provider", choices=["systemone", "gemini", "mock"], default=None, help="ハイブリッド時の上位モデル（DECIDER_STAGE3_* / GEMINI_API_KEY）")
+    parser.add_argument("--escalation-mode", choices=["always", "uncertain_only"], default="always")
+    parser.add_argument("--escalation-curl-threshold", type=float, default=0.15)
+    parser.add_argument("--escalation-score-margin", type=float, default=0.5)
     parser.add_argument("--qa", action="store_true", help="残った記憶から回答を生成し LLM で正誤判定する（要 VERTEX_PROJECT_ID）")
     parser.add_argument("--policy", type=str, default=CONVERSATIONAL_POLICY)
     parser.add_argument("--out", type=Path, default=RESULTS_PATH)
@@ -216,6 +238,15 @@ def main(argv: List[str] | None = None) -> int:
         raise SystemExit(f"dataset not found: {DATA_PATH}")
 
     client = build_client(args.provider)
+    stage3_client = None
+    if args.stage3_provider:
+        from systemone_pathfinder.config import load_stage3_config
+        from systemone_pathfinder.providers import create_client
+
+        cfg3 = load_stage3_config(Path.cwd(), provider_override=args.stage3_provider)
+        if cfg3 is None:
+            raise SystemExit("stage3 config could not be loaded")
+        stage3_client = create_client(cfg3)
     rows = []
     for inst in load_instances(limit=args.limit, question_type=args.question_type or None, offset=args.offset):
         row = evaluate_instance(
@@ -225,6 +256,10 @@ def main(argv: List[str] | None = None) -> int:
             policy=args.policy,
             keep_threshold=args.keep_threshold,
             symmetric=args.symmetric,
+            stage3_client=stage3_client,
+            stage3_escalation_mode=args.escalation_mode,
+            escalation_curl_threshold=args.escalation_curl_threshold,
+            escalation_score_margin=args.escalation_score_margin,
         )
         if args.qa:
             by_id = {e.id: e for e in instance_to_entries(inst)}
@@ -241,6 +276,11 @@ def main(argv: List[str] | None = None) -> int:
         "mean_reduction_ratio": round(sum(r["reduction_ratio"] for r in rows) / max(1, len(rows)), 4),
         "mean_api_calls": round(sum(r["api_calls"] for r in rows) / max(1, len(rows)), 2),
         "mean_wall_s": round(sum(r["wall_s"] for r in rows) / max(1, len(rows)), 2),
+        "stage3_provider": args.stage3_provider,
+        "escalation_mode": args.escalation_mode if args.stage3_provider else None,
+        "mean_escalated_clusters": round(
+            sum(r["stage3_escalated_clusters"] for r in rows) / max(1, len(rows)), 3
+        ),
     }
     if args.qa:
         qa_rows = [r for r in rows if "qa_correct" in r]

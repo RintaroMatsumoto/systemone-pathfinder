@@ -279,8 +279,13 @@ def _shuffle_items(items: Sequence[SortItem], seed: int) -> List[SortItem]:
     return out
 
 
-def run_benchmark(dry_run: bool = False) -> Dict[str, Any]:
-    """Exp S1〜S3（短文＋長文）を実行する。"""
+def run_benchmark(dry_run: bool = False, seeds_override: Sequence[int] | None = None) -> Dict[str, Any]:
+    """Exp S1〜S3（短文＋長文）を実行する。
+
+    Args:
+        dry_run: 5 件・1 シードの疎通確認モード。
+        seeds_override: S1/S2/S3 で使うシード列（未指定は既定の 42..46）。
+    """
     load_dotenv(Path(".env"))
     api_key = os.getenv("DECIDER_API_KEY") or os.getenv("GEMINI_API_KEY") or ""
     if not api_key:
@@ -311,7 +316,7 @@ def run_benchmark(dry_run: bool = False) -> Dict[str, Any]:
         t1_items, t1_true = t1_all, t1_true_all
         t2_items, t2_true = t2_all, t2_true_all
         t2_long_items, t2_long_true = t2_long_all, t2_long_true_all
-        seeds = [42, 43, 44, 45, 46]
+        seeds = list(seeds_override) if seeds_override else [42, 43, 44, 45, 46]
         max_calls = 300
 
     crit_t1 = "Sort chronologically from oldest date to newest date."
@@ -541,15 +546,17 @@ def run_benchmark(dry_run: bool = False) -> Dict[str, Any]:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--dry-run", action="store_true", help="5件のみの疎通確認ドライラン")
+    parser.add_argument("--seeds", type=int, nargs="+", default=None, help="S1/S2/S3 のシード列（既定 42..46）")
+    parser.add_argument("--out", type=Path, default=RESULTS_PATH, help="結果 JSON の出力先")
     args = parser.parse_args()
 
-    res = run_benchmark(dry_run=args.dry_run)
+    res = run_benchmark(dry_run=args.dry_run, seeds_override=args.seeds)
     if args.dry_run:
         print(json.dumps(res, indent=2, ensure_ascii=False))
         return
 
-    RESULTS_PATH.write_text(json.dumps(res, indent=2, ensure_ascii=False), encoding="utf-8")
-    print(f"Saved results to {RESULTS_PATH}")
+    args.out.write_text(json.dumps(res, indent=2, ensure_ascii=False), encoding="utf-8")
+    print(f"Saved results to {args.out}")
     print(
         json.dumps(
             {
