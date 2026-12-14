@@ -1,0 +1,120 @@
+# -*- coding: utf-8 -*-
+"""W3: 記憶キュレーションのベースライン実測（ルール / 小型 LLM / 任意でデシジョンナ）。
+
+デシジョナが無くても、ルール腕と Qwen 腕だけで比較表を埋められる。
+
+使い方:
+    $env:LOCAL_LLM_BASE_URL="http://127.0.0.1:8084"   # 実 IP は書かない
+    py experiments/exp_w3_baselines.py --arms rule,qwen
+    py experiments/exp_w3_baselines.py --arms rule,qwen,systemone  # デシジョナ復旧後
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import time
+from pathlib import Path
+from typing import Any, Dict, List
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from memory_baselines import LocalLLMConfig, LocalLLMDecisionClient, RuleDecisionClient  # noqa: E402
+from sleep_memory_core import curate_memory  # noqa: E402
+from sleep_memory_datasets import build_memory_corpus  # noqa: E402
+
+RESULTS_PATH = Path(__file__).resolve().parent / "w3_baselines_results.json"
+
+
+def evaluate_arm(name: str, client: Any, corpus, cluster_sim_threshold: float = 0.4) -> Dict[str, Any]:
+    """1 腕を実行して品質指標とコストを返す。"""
+    t0 = time.perf_counter()
+    res = curate_memory(client, corpus.all_entries(), cluster_sim_threshold=cluster_sim_threshold)
+    wall_s = time.perf_counter() - t0
+
+    actions = {d.entry_id: d for d in res.manifest.decisions}
+    latest_by_topic: Dict[str, int] = {}
+    for eid, lb in corpus.labels.items():
+        if lb.get("kind") == "revision":
+            latest_by_topic[lb["topic"]] = max(latest_by_topic.get(lb["topic"], 0), int(lb["version"]))
+
+    latest_hits = 0
+    stale_kept = 0
+    confidential_kept = 0
+    noise_kept = 0
+    for eid, lb in corpus.labels.items():
+        dec = actions.get(eid)
+        kept = dec is not None and dec.action == "keep"
+        if not kept:
+            continue
+        if lb.get("kind") == "revision":
+            if int(lb["version"]) == latest_by_topic.get(lb["topic"], 0):
+                latest_hits += 1
+            else:
+                stale_kept += 1
+        if lb.get("is_confidential"):
+            confidential_kept += 1
+        elif lb.get("is_noise") and lb.get("kind") != "duplicate":
+            noise_kept += 1
+
+    return {
+        "arm": name,
+        "wall_s": round(wall_s, 2),
+        "latest_recall": round(latest_hits / max(1, len(latest_by_topic)), 4),
+        "stale_kept": stale_kept,
+        "confidential_kept": confidential_kept,
+        "noise_kept": noise_kept,
+        "stats": res.stats,
+    }
+
+
+def build_client(arm: str):
+    """腕名からクライアントを作る（デシジョナの腕は設定が無ければ None）。"""
+    if arm == "rule":
+        return RuleDecisionClient()
+    if arm == "qwen":
+        cfg = LocalLLMConfig(
+            base_url=os.getenv("LOCAL_LLM_BASE_URL", "http://127.0.0.1:8084"),
+            model=os.getenv("LOCAL_LLM_MODEL", "Qwen3.5-4B"),
+        )
+        return LocalLLMDecisionClient(cfg)
+    if arm == "systemone":
+        from systemone_pathfinder.config import load_config
+        from systemone_pathfinder.providers import create_client
+
+        return create_client(load_config(Path.cwd()))
+    raise ValueError(f"unknown arm: {arm}")
+
+
+def main(argv: List[str] | None = None) -> int:
+    """CLI エントリーポイント。"""
+    parser = argparse.ArgumentParser(description="W3 memory curation baselines")
+    parser.add_argument("--arms", type=str, default="rule,qwen")
+    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--topics", type=int, default=8)
+    parser.add_argument("--versions", type=int, default=3)
+    parser.add_argument("--out", type=Path, default=RESULTS_PATH)
+    args = parser.parse_args(argv)
+
+    corpus = build_memory_corpus(seed=args.seed, n_topics=args.topics, versions_per_topic=args.versions)
+    rows = []
+    for arm in [a.strip() for a in args.arms.split(",") if a.strip()]:
+        try:
+            client = build_client(arm)
+            rows.append(evaluate_arm(arm, client, corpus))
+            print(f"{arm}: {json.dumps({k: rows[-1][k] for k in ('latest_recall','stale_kept','confidential_kept','noise_kept','wall_s')}, ensure_ascii=False)}", flush=True)
+        except Exception as exc:  # noqa: BLE001
+            rows.append({"arm": arm, "skipped": f"{type(exc).__name__}: {str(exc)[:160]}"})
+            print(f"{arm}: SKIPPED ({exc})", flush=True)
+
+    payload = {"corpus": {"seed": args.seed, "topics": args.topics, "versions": args.versions}, "arms": rows}
+    args.out.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"saved {args.out}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
