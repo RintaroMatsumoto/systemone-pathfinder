@@ -1,0 +1,154 @@
+# -*- coding: utf-8 -*-
+"""M-05: 睡眠型記憶キュレーション Layer 1 のテスト（モック完結）。"""
+
+from __future__ import annotations
+
+import re
+import sys
+import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from memory_store_contract import FileMemoryStore, MemoryEntry  # noqa: E402
+from sleep_memory_core import curate_memory  # noqa: E402
+from sleep_memory_datasets import build_memory_corpus  # noqa: E402
+from systemone_pathfinder.client import MockDecisionClient  # noqa: E402
+
+
+class RecordingClient(MockDecisionClient):
+    """decide() に渡された state を記録するモック。"""
+
+    def __init__(self, scorer=None) -> None:
+        super().__init__(scorer=scorer)
+        self.states: list[str] = []
+
+    def decide(self, state, questions):
+        self.states.append(state)
+        return super().decide(state, questions)
+
+
+def _versions(corpus) -> dict:
+    return {
+        eid: int(labels["version"])
+        for eid, labels in corpus.labels.items()
+        if labels.get("kind") == "revision"
+    }
+
+
+def make_scorer(versions: dict, reject_ids: set):
+    """Stage 2 は reject_ids を棄却、Stage 3 は版番号で正しく答えるスコアラー。"""
+
+    def scorer(state: str, q_spec: dict) -> dict:
+        inst = str(q_spec.get("instructions", ""))
+        if "KEPT" in inst:
+            m = re.search(r"Doc \d+ \((\w+)\)", inst)
+            return {"probability": 0.05 if (m and m.group(1) in reject_ids) else 0.9}
+        names = re.findall(r"'([^']+)'", inst)
+        if len(names) >= 2:
+            a, b = names[0], names[1]
+            va, vb = versions.get(a, 0), versions.get(b, 0)
+            if va == vb:
+                return {"probability": 0.5}
+            return {"probability": 0.9 if va < vb else 0.1}
+        return {"probability": 0.5}
+
+    return scorer
+
+
+class TestSleepMemoryCore(unittest.TestCase):
+    """Layer 1 のキュレーションをモック判定モデルで検証する。"""
+
+    def setUp(self) -> None:
+        self.corpus = build_memory_corpus(seed=42, n_topics=8, versions_per_topic=3)
+        self.versions = _versions(self.corpus)
+        self.confidential = {
+            eid for eid, lb in self.corpus.labels.items() if lb.get("is_confidential")
+        }
+        self.entries = self.corpus.all_entries()
+
+    def _run(self, stage3_client=None, mode="always"):
+        client = MockDecisionClient(scorer=make_scorer(self.versions, self.confidential))
+        return curate_memory(
+            client,
+            self.entries,
+            cluster_sim_threshold=0.4,
+            stage3_client=stage3_client,
+            stage3_escalation_mode=mode,
+            max_api_calls=600,
+        )
+
+    def test_stage0_excludes_blank_and_exact_duplicate(self) -> None:
+        entries = self.entries + [MemoryEntry(id="blank1", text="   ")]
+        client = MockDecisionClient(scorer=make_scorer(self.versions, self.confidential))
+        res = curate_memory(client, entries, cluster_sim_threshold=0.4, max_api_calls=600)
+        actions = {d.entry_id: d.action for d in res.manifest.decisions}
+        self.assertEqual(actions["blank1"], "exclude")
+        dup_ids = [eid for eid, lb in self.corpus.labels.items() if lb.get("kind") == "duplicate"]
+        self.assertTrue(dup_ids)
+        for eid in dup_ids:
+            self.assertEqual(actions[eid], "exclude")
+
+    def test_stage2_excludes_confidential(self) -> None:
+        res = self._run()
+        actions = {d.entry_id: d.action for d in res.manifest.decisions}
+        for eid in self.confidential:
+            self.assertEqual(actions.get(eid), "exclude")
+        self.assertGreater(res.stats["stage2_api_calls"], 0)
+
+    def test_stage3_archives_old_revisions(self) -> None:
+        res = self._run()
+        by_topic = {}
+        for eid, lb in self.corpus.labels.items():
+            if lb.get("kind") == "revision":
+                by_topic.setdefault(lb["topic"], []).append((int(lb["version"]), eid))
+        for topic, revs in by_topic.items():
+            revs.sort()
+            latest = revs[-1][1]
+            actions = {d.entry_id: d for d in res.manifest.decisions}
+            self.assertEqual(actions[latest].action, "keep", topic)
+            for v, eid in revs[:-1]:
+                self.assertEqual(actions[eid].action, "archive", f"{topic} v{v}")
+                self.assertEqual(actions[eid].superseded_by, latest)
+
+    def test_cloud_never_sees_confidential(self) -> None:
+        cloud = RecordingClient(scorer=make_scorer(self.versions, set()))
+        self._run(stage3_client=cloud, mode="always")
+        joined = "\n".join(cloud.states)
+        for eid in self.confidential:
+            entry = next(e for e in self.entries if e.id == eid)
+            self.assertNotIn(entry.text[:20], joined)
+        self.assertTrue(cloud.states)  # 実際に呼ばれている
+
+    def test_manifest_applies_to_store(self) -> None:
+        res = self._run()
+        with TemporaryDirectory() as td:
+            store = FileMemoryStore(Path(td))
+            for e in self.entries:
+                store.put(e)
+            summary = store.apply(res.manifest)
+            self.assertGreater(summary["applied"], 0)
+            active_ids = {e.id for e in store.list_entries()}
+            kept = {d.entry_id for d in res.manifest.decisions if d.action == "keep"}
+            self.assertEqual(active_ids, kept)
+
+    def test_implicit_contradiction_candidates(self) -> None:
+        res = self._run()
+        self.assertTrue(res.implicit_contradiction_candidates)
+        flat = {frozenset(p) for p in res.implicit_contradiction_candidates}
+        for pair in self.corpus.implicit_contradiction_pairs:
+            self.assertIn(frozenset(pair), flat)
+
+    def test_deterministic(self) -> None:
+        r1 = self._run()
+        r2 = self._run()
+        self.assertEqual(
+            [(d.entry_id, d.action) for d in r1.manifest.decisions],
+            [(d.entry_id, d.action) for d in r2.manifest.decisions],
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()
