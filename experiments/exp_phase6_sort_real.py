@@ -279,12 +279,19 @@ def _shuffle_items(items: Sequence[SortItem], seed: int) -> List[SortItem]:
     return out
 
 
-def run_benchmark(dry_run: bool = False, seeds_override: Sequence[int] | None = None) -> Dict[str, Any]:
+def run_benchmark(
+    dry_run: bool = False,
+    seeds_override: Sequence[int] | None = None,
+    skip_llm_baselines: bool = False,
+    skip_s3: bool = False,
+) -> Dict[str, Any]:
     """Exp S1〜S3（短文＋長文）を実行する。
 
     Args:
         dry_run: 5 件・1 シードの疎通確認モード。
         seeds_override: S1/S2/S3 で使うシード列（未指定は既定の 42..46）。
+        skip_llm_baselines: Extract-then-Sort と LLM Pairwise を省略する（生成クォータ節約）。
+        skip_s3: Exp S3（Progressive Context）を省略する。
     """
     load_dotenv(Path(".env"))
     api_key = os.getenv("DECIDER_API_KEY") or os.getenv("GEMINI_API_KEY") or ""
@@ -339,11 +346,12 @@ def run_benchmark(dry_run: bool = False, seeds_override: Sequence[int] | None = 
             cur_items = _shuffle_items(base_items, seed=s)
 
             # 1) Extract-then-Sort (汎用 LLM O(N))
-            ext = _extract_then_sort_llm(api_key, cur_items, task_type=task_code)
-            ext["tau"] = kendall_tau(true_order, ext["ordered_ids"])
-            ext["rho"] = spearman_rho(true_order, ext["ordered_ids"])
-            ext["top1_latest"] = ext["ordered_ids"][-1] == true_order[-1]
-            extract_runs.append(ext)
+            if not skip_llm_baselines:
+                ext = _extract_then_sort_llm(api_key, cur_items, task_type=task_code)
+                ext["tau"] = kendall_tau(true_order, ext["ordered_ids"])
+                ext["rho"] = spearman_rho(true_order, ext["ordered_ids"])
+                ext["top1_latest"] = ext["ordered_ids"][-1] == true_order[-1]
+                extract_runs.append(ext)
 
             # 2) Pointwise S1
             pw = _pointwise_sort(s1_client, cur_items, criterion=criterion, max_api_calls=max_calls)
@@ -379,32 +387,35 @@ def run_benchmark(dry_run: bool = False, seeds_override: Sequence[int] | None = 
             )
 
             # 4) 汎用 LLM Pairwise（全シードで公平比較）
-            sorter_llm = DecisionSorter(
-                client=llm_client,
-                max_api_calls=max_calls,
-                leaf_size=8,
-                num_pivots=7,
-                amb_margin=0.15,
-                adaptive_stage2_ratio=3.0,
-                seed=s,
-            )
-            plan_llm = sorter_llm.sort(cur_items, criterion=criterion)
-            mp_llm_runs.append(
-                {
-                    "tau": kendall_tau(true_order, plan_llm.ordered_ids),
-                    "rho": spearman_rho(true_order, plan_llm.ordered_ids),
-                    "top1_latest": plan_llm.ordered_ids[-1] == true_order[-1],
-                    "curl_ratio": plan_llm.curl_ratio,
-                    "api_calls": plan_llm.api_calls,
-                    "rtt_rounds": plan_llm.rtt_rounds,
-                    "stage2_escalations": plan_llm.stage2_escalations,
-                    "total_latency_ms": plan_llm.total_latency_ms,
-                    "total_input_tokens": plan_llm.total_input_tokens,
-                    "total_output_tokens": plan_llm.total_output_tokens,
-                }
-            )
+            if not skip_llm_baselines:
+                sorter_llm = DecisionSorter(
+                    client=llm_client,
+                    max_api_calls=max_calls,
+                    leaf_size=8,
+                    num_pivots=7,
+                    amb_margin=0.15,
+                    adaptive_stage2_ratio=3.0,
+                    seed=s,
+                )
+                plan_llm = sorter_llm.sort(cur_items, criterion=criterion)
+                mp_llm_runs.append(
+                    {
+                        "tau": kendall_tau(true_order, plan_llm.ordered_ids),
+                        "rho": spearman_rho(true_order, plan_llm.ordered_ids),
+                        "top1_latest": plan_llm.ordered_ids[-1] == true_order[-1],
+                        "curl_ratio": plan_llm.curl_ratio,
+                        "api_calls": plan_llm.api_calls,
+                        "rtt_rounds": plan_llm.rtt_rounds,
+                        "stage2_escalations": plan_llm.stage2_escalations,
+                        "total_latency_ms": plan_llm.total_latency_ms,
+                        "total_input_tokens": plan_llm.total_input_tokens,
+                        "total_output_tokens": plan_llm.total_output_tokens,
+                    }
+                )
 
         def _agg(runs: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
+            if not runs:
+                return {"n_runs": 0, "runs": []}
             taus = [r["tau"] for r in runs]
             rhos = [r["rho"] for r in runs]
             lats = [r["total_latency_ms"] for r in runs]
@@ -508,9 +519,11 @@ def run_benchmark(dry_run: bool = False, seeds_override: Sequence[int] | None = 
             "adaptive_latency_reduction_vs_full": 1.0 - (aad["latency_ms_mean"] / af["latency_ms_mean"]) if af["latency_ms_mean"] > 0 else 0.0,
         }
 
-    s3_seeds = seeds[:1] if dry_run else seeds[:3]
-    s3_short = _eval_s3_corpus("Task T2 Short (150-300 chars)", t2_items, t2_true, s3_seeds)
-    s3_long = _eval_s3_corpus("Task T2 Long (2000+ chars, 8-10x ratio)", t2_long_items, t2_long_true, s3_seeds)
+    s3_short = s3_long = None
+    if not skip_s3:
+        s3_seeds = seeds[:1] if dry_run else seeds[:3]
+        s3_short = _eval_s3_corpus("Task T2 Short (150-300 chars)", t2_items, t2_true, s3_seeds)
+        s3_long = _eval_s3_corpus("Task T2 Long (2000+ chars, 8-10x ratio)", t2_long_items, t2_long_true, s3_seeds)
 
     return {
         "revalidation_version": "Phase 6-R",
@@ -527,19 +540,26 @@ def run_benchmark(dry_run: bool = False, seeds_override: Sequence[int] | None = 
                 [r["tau"] for r in res_t2["multipivot_hodgerank_s1"]["runs"]],
                 [r["tau"] for r in res_t2["pointwise_s1"]["runs"]],
             ),
-            "t2_wilcoxon_mp_vs_extract": wilcoxon_signed_rank_test(
-                [r["tau"] for r in res_t2["multipivot_hodgerank_s1"]["runs"]],
-                [r["tau"] for r in res_t2["extract_then_sort_llm"]["runs"]],
+            "t2_wilcoxon_mp_vs_extract": (
+                wilcoxon_signed_rank_test(
+                    [r["tau"] for r in res_t2["multipivot_hodgerank_s1"]["runs"]],
+                    [r["tau"] for r in res_t2["extract_then_sort_llm"]["runs"]],
+                )
+                if res_t2["extract_then_sort_llm"]["runs"]
+                else None
             ),
-            "t2_wilcoxon_mp_vs_llm_pairwise": wilcoxon_signed_rank_test(
-                [r["tau"] for r in res_t2["multipivot_hodgerank_s1"]["runs"]],
-                [r["tau"] for r in res_t2["llm_pairwise"]["runs"]],
+            "t2_wilcoxon_mp_vs_llm_pairwise": (
+                wilcoxon_signed_rank_test(
+                    [r["tau"] for r in res_t2["multipivot_hodgerank_s1"]["runs"]],
+                    [r["tau"] for r in res_t2["llm_pairwise"]["runs"]],
+                )
+                if res_t2["llm_pairwise"]["runs"]
+                else None
             ),
         },
-        "exp_s3": {
-            "short_corpus": s3_short,
-            "long_corpus": s3_long,
-        },
+        "exp_s3": (
+            {"short_corpus": s3_short, "long_corpus": s3_long} if not skip_s3 else None
+        ),
     }
 
 
@@ -547,30 +567,35 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--dry-run", action="store_true", help="5件のみの疎通確認ドライラン")
     parser.add_argument("--seeds", type=int, nargs="+", default=None, help="S1/S2/S3 のシード列（既定 42..46）")
+    parser.add_argument("--skip-llm-baselines", action="store_true", help="Extract-then-Sort と LLM Pairwise を省略する")
+    parser.add_argument("--skip-s3", action="store_true", help="Exp S3 を省略する")
     parser.add_argument("--out", type=Path, default=RESULTS_PATH, help="結果 JSON の出力先")
     args = parser.parse_args()
 
-    res = run_benchmark(dry_run=args.dry_run, seeds_override=args.seeds)
+    res = run_benchmark(
+        dry_run=args.dry_run,
+        seeds_override=args.seeds,
+        skip_llm_baselines=args.skip_llm_baselines,
+        skip_s3=args.skip_s3,
+    )
     if args.dry_run:
         print(json.dumps(res, indent=2, ensure_ascii=False))
         return
 
     args.out.write_text(json.dumps(res, indent=2, ensure_ascii=False), encoding="utf-8")
     print(f"Saved results to {args.out}")
-    print(
-        json.dumps(
-            {
-                "T1_extract_tau": res["exp_s1_s2"]["task_t1"]["extract_then_sort_llm"]["tau_mean"],
-                "T1_mp_s1_tau": res["exp_s1_s2"]["task_t1"]["multipivot_hodgerank_s1"]["tau_mean"],
-                "T2_extract_tau": res["exp_s1_s2"]["task_t2"]["extract_then_sort_llm"]["tau_mean"],
-                "T2_pointwise_tau": res["exp_s1_s2"]["task_t2"]["pointwise_s1"]["tau_mean"],
-                "T2_mp_s1_tau": res["exp_s1_s2"]["task_t2"]["multipivot_hodgerank_s1"]["tau_mean"],
-                "T2_llm_pairwise_tau": res["exp_s1_s2"]["task_t2"]["llm_pairwise"]["tau_mean"],
-                "S3_long_adaptive_token_reduction": res["exp_s3"]["long_corpus"]["adaptive_token_reduction_vs_full"],
-            },
-            indent=2,
-        )
-    )
+    brief: Dict[str, Any] = {
+        "T1_mp_s1_tau": res["exp_s1_s2"]["task_t1"]["multipivot_hodgerank_s1"]["tau_mean"],
+        "T2_pointwise_tau": res["exp_s1_s2"]["task_t2"]["pointwise_s1"]["tau_mean"],
+        "T2_mp_s1_tau": res["exp_s1_s2"]["task_t2"]["multipivot_hodgerank_s1"]["tau_mean"],
+    }
+    if res["exp_s1_s2"]["task_t2"]["extract_then_sort_llm"]["runs"]:
+        brief["T2_extract_tau"] = res["exp_s1_s2"]["task_t2"]["extract_then_sort_llm"]["tau_mean"]
+    if res["exp_s1_s2"]["task_t2"]["llm_pairwise"]["runs"]:
+        brief["T2_llm_pairwise_tau"] = res["exp_s1_s2"]["task_t2"]["llm_pairwise"]["tau_mean"]
+    if res["exp_s3"]:
+        brief["S3_long_adaptive_token_reduction"] = res["exp_s3"]["long_corpus"]["adaptive_token_reduction_vs_full"]
+    print(json.dumps(brief, indent=2))
 
 
 if __name__ == "__main__":
