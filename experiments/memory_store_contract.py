@@ -257,6 +257,40 @@ class FileMemoryStore:
         log.append(record)
         self._journal_path.write_text(json.dumps(log, ensure_ascii=False, indent=2), encoding="utf-8")
 
+    def _unlink(self, path: Path) -> None:
+        """ファイルを削除する（テストから差し替え可能なフック）。"""
+        path.unlink()
+
+    def recover(self) -> Dict[str, Any]:
+        """未完了のトランザクションから整合状態へ復旧する。
+
+        物理削除は「マニフェスト保存 → ファイル削除」の順で行うため、
+        途中で落ちても削除の続きを再実行できる（冪等）。マニフェスト保存前の
+        適用はディスク上に何も残していないので、そのまま何もしない。
+
+        Returns:
+            復旧内容のサマリ。
+        """
+        if not self._journal_path.exists():
+            return {"completed_deletes": 0, "discarded_apply_records": 0}
+        log = json.loads(self._journal_path.read_text(encoding="utf-8"))
+        manifest = self._load_manifest()
+        completed = 0
+        discarded = 0
+        for rec in log:
+            if rec.get("op") == "physical_delete":
+                if int(manifest["revision"]) >= int(rec["revision_after"]):
+                    for aid in rec.get("affected", []):
+                        path = self._entry_path(aid)
+                        if path.exists():
+                            self._unlink(path)
+                            completed += 1
+                # マニフェスト保存前なら何も削除されていない（no-op）
+            elif rec.get("op") == "apply" and int(manifest["revision"]) == int(rec["revision_before"]):
+                # マニフェスト保存前に落ちた適用 → ディスク上は未変更
+                discarded += 1
+        return {"completed_deletes": completed, "discarded_apply_records": discarded}
+
     def put(self, entry: MemoryEntry) -> None:
         """エントリを書き込む補助メソッド（契約外・ハーネスやテスト用）。"""
         entry.validate()
@@ -358,15 +392,17 @@ class FileMemoryStore:
 
         manifest_before = json.loads(json.dumps(manifest))
         for aid in affected:
-            path = self._entry_path(aid)
-            if path.exists():
-                path.unlink()
             manifest["status"].pop(aid, None)
             manifest["tombstones"][aid] = {"deleted_at": __import__("datetime").datetime.now().isoformat(timespec="seconds"), "reason": "physical delete", "root": entry_id}
         manifest["revision"] = int(manifest["revision"]) + 1
         self._journal({"op": "physical_delete", "root": entry_id, "affected": affected,
                        "revision_before": manifest_before["revision"], "revision_after": manifest["revision"]})
+        # マニフェストを先に確定させる（途中で落ちても recover() が削除を再実行できる）
         self._save_manifest(manifest)
+        for aid in affected:
+            path = self._entry_path(aid)
+            if path.exists():
+                self._unlink(path)
         return {"deleted": len(affected), "physical": True, "cascade": affected[1:]}
 
     def capabilities(self) -> StoreCapabilities:

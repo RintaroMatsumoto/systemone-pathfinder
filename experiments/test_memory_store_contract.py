@@ -129,5 +129,49 @@ class TestFileMemoryStoreContract(unittest.TestCase):
             self.store.put(make_entry("bad2", sensitivity="top-secret"))
 
 
+    def test_apply_crash_before_manifest_commit(self) -> None:
+        self.store.put(make_entry("m1"))
+        original = self.store._save_manifest
+
+        def flaky(manifest):
+            raise OSError("simulated crash")
+
+        self.store._save_manifest = flaky  # type: ignore[method-assign]
+        with self.assertRaises(OSError):
+            self.store.apply(MemoryManifest(revision=0, decisions=[ManifestDecision("m1", "archive")]))
+        self.store._save_manifest = original  # type: ignore[method-assign]
+
+        rec = self.store.recover()
+        self.assertEqual(rec["discarded_apply_records"], 1)
+        manifest = json.loads((self.root / "manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["revision"], 0)  # ディスク上は未変更
+        # 復旧後は同じマニフェストを再適用できる
+        self.store.apply(MemoryManifest(revision=0, decisions=[ManifestDecision("m1", "archive")]))
+        self.assertEqual(self.store.read("m1").status, "archived")
+
+    def test_recover_completes_interrupted_physical_delete(self) -> None:
+        self.store.put(make_entry("raw"))
+        self.store.put(make_entry("summary", derived_from=["raw"]))
+        original = self.store._unlink
+        calls = {"n": 0}
+
+        def flaky_unlink(path):
+            calls["n"] += 1
+            if calls["n"] >= 2:
+                raise OSError("simulated crash mid-delete")
+            original(path)
+
+        self.store._unlink = flaky_unlink  # type: ignore[method-assign]
+        with self.assertRaises(OSError):
+            self.store.delete("raw", physical=True)
+        self.store._unlink = original  # type: ignore[method-assign]
+        remaining = list((self.root / "entries").glob("*.md"))
+        self.assertEqual(len(remaining), 1)  # 片方だけ消えている
+
+        rec = self.store.recover()
+        self.assertGreaterEqual(rec["completed_deletes"], 1)
+        self.assertEqual(list((self.root / "entries").glob("*.md")), [])
+
+
 if __name__ == "__main__":
     unittest.main()
