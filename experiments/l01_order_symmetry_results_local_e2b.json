@@ -1,0 +1,832 @@
+{
+  "experiment": "L-01 order symmetry vs CurlRatio",
+  "criterion": "Sort from OLDER/INITIAL version to NEWEST/REVISED version.",
+  "n_clusters": 6,
+  "items_per_cluster": 6,
+  "seed": 42,
+  "clusters": [
+    {
+      "n_items": 6,
+      "n_pairs": 15,
+      "mean_symmetry_error": 0.0652,
+      "mean_abs_log_odds_asymmetry": 1.4387,
+      "curl_ratio_raw": 0.1551,
+      "curl_ratio_symmetric": 0.2119,
+      "tau_raw": 1.0,
+      "tau_symmetric": 1.0,
+      "tau_improvement": 0.0,
+      "api_calls_raw": 2,
+      "api_calls_symmetric": 17,
+      "pairs": [
+        {
+          "a": "経費精算規程_v1",
+          "b": "経費精算規程_v2",
+          "p_ab": 0.9348,
+          "p_ba": 0.1047,
+          "symmetry_error": 0.0395,
+          "log_odds_asymmetry": 0.5168
+        },
+        {
+          "a": "経費精算規程_v1",
+          "b": "経費精算規程_v3",
+          "p_ab": 0.9633,
+          "p_ba": 0.1026,
+          "symmetry_error": 0.0659,
+          "log_odds_asymmetry": 1.0989
+        },
+        {
+          "a": "経費精算規程_v1",
+          "b": "経費精算規程_v4",
+          "p_ab": 0.9835,
+          "p_ba": 0.0877,
+          "symmetry_error": 0.0712,
+          "log_odds_asymmetry": 1.7457
+        },
+        {
+          "a": "経費精算規程_v1",
+          "b": "経費精算規程_v5",
+          "p_ab": 0.9751,
+          "p_ba": 0.1076,
+          "symmetry_error": 0.0827,
+          "log_odds_asymmetry": 1.5522
+        },
+        {
+          "a": "経費精算規程_v1",
+          "b": "経費精算規程_v6",
+          "p_ab": 0.9792,
+          "p_ba": 0.0766,
+          "symmetry_error": 0.0558,
+          "log_odds_asymmetry": 1.3623
+        },
+        {
+          "a": "経費精算規程_v2",
+          "b": "経費精算規程_v3",
+          "p_ab": 0.9569,
+          "p_ba": 0.1115,
+          "symmetry_error": 0.0684,
+          "log_odds_asymmetry": 1.0247
+        },
+        {
+          "a": "経費精算規程_v2",
+          "b": "経費精算規程_v4",
+          "p_ab": 0.9851,
+          "p_ba": 0.0951,
+          "symmetry_error": 0.0802,
+          "log_odds_asymmetry": 1.9385
+        },
+        {
+          "a": "経費精算規程_v2",
+          "b": "経費精算規程_v5",
+          "p_ab": 0.9792,
+          "p_ba": 0.1379,
+          "symmetry_error": 0.1171,
+          "log_odds_asymmetry": 2.0189
+        },
+        {
+          "a": "経費精算規程_v2",
+          "b": "経費精算規程_v6",
+          "p_ab": 0.9792,
+          "p_ba": 0.1326,
+          "symmetry_error": 0.1118,
+          "log_odds_asymmetry": 1.9736
+        },
+        {
+          "a": "経費精算規程_v3",
+          "b": "経費精算規程_v4",
+          "p_ab": 0.9859,
+          "p_ba": 0.0547,
+          "symmetry_error": 0.0406,
+          "log_odds_asymmetry": 1.3977
+        },
+        {
+          "a": "経費精算規程_v3",
+          "b": "経費精算規程_v5",
+          "p_ab": 0.9864,
+          "p_ba": 0.0735,
+          "symmetry_error": 0.0599,
+          "log_odds_asymmetry": 1.7499
+        },
+        {
+          "a": "経費精算規程_v3",
+          "b": "経費精算規程_v6",
+          "p_ab": 0.9878,
+          "p_ba": 0.071,
+          "symmetry_error": 0.0588,
+          "log_odds_asymmetry": 1.8226
+        },
+        {
+          "a": "経費精算規程_v4",
+          "b": "経費精算規程_v5",
+          "p_ab": 0.9844,
+          "p_ba": 0.095,
+          "symmetry_error": 0.0794,
+          "log_odds_asymmetry": 1.8907
+        },
+        {
+          "a": "経費精算規程_v4",
+          "b": "経費精算規程_v6",
+          "p_ab": 0.9858,
+          "p_ba": 0.0517,
+          "symmetry_error": 0.0375,
+          "log_odds_asymmetry": 1.331
+        },
+        {
+          "a": "経費精算規程_v5",
+          "b": "経費精算規程_v6",
+          "p_ab": 0.9429,
+          "p_ba": 0.0662,
+          "symmetry_error": 0.0091,
+          "log_odds_asymmetry": 0.1576
+        }
+      ]
+    },
+    {
+      "n_items": 6,
+      "n_pairs": 15,
+      "mean_symmetry_error": 0.0618,
+      "mean_abs_log_odds_asymmetry": 1.3341,
+      "curl_ratio_raw": 0.1473,
+      "curl_ratio_symmetric": 0.1932,
+      "tau_raw": 1.0,
+      "tau_symmetric": 1.0,
+      "tau_improvement": 0.0,
+      "api_calls_raw": 2,
+      "api_calls_symmetric": 17,
+      "pairs": [
+        {
+          "a": "情報セキュリティ規程_v1",
+          "b": "情報セキュリティ規程_v2",
+          "p_ab": 0.9648,
+          "p_ba": 0.0814,
+          "symmetry_error": 0.0462,
+          "log_odds_asymmetry": 0.8874
+        },
+        {
+          "a": "情報セキュリティ規程_v1",
+          "b": "情報セキュリティ規程_v3",
+          "p_ab": 0.9751,
+          "p_ba": 0.0988,
+          "symmetry_error": 0.0739,
+          "log_odds_asymmetry": 1.457
+        },
+        {
+          "a": "情報セキュリティ規程_v1",
+          "b": "情報セキュリティ規程_v4",
+          "p_ab": 0.9834,
+          "p_ba": 0.0696,
+          "symmetry_error": 0.053,
+          "log_odds_asymmetry": 1.4888
+        },
+        {
+          "a": "情報セキュリティ規程_v1",
+          "b": "情報セキュリティ規程_v5",
+          "p_ab": 0.9827,
+          "p_ba": 0.1085,
+          "symmetry_error": 0.0912,
+          "log_odds_asymmetry": 1.9334
+        },
+        {
+          "a": "情報セキュリティ規程_v1",
+          "b": "情報セキュリティ規程_v6",
+          "p_ab": 0.9792,
+          "p_ba": 0.0896,
+          "symmetry_error": 0.0688,
+          "log_odds_asymmetry": 1.5333
+        },
+        {
+          "a": "情報セキュリティ規程_v2",
+          "b": "情報セキュリティ規程_v3",
+          "p_ab": 0.9394,
+          "p_ba": 0.1066,
+          "symmetry_error": 0.046,
+          "log_odds_asymmetry": 0.615
+        },
+        {
+          "a": "情報セキュリティ規程_v2",
+          "b": "情報セキュリティ規程_v4",
+          "p_ab": 0.9727,
+          "p_ba": 0.072,
+          "symmetry_error": 0.0447,
+          "log_odds_asymmetry": 1.0168
+        },
+        {
+          "a": "情報セキュリティ規程_v2",
+          "b": "情報セキュリティ規程_v5",
+          "p_ab": 0.9801,
+          "p_ba": 0.1411,
+          "symmetry_error": 0.1212,
+          "log_odds_asymmetry": 2.0908
+        },
+        {
+          "a": "情報セキュリティ規程_v2",
+          "b": "情報セキュリティ規程_v6",
+          "p_ab": 0.974,
+          "p_ba": 0.1219,
+          "symmetry_error": 0.0959,
+          "log_odds_asymmetry": 1.6488
+        },
+        {
+          "a": "情報セキュリティ規程_v3",
+          "b": "情報セキュリティ規程_v4",
+          "p_ab": 0.9584,
+          "p_ba": 0.063,
+          "symmetry_error": 0.0214,
+          "log_odds_asymmetry": 0.4376
+        },
+        {
+          "a": "情報セキュリティ規程_v3",
+          "b": "情報セキュリティ規程_v5",
+          "p_ab": 0.9851,
+          "p_ba": 0.0798,
+          "symmetry_error": 0.0649,
+          "log_odds_asymmetry": 1.7463
+        },
+        {
+          "a": "情報セキュリティ規程_v3",
+          "b": "情報セキュリティ規程_v6",
+          "p_ab": 0.9835,
+          "p_ba": 0.0798,
+          "symmetry_error": 0.0633,
+          "log_odds_asymmetry": 1.6427
+        },
+        {
+          "a": "情報セキュリティ規程_v4",
+          "b": "情報セキュリティ規程_v5",
+          "p_ab": 0.9836,
+          "p_ba": 0.0755,
+          "symmetry_error": 0.0591,
+          "log_odds_asymmetry": 1.5888
+        },
+        {
+          "a": "情報セキュリティ規程_v4",
+          "b": "情報セキュリティ規程_v6",
+          "p_ab": 0.9836,
+          "p_ba": 0.0597,
+          "symmetry_error": 0.0433,
+          "log_odds_asymmetry": 1.3371
+        },
+        {
+          "a": "情報セキュリティ規程_v5",
+          "b": "情報セキュリティ規程_v6",
+          "p_ab": 0.9546,
+          "p_ba": 0.0788,
+          "symmetry_error": 0.0334,
+          "log_odds_asymmetry": 0.587
+        }
+      ]
+    },
+    {
+      "n_items": 6,
+      "n_pairs": 15,
+      "mean_symmetry_error": 0.0653,
+      "mean_abs_log_odds_asymmetry": 1.3452,
+      "curl_ratio_raw": 0.1551,
+      "curl_ratio_symmetric": 0.2067,
+      "tau_raw": 1.0,
+      "tau_symmetric": 1.0,
+      "tau_improvement": 0.0,
+      "api_calls_raw": 2,
+      "api_calls_symmetric": 17,
+      "pairs": [
+        {
+          "a": "採用面接手順_v1",
+          "b": "採用面接手順_v2",
+          "p_ab": 0.9603,
+          "p_ba": 0.1208,
+          "symmetry_error": 0.0811,
+          "log_odds_asymmetry": 1.201
+        },
+        {
+          "a": "採用面接手順_v1",
+          "b": "採用面接手順_v3",
+          "p_ab": 0.9835,
+          "p_ba": 0.0836,
+          "symmetry_error": 0.0671,
+          "log_odds_asymmetry": 1.6933
+        },
+        {
+          "a": "採用面接手順_v1",
+          "b": "採用面接手順_v4",
+          "p_ab": 0.9792,
+          "p_ba": 0.0882,
+          "symmetry_error": 0.0674,
+          "log_odds_asymmetry": 1.516
+        },
+        {
+          "a": "採用面接手順_v1",
+          "b": "採用面接手順_v5",
+          "p_ab": 0.9865,
+          "p_ba": 0.1,
+          "symmetry_error": 0.0865,
+          "log_odds_asymmetry": 2.0942
+        },
+        {
+          "a": "採用面接手順_v1",
+          "b": "採用面接手順_v6",
+          "p_ab": 0.9843,
+          "p_ba": 0.0829,
+          "symmetry_error": 0.0672,
+          "log_odds_asymmetry": 1.7347
+        },
+        {
+          "a": "採用面接手順_v2",
+          "b": "採用面接手順_v3",
+          "p_ab": 0.9618,
+          "p_ba": 0.0744,
+          "symmetry_error": 0.0362,
+          "log_odds_asymmetry": 0.705
+        },
+        {
+          "a": "採用面接手順_v2",
+          "b": "採用面接手順_v4",
+          "p_ab": 0.9634,
+          "p_ba": 0.1197,
+          "symmetry_error": 0.0831,
+          "log_odds_asymmetry": 1.2751
+        },
+        {
+          "a": "採用面接手順_v2",
+          "b": "採用面接手順_v5",
+          "p_ab": 0.9834,
+          "p_ba": 0.1166,
+          "symmetry_error": 0.1,
+          "log_odds_asymmetry": 2.0566
+        },
+        {
+          "a": "採用面接手順_v2",
+          "b": "採用面接手順_v6",
+          "p_ab": 0.9715,
+          "p_ba": 0.098,
+          "symmetry_error": 0.0695,
+          "log_odds_asymmetry": 1.3093
+        },
+        {
+          "a": "採用面接手順_v3",
+          "b": "採用面接手順_v4",
+          "p_ab": 0.974,
+          "p_ba": 0.0669,
+          "symmetry_error": 0.0409,
+          "log_odds_asymmetry": 0.988
+        },
+        {
+          "a": "採用面接手順_v3",
+          "b": "採用面接手順_v5",
+          "p_ab": 0.9819,
+          "p_ba": 0.0781,
+          "symmetry_error": 0.06,
+          "log_odds_asymmetry": 1.5251
+        },
+        {
+          "a": "採用面接手順_v3",
+          "b": "採用面接手順_v6",
+          "p_ab": 0.9801,
+          "p_ba": 0.0684,
+          "symmetry_error": 0.0485,
+          "log_odds_asymmetry": 1.2854
+        },
+        {
+          "a": "採用面接手順_v4",
+          "b": "採用面接手順_v5",
+          "p_ab": 0.9552,
+          "p_ba": 0.1437,
+          "symmetry_error": 0.0989,
+          "log_odds_asymmetry": 1.2748
+        },
+        {
+          "a": "採用面接手順_v4",
+          "b": "採用面接手順_v6",
+          "p_ab": 0.9663,
+          "p_ba": 0.0816,
+          "symmetry_error": 0.0479,
+          "log_odds_asymmetry": 0.9352
+        },
+        {
+          "a": "採用面接手順_v5",
+          "b": "採用面接手順_v6",
+          "p_ab": 0.9663,
+          "p_ba": 0.0589,
+          "symmetry_error": 0.0252,
+          "log_odds_asymmetry": 0.5848
+        }
+      ]
+    },
+    {
+      "n_items": 6,
+      "n_pairs": 15,
+      "mean_symmetry_error": 0.0536,
+      "mean_abs_log_odds_asymmetry": 1.34,
+      "curl_ratio_raw": 0.1303,
+      "curl_ratio_symmetric": 0.1905,
+      "tau_raw": 0.8667,
+      "tau_symmetric": 1.0,
+      "tau_improvement": 0.1333,
+      "api_calls_raw": 2,
+      "api_calls_symmetric": 17,
+      "pairs": [
+        {
+          "a": "請求書処理フロー_v1",
+          "b": "請求書処理フロー_v2",
+          "p_ab": 0.979,
+          "p_ba": 0.1047,
+          "symmetry_error": 0.0837,
+          "log_odds_asymmetry": 1.6959
+        },
+        {
+          "a": "請求書処理フロー_v1",
+          "b": "請求書処理フロー_v3",
+          "p_ab": 0.9842,
+          "p_ba": 0.0932,
+          "symmetry_error": 0.0774,
+          "log_odds_asymmetry": 1.8566
+        },
+        {
+          "a": "請求書処理フロー_v1",
+          "b": "請求書処理フロー_v4",
+          "p_ab": 0.9843,
+          "p_ba": 0.0597,
+          "symmetry_error": 0.044,
+          "log_odds_asymmetry": 1.3814
+        },
+        {
+          "a": "請求書処理フロー_v1",
+          "b": "請求書処理フロー_v5",
+          "p_ab": 0.9858,
+          "p_ba": 0.0669,
+          "symmetry_error": 0.0527,
+          "log_odds_asymmetry": 1.6049
+        },
+        {
+          "a": "請求書処理フロー_v1",
+          "b": "請求書処理フロー_v6",
+          "p_ab": 0.9883,
+          "p_ba": 0.0756,
+          "symmetry_error": 0.0639,
+          "log_odds_asymmetry": 1.9327
+        },
+        {
+          "a": "請求書処理フロー_v2",
+          "b": "請求書処理フロー_v3",
+          "p_ab": 0.9308,
+          "p_ba": 0.1358,
+          "symmetry_error": 0.0666,
+          "log_odds_asymmetry": 0.7484
+        },
+        {
+          "a": "請求書処理フロー_v2",
+          "b": "請求書処理フロー_v4",
+          "p_ab": 0.9802,
+          "p_ba": 0.0748,
+          "symmetry_error": 0.055,
+          "log_odds_asymmetry": 1.3869
+        },
+        {
+          "a": "請求書処理フロー_v2",
+          "b": "請求書処理フロー_v5",
+          "p_ab": 0.9819,
+          "p_ba": 0.0904,
+          "symmetry_error": 0.0723,
+          "log_odds_asymmetry": 1.6848
+        },
+        {
+          "a": "請求書処理フロー_v2",
+          "b": "請求書処理フロー_v6",
+          "p_ab": 0.9751,
+          "p_ba": 0.1046,
+          "symmetry_error": 0.0797,
+          "log_odds_asymmetry": 1.5205
+        },
+        {
+          "a": "請求書処理フロー_v3",
+          "b": "請求書処理フロー_v4",
+          "p_ab": 0.9819,
+          "p_ba": 0.0565,
+          "symmetry_error": 0.0384,
+          "log_odds_asymmetry": 1.1782
+        },
+        {
+          "a": "請求書処理フロー_v3",
+          "b": "請求書処理フロー_v5",
+          "p_ab": 0.9877,
+          "p_ba": 0.0533,
+          "symmetry_error": 0.041,
+          "log_odds_asymmetry": 1.5087
+        },
+        {
+          "a": "請求書処理フロー_v3",
+          "b": "請求書処理フロー_v6",
+          "p_ab": 0.9858,
+          "p_ba": 0.0661,
+          "symmetry_error": 0.0519,
+          "log_odds_asymmetry": 1.592
+        },
+        {
+          "a": "請求書処理フロー_v4",
+          "b": "請求書処理フロー_v5",
+          "p_ab": 0.9751,
+          "p_ba": 0.0682,
+          "symmetry_error": 0.0433,
+          "log_odds_asymmetry": 1.053
+        },
+        {
+          "a": "請求書処理フロー_v4",
+          "b": "請求書処理フロー_v6",
+          "p_ab": 0.9772,
+          "p_ba": 0.0494,
+          "symmetry_error": 0.0266,
+          "log_odds_asymmetry": 0.8008
+        },
+        {
+          "a": "請求書処理フロー_v5",
+          "b": "請求書処理フロー_v6",
+          "p_ab": 0.9512,
+          "p_ba": 0.0565,
+          "symmetry_error": 0.0077,
+          "log_odds_asymmetry": 0.1546
+        }
+      ]
+    },
+    {
+      "n_items": 6,
+      "n_pairs": 15,
+      "mean_symmetry_error": 0.0628,
+      "mean_abs_log_odds_asymmetry": 1.6384,
+      "curl_ratio_raw": 0.1611,
+      "curl_ratio_symmetric": 0.1901,
+      "tau_raw": 1.0,
+      "tau_symmetric": 1.0,
+      "tau_improvement": 0.0,
+      "api_calls_raw": 2,
+      "api_calls_symmetric": 17,
+      "pairs": [
+        {
+          "a": "障害対応手順_v1",
+          "b": "障害対応手順_v2",
+          "p_ab": 0.9663,
+          "p_ba": 0.1306,
+          "symmetry_error": 0.0969,
+          "log_odds_asymmetry": 1.4603
+        },
+        {
+          "a": "障害対応手順_v1",
+          "b": "障害対応手順_v3",
+          "p_ab": 0.9851,
+          "p_ba": 0.085,
+          "symmetry_error": 0.0701,
+          "log_odds_asymmetry": 1.8151
+        },
+        {
+          "a": "障害対応手順_v1",
+          "b": "障害対応手順_v4",
+          "p_ab": 0.9895,
+          "p_ba": 0.0696,
+          "symmetry_error": 0.0591,
+          "log_odds_asymmetry": 1.953
+        },
+        {
+          "a": "障害対応手順_v1",
+          "b": "障害対応手順_v5",
+          "p_ab": 0.9901,
+          "p_ba": 0.0798,
+          "symmetry_error": 0.0699,
+          "log_odds_asymmetry": 2.1602
+        },
+        {
+          "a": "障害対応手順_v1",
+          "b": "障害対応手順_v6",
+          "p_ab": 0.9895,
+          "p_ba": 0.069,
+          "symmetry_error": 0.0585,
+          "log_odds_asymmetry": 1.9437
+        },
+        {
+          "a": "障害対応手順_v2",
+          "b": "障害対応手順_v3",
+          "p_ab": 0.9618,
+          "p_ba": 0.0969,
+          "symmetry_error": 0.0587,
+          "log_odds_asymmetry": 0.9938
+        },
+        {
+          "a": "障害対応手順_v2",
+          "b": "障害対応手順_v4",
+          "p_ab": 0.981,
+          "p_ba": 0.081,
+          "symmetry_error": 0.062,
+          "log_odds_asymmetry": 1.5153
+        },
+        {
+          "a": "障害対応手順_v2",
+          "b": "障害対応手順_v5",
+          "p_ab": 0.9852,
+          "p_ba": 0.1126,
+          "symmetry_error": 0.0978,
+          "log_odds_asymmetry": 2.1338
+        },
+        {
+          "a": "障害対応手順_v2",
+          "b": "障害対応手順_v6",
+          "p_ab": 0.9819,
+          "p_ba": 0.0924,
+          "symmetry_error": 0.0743,
+          "log_odds_asymmetry": 1.7089
+        },
+        {
+          "a": "障害対応手順_v3",
+          "b": "障害対応手順_v4",
+          "p_ab": 0.9811,
+          "p_ba": 0.0679,
+          "symmetry_error": 0.049,
+          "log_odds_asymmetry": 1.3301
+        },
+        {
+          "a": "障害対応手順_v3",
+          "b": "障害対応手順_v5",
+          "p_ab": 0.9884,
+          "p_ba": 0.0638,
+          "symmetry_error": 0.0522,
+          "log_odds_asymmetry": 1.759
+        },
+        {
+          "a": "障害対応手順_v3",
+          "b": "障害対応手順_v6",
+          "p_ab": 0.9871,
+          "p_ba": 0.0636,
+          "symmetry_error": 0.0507,
+          "log_odds_asymmetry": 1.6481
+        },
+        {
+          "a": "障害対応手順_v4",
+          "b": "障害対応手順_v5",
+          "p_ab": 0.9828,
+          "p_ba": 0.0797,
+          "symmetry_error": 0.0625,
+          "log_odds_asymmetry": 1.5991
+        },
+        {
+          "a": "障害対応手順_v4",
+          "b": "障害対応手順_v6",
+          "p_ab": 0.989,
+          "p_ba": 0.0535,
+          "symmetry_error": 0.0425,
+          "log_odds_asymmetry": 1.6257
+        },
+        {
+          "a": "障害対応手順_v5",
+          "b": "障害対応手順_v6",
+          "p_ab": 0.9739,
+          "p_ba": 0.0636,
+          "symmetry_error": 0.0375,
+          "log_odds_asymmetry": 0.9299
+        }
+      ]
+    },
+    {
+      "n_items": 6,
+      "n_pairs": 15,
+      "mean_symmetry_error": 0.0738,
+      "mean_abs_log_odds_asymmetry": 1.2295,
+      "curl_ratio_raw": 0.1371,
+      "curl_ratio_symmetric": 0.1861,
+      "tau_raw": 1.0,
+      "tau_symmetric": 1.0,
+      "tau_improvement": 0.0,
+      "api_calls_raw": 2,
+      "api_calls_symmetric": 17,
+      "pairs": [
+        {
+          "a": "研修カリキュラム_v1",
+          "b": "研修カリキュラム_v2",
+          "p_ab": 0.9216,
+          "p_ba": 0.1451,
+          "symmetry_error": 0.0667,
+          "log_odds_asymmetry": 0.6907
+        },
+        {
+          "a": "研修カリキュラム_v1",
+          "b": "研修カリキュラム_v3",
+          "p_ab": 0.9702,
+          "p_ba": 0.1219,
+          "symmetry_error": 0.0921,
+          "log_odds_asymmetry": 1.5084
+        },
+        {
+          "a": "研修カリキュラム_v1",
+          "b": "研修カリキュラム_v4",
+          "p_ab": 0.981,
+          "p_ba": 0.1076,
+          "symmetry_error": 0.0886,
+          "log_odds_asymmetry": 1.8286
+        },
+        {
+          "a": "研修カリキュラム_v1",
+          "b": "研修カリキュラム_v5",
+          "p_ab": 0.9791,
+          "p_ba": 0.1282,
+          "symmetry_error": 0.1073,
+          "log_odds_asymmetry": 1.9299
+        },
+        {
+          "a": "研修カリキュラム_v1",
+          "b": "研修カリキュラム_v6",
+          "p_ab": 0.9716,
+          "p_ba": 0.0988,
+          "symmetry_error": 0.0704,
+          "log_odds_asymmetry": 1.3219
+        },
+        {
+          "a": "研修カリキュラム_v2",
+          "b": "研修カリキュラム_v3",
+          "p_ab": 0.9419,
+          "p_ba": 0.1306,
+          "symmetry_error": 0.0725,
+          "log_odds_asymmetry": 0.8901
+        },
+        {
+          "a": "研修カリキュラム_v2",
+          "b": "研修カリキュラム_v4",
+          "p_ab": 0.9739,
+          "p_ba": 0.1146,
+          "symmetry_error": 0.0885,
+          "log_odds_asymmetry": 1.5748
+        },
+        {
+          "a": "研修カリキュラム_v2",
+          "b": "研修カリキュラム_v5",
+          "p_ab": 0.9649,
+          "p_ba": 0.1726,
+          "symmetry_error": 0.1375,
+          "log_odds_asymmetry": 1.7465
+        },
+        {
+          "a": "研修カリキュラム_v2",
+          "b": "研修カリキュラム_v6",
+          "p_ab": 0.9649,
+          "p_ba": 0.0969,
+          "symmetry_error": 0.0618,
+          "log_odds_asymmetry": 1.0817
+        },
+        {
+          "a": "研修カリキュラム_v3",
+          "b": "研修カリキュラム_v4",
+          "p_ab": 0.9619,
+          "p_ba": 0.0941,
+          "symmetry_error": 0.056,
+          "log_odds_asymmetry": 0.9641
+        },
+        {
+          "a": "研修カリキュラム_v3",
+          "b": "研修カリキュラム_v5",
+          "p_ab": 0.975,
+          "p_ba": 0.1115,
+          "symmetry_error": 0.0865,
+          "log_odds_asymmetry": 1.5881
+        },
+        {
+          "a": "研修カリキュラム_v3",
+          "b": "研修カリキュラム_v6",
+          "p_ab": 0.9499,
+          "p_ba": 0.096,
+          "symmetry_error": 0.0459,
+          "log_odds_asymmetry": 0.6999
+        },
+        {
+          "a": "研修カリキュラム_v4",
+          "b": "研修カリキュラム_v5",
+          "p_ab": 0.974,
+          "p_ba": 0.1036,
+          "symmetry_error": 0.0776,
+          "log_odds_asymmetry": 1.4655
+        },
+        {
+          "a": "研修カリキュラム_v4",
+          "b": "研修カリキュラム_v6",
+          "p_ab": 0.9716,
+          "p_ba": 0.0693,
+          "symmetry_error": 0.0409,
+          "log_odds_asymmetry": 0.9351
+        },
+        {
+          "a": "研修カリキュラム_v5",
+          "b": "研修カリキュラム_v6",
+          "p_ab": 0.9304,
+          "p_ba": 0.085,
+          "symmetry_error": 0.0154,
+          "log_odds_asymmetry": 0.2166
+        }
+      ]
+    }
+  ],
+  "correlations": {
+    "curl_vs_symmetry_error_pearson": 0.2073,
+    "curl_vs_symmetry_error_spearman": 0.2571,
+    "curl_vs_tau_improvement_pearson": -0.7168,
+    "curl_vs_tau_improvement_spearman": -0.4857
+  },
+  "summary": {
+    "mean_symmetry_error": 0.0638,
+    "mean_curl_ratio_raw": 0.1477,
+    "mean_tau_raw": 0.9778,
+    "mean_tau_symmetric": 1.0
+  },
+  "provider": "systemone"
+}
