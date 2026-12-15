@@ -177,15 +177,28 @@ def _gemini_generate(prompt: str, model: str, max_tokens: int = 128, attempts: i
     raise RuntimeError("unreachable")
 
 
-def qa_question(question: str, kept_texts: List[str], gold_answers: Sequence[str], model: str) -> Dict[str, Any]:
-    """残った記憶だけを文脈に回答を生成し、正解文字列の包含で採点する。"""
+def qa_question(
+    question: str,
+    kept_texts: List[str],
+    gold_answers: Sequence[str],
+    model: str,
+    backend: str = "api",
+) -> Dict[str, Any]:
+    """残った記憶だけを文脈に回答を生成し、正解文字列の包含で採点する。
+
+    backend="vertex" は LongMemEval ハーネスの Vertex 生成（ADC 認証）を再利用する。
+    """
     context = "\n".join(kept_texts)[:100000]
-    answer = _gemini_generate(
+    prompt = (
         "Answer the question using ONLY the facts below. Give the entity name only.\n\n"
-        f"Facts:\n{context}\n\nQuestion: {question}\nAnswer:",
-        model=model,
-        max_tokens=64,
+        f"Facts:\n{context}\n\nQuestion: {question}\nAnswer:"
     )
+    if backend == "vertex":
+        from longmemeval_harness import _vertex_generate
+
+        answer = _vertex_generate(prompt, model=model, max_tokens=64)
+    else:
+        answer = _gemini_generate(prompt, model=model, max_tokens=64)
     norm = _normalize(answer)
     golds = [_normalize(g) for g in gold_answers if g]
     correct = any(g and g in norm for g in golds)
@@ -208,6 +221,7 @@ def evaluate_row(
     qa: bool = False,
     qa_model: str = "gemini-3.5-flash-lite",
     qa_limit: int = 0,
+    qa_backend: str = "api",
     reuse_kept: Optional[set] = None,
 ) -> Dict[str, Any]:
     """1 条件をキュレーションし、記憶側指標（と任意で QA）を返す。"""
@@ -263,7 +277,7 @@ def evaluate_row(
         }
         if qa:
             kept_texts = [by_id[eid].text for eid in sorted(kept, key=lambda x: int(x.split("_")[1]))]
-            rec.update(qa_question(q, kept_texts, golds, qa_model))
+            rec.update(qa_question(q, kept_texts, golds, qa_model, backend=qa_backend))
         per_question.append(rec)
 
     n = max(1, len(per_question))
@@ -323,6 +337,7 @@ def main(argv: List[str] | None = None) -> int:
     parser.add_argument("--symmetric", action="store_true", help="Stage 3 の両方向評価")
     parser.add_argument("--qa", action="store_true", help="残った記憶から回答を生成し正解文字列で採点する（要 GEMINI_API_KEY）")
     parser.add_argument("--qa-model", type=str, default="gemini-3.5-flash-lite")
+    parser.add_argument("--qa-backend", choices=["api", "vertex"], default="api", help="QA 生成の経路（vertex は VERTEX_PROJECT_ID が必要）")
     parser.add_argument("--qa-limit", type=int, default=0, help="各条件で QA する質問数の上限")
     parser.add_argument("--reuse", type=Path, default=None, help="同一文脈の先行結果 JSON からキュレーション結果を再利用する")
     parser.add_argument("--out", type=Path, default=RESULTS_PATH)
@@ -364,6 +379,7 @@ def main(argv: List[str] | None = None) -> int:
             qa=args.qa,
             qa_model=args.qa_model,
             qa_limit=args.qa_limit,
+            qa_backend=args.qa_backend,
         )
         printable = {k: v for k, v in out["summary"].items() if k != "kept_ids"}
         print(json.dumps(printable, ensure_ascii=False), flush=True)
