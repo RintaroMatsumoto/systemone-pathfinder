@@ -1,7 +1,7 @@
 ---
 title: "The Agent Ignored Undo and Ran Move-Item Instead: Lessons from Breaking and Fixing an MCP Server and Skills"
 tags: ai, mcp, llm, python
-published: false
+published: true
 github_url: "https://github.com/RintaroMatsumoto/systemone-pathfinder"
 ---
 
