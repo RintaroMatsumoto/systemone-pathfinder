@@ -29,7 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from memory_store_contract import FileMemoryStore, MemoryEntry  # noqa: E402
-from sleep_memory_core import curate_memory  # noqa: E402
+from sleep_memory_core import TEMPORAL_MODES, curate_memory  # noqa: E402
 from systemone_pathfinder.client import DecisionClient, MockDecisionClient  # noqa: E402
 
 DATA_PATH = Path(__file__).resolve().parent / "data" / "longmemeval" / "longmemeval_oracle.json"
@@ -140,7 +140,19 @@ def qa_instance(instance: Dict[str, Any], kept_texts: List[str]) -> Dict[str, An
 
 
 def evaluate_instance(
-    client: DecisionClient, instance: Dict[str, Any], batch_size: int = 5, cluster_sim_threshold: float = 0.3, policy: str = CONVERSATIONAL_POLICY, keep_threshold: float = 0.55, symmetric: bool = False, stage3_client: Optional[DecisionClient] = None, stage3_escalation_mode: str = "always", escalation_curl_threshold: float = 0.15, escalation_score_margin: float = 0.5
+    client: DecisionClient,
+    instance: Dict[str, Any],
+    batch_size: int = 5,
+    cluster_sim_threshold: float = 0.3,
+    policy: str = CONVERSATIONAL_POLICY,
+    keep_threshold: float = 0.55,
+    symmetric: bool = False,
+    stage3_client: Optional[DecisionClient] = None,
+    stage3_escalation_mode: str = "always",
+    escalation_curl_threshold: float = 0.15,
+    escalation_score_margin: float = 0.5,
+    temporal_mode: str = "content_only",
+    temporal_prior_weight: float = 1.0,
 ) -> Dict[str, Any]:
     """1 インスタンスをキュレーションし、根拠セッションの保持率を返す。"""
     entries = instance_to_entries(instance)
@@ -158,6 +170,8 @@ def evaluate_instance(
         stage3_escalation_mode=stage3_escalation_mode,
         escalation_curl_threshold=escalation_curl_threshold,
         escalation_score_margin=escalation_score_margin,
+        stage3_temporal_mode=temporal_mode,
+        temporal_prior_weight=temporal_prior_weight,
     )
     wall_s = time.perf_counter() - t0
 
@@ -230,6 +244,8 @@ def main(argv: List[str] | None = None) -> int:
     parser.add_argument("--escalation-mode", choices=["always", "uncertain_only"], default="always")
     parser.add_argument("--escalation-curl-threshold", type=float, default=0.15)
     parser.add_argument("--escalation-score-margin", type=float, default=0.5)
+    parser.add_argument("--temporal-mode", choices=list(TEMPORAL_MODES), default="prompt", help="Stage 3 の時間メタデータ連携方式")
+    parser.add_argument("--temporal-prior-weight", type=float, default=1.0, help="prompt_prior 時の時間事前ログオッズ重み")
     parser.add_argument("--qa", action="store_true", help="残った記憶から回答を生成し LLM で正誤判定する（要 VERTEX_PROJECT_ID）")
     parser.add_argument("--policy", type=str, default=CONVERSATIONAL_POLICY)
     parser.add_argument("--out", type=Path, default=RESULTS_PATH)
@@ -261,6 +277,8 @@ def main(argv: List[str] | None = None) -> int:
             stage3_escalation_mode=args.escalation_mode,
             escalation_curl_threshold=args.escalation_curl_threshold,
             escalation_score_margin=args.escalation_score_margin,
+            temporal_mode=args.temporal_mode,
+            temporal_prior_weight=args.temporal_prior_weight,
         )
         if args.qa:
             by_id = {e.id: e for e in instance_to_entries(inst)}
@@ -283,6 +301,8 @@ def main(argv: List[str] | None = None) -> int:
         "mean_wall_s": round(sum(r["wall_s"] for r in rows) / max(1, len(rows)), 2),
         "stage3_provider": args.stage3_provider,
         "escalation_mode": args.escalation_mode if args.stage3_provider else None,
+        "temporal_mode": args.temporal_mode,
+        "temporal_prior_weight": args.temporal_prior_weight if args.temporal_mode == "prompt_prior" else 0.0,
         "mean_escalated_clusters": round(
             sum(r["stage3_escalated_clusters"] for r in rows) / max(1, len(rows)), 3
         ),

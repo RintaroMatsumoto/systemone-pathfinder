@@ -32,7 +32,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from memory_store_contract import MemoryEntry  # noqa: E402
-from sleep_memory_core import curate_memory  # noqa: E402
+from sleep_memory_core import TEMPORAL_MODES, curate_memory  # noqa: E402
 from systemone_pathfinder.client import DecisionClient, MockDecisionClient  # noqa: E402
 
 DATA_DIR = Path(__file__).resolve().parent / "data" / "memoryagentbench"
@@ -223,6 +223,8 @@ def evaluate_row(
     qa_limit: int = 0,
     qa_backend: str = "api",
     reuse_kept: Optional[set] = None,
+    temporal_mode: str = "prompt",
+    temporal_prior_weight: float = 1.0,
 ) -> Dict[str, Any]:
     """1 条件をキュレーションし、記憶側指標（と任意で QA）を返す。"""
     entries = row_to_entries(row, limit_facts=limit_facts)
@@ -249,6 +251,8 @@ def evaluate_row(
             batch_size=batch_size,
             max_api_calls=max_api_calls,
             symmetric_eval=symmetric,
+            stage3_temporal_mode=temporal_mode,
+            temporal_prior_weight=temporal_prior_weight,
         )
         kept = {d.entry_id for d in res.manifest.decisions if d.action == "keep"}
         stats = res.stats
@@ -335,6 +339,8 @@ def main(argv: List[str] | None = None) -> int:
     parser.add_argument("--revision-min-sim", type=float, default=0.5)
     parser.add_argument("--max-api-calls", type=int, default=100000)
     parser.add_argument("--symmetric", action="store_true", help="Stage 3 の両方向評価")
+    parser.add_argument("--temporal-mode", choices=list(TEMPORAL_MODES), default="prompt", help="Stage 3 の時間メタデータ連携方式")
+    parser.add_argument("--temporal-prior-weight", type=float, default=1.0, help="prompt_prior 時の時間事前ログオッズ重み")
     parser.add_argument("--qa", action="store_true", help="残った記憶から回答を生成し正解文字列で採点する（要 GEMINI_API_KEY）")
     parser.add_argument("--qa-model", type=str, default="gemini-3.5-flash-lite")
     parser.add_argument("--qa-backend", choices=["api", "vertex"], default="api", help="QA 生成の経路（vertex は VERTEX_PROJECT_ID が必要）")
@@ -380,6 +386,8 @@ def main(argv: List[str] | None = None) -> int:
             qa_model=args.qa_model,
             qa_limit=args.qa_limit,
             qa_backend=args.qa_backend,
+            temporal_mode=args.temporal_mode,
+            temporal_prior_weight=args.temporal_prior_weight,
         )
         printable = {k: v for k, v in out["summary"].items() if k != "kept_ids"}
         print(json.dumps(printable, ensure_ascii=False), flush=True)
@@ -394,6 +402,8 @@ def main(argv: List[str] | None = None) -> int:
             "revision_min_sim": args.revision_min_sim,
             "batch_size": args.batch_size,
             "symmetric": args.symmetric,
+            "temporal_mode": args.temporal_mode,
+            "temporal_prior_weight": args.temporal_prior_weight if args.temporal_mode == "prompt_prior" else 0.0,
             "limit_facts": args.limit_facts,
         },
         "rows": results,

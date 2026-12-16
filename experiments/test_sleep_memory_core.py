@@ -178,6 +178,83 @@ class TestSleepMemoryCore(unittest.TestCase):
             if older_dec.superseded_by != newer:
                 self.assertIn(older_dec.superseded_by, {r["b"] if r["newer"] == "B" else r["a"] for r in res.contradiction_records})
 
+    def test_temporal_prompt_injects_headers_only_in_stage3(self) -> None:
+        entries = [
+            MemoryEntry(id="m1", text="Policy: expense cap is 1000 yen for travel.", topic="expense", valid_from="2023/05/20 (Sat) 02:21"),
+            MemoryEntry(id="m2", text="Policy: expense cap is 2000 yen for travel.", topic="expense", valid_from="2023/11/30 (Thu) 12:13"),
+        ]
+        rec_prompt = RecordingClient(scorer=lambda s, q: {"probability": 0.9})
+        res_p = curate_memory(rec_prompt, entries, stage3_temporal_mode="prompt")
+        self.assertEqual(res_p.stats["stage3_temporal_mode"], "prompt")
+        # Stage 2 にはヘッダを付けず、Stage 3 のプロンプトにのみ付与される
+        self.assertGreaterEqual(len(rec_prompt.states), 2)
+        self.assertNotIn("[Recorded:", rec_prompt.states[0])
+        self.assertIn("[Recorded: 2023/05/20 (Sat) 02:21 | Arrival #1]", rec_prompt.states[1])
+        self.assertIn("[Recorded: 2023/11/30 (Thu) 12:13 | Arrival #2]", rec_prompt.states[1])
+
+        rec_content = RecordingClient(scorer=lambda s, q: {"probability": 0.9})
+        curate_memory(rec_content, entries, stage3_temporal_mode="content_only")
+        self.assertNotIn("[Recorded:", "\n".join(rec_content.states))
+        self.assertNotIn("[Arrival #", "\n".join(rec_content.states))
+
+    def test_temporal_prompt_prior_resolves_weak_noise_but_allows_strong_content_override(self) -> None:
+        # 1) 弱い誤ノイズ (p=0.40, logit=-0.405) は prior (weight=1.0) が救済して新しい m2 を残す
+        entries = [
+            MemoryEntry(id="m1", text="The capital of region alpha is recorded as Northport.", topic="alpha"),
+            MemoryEntry(id="m2", text="The capital of region alpha is recorded as Southport.", topic="alpha"),
+        ]
+
+        def weak_wrong_scorer(state: str, q_spec: dict) -> dict:
+            if "KEPT" in str(q_spec.get("instructions", "")):
+                return {"probability": 0.9}
+            return {"probability": 0.40}
+
+        res_weak = curate_memory(
+            MockDecisionClient(scorer=weak_wrong_scorer),
+            entries,
+            stage3_temporal_mode="prompt_prior",
+            temporal_prior_weight=1.0,
+        )
+        actions_weak = {d.entry_id: d.action for d in res_weak.manifest.decisions}
+        self.assertEqual(actions_weak["m2"], "keep")
+        self.assertEqual(actions_weak["m1"], "archive")
+
+        # 2) 後から到着した m2 が明示的な旧版 (p=0.05, logit=-2.94) なら内容が prior (1.0) を覆し m1 を残す
+        def strong_override_scorer(state: str, q_spec: dict) -> dict:
+            if "KEPT" in str(q_spec.get("instructions", "")):
+                return {"probability": 0.9}
+            return {"probability": 0.05}
+
+        res_override = curate_memory(
+            MockDecisionClient(scorer=strong_override_scorer),
+            entries,
+            stage3_temporal_mode="prompt_prior",
+            temporal_prior_weight=1.0,
+        )
+        actions_over = {d.entry_id: d.action for d in res_override.manifest.decisions}
+        self.assertEqual(actions_over["m1"], "keep")
+        self.assertEqual(actions_over["m2"], "archive")
+
+    def test_temporal_metadata_only_uses_valid_from_over_arrival_with_zero_stage3_calls(self) -> None:
+        # m1 の方が valid_from が新しい（後から古い m2 がインポートされたケース）
+        entries = [
+            MemoryEntry(id="m1", text="Expense limit policy for business trips is 5000 yen.", topic="exp", valid_from="2023/11/30 (Thu) 12:13"),
+            MemoryEntry(id="m2", text="Expense limit policy for business trips is 3000 yen.", topic="exp", valid_from="2023/08/11 (Fri) 01:11"),
+        ]
+        client = MockDecisionClient(scorer=lambda s, q: {"probability": 0.9})
+        res = curate_memory(client, entries, stage3_temporal_mode="metadata_only")
+        self.assertEqual(res.stats["stage3_local_api_calls"], 0)
+        actions = {d.entry_id: d.action for d in res.manifest.decisions}
+        self.assertEqual(actions["m1"], "keep")
+        self.assertEqual(actions["m2"], "archive")
+
+    def test_temporal_mode_validation(self) -> None:
+        client = MockDecisionClient()
+        with self.assertRaises(ValueError):
+            curate_memory(client, [], stage3_temporal_mode="invalid_mode")
+        with self.assertRaises(ValueError):
+            curate_memory(client, [], stage3_temporal_mode="prompt_prior", temporal_prior_weight=-0.5)
+
 
 if __name__ == "__main__":
     unittest.main()

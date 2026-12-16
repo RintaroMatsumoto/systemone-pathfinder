@@ -16,7 +16,7 @@ import random
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 from .calibration import apply_binary_temperature_scaling, clip_prob
 from .client import DecisionClient
@@ -321,6 +321,7 @@ class DecisionSorter:
         adaptive_stage2_ratio: float = 0.0,
         force_full_context: bool = False,
         max_workers: int = 1,
+        pair_prior_fn: Optional[Callable[[SortItem, SortItem], float]] = None,
     ) -> None:
         if noul_batch_size < 1 or noul_batch_size > 10:
             raise ValueError("noul_batch_size must be in [1, 10]")
@@ -341,6 +342,7 @@ class DecisionSorter:
         self._force_full_context = force_full_context
         # 1 で完全逐次（決定論的・後方互換）。2〜4 で独立な比較を並列化する。
         self._max_workers = min(4, max(1, int(max_workers)))
+        self._pair_prior_fn = pair_prior_fn
         self._lock = threading.Lock()
 
         # 実行単位の状態（sort 呼び出しごとに初期化）
@@ -646,9 +648,10 @@ class DecisionSorter:
                 ambiguous_to_escalate: List[Tuple[int, SortItem]] = []
                 for idx, p in uncached:
                     raw_p = self._extract_noul(resp.answers.get(f"before_{idx}", {}))
-                    p_before = self._calibrate_prob(raw_p)
+                    p_model = self._calibrate_prob(raw_p)
+                    p_before = self._apply_pair_prior(item, p, p_model)
                     self._record_edge(item.item_id, p.item_id, p_before, stage=1)
-                    if self._should_escalate_pair(item, p, p_before):
+                    if self._should_escalate_pair(item, p, p_model):
                         ambiguous_to_escalate.append((idx, p))
 
                 if ambiguous_to_escalate and self._api_calls < self._max_api_calls:
@@ -701,12 +704,13 @@ class DecisionSorter:
             to_escalate: List[Tuple[SortItem, SortItem]] = []
             for i, (a, b) in enumerate(batch):
                 raw_p = self._extract_noul(resp.answers.get(f"cmp_{i}", {}))
-                p_ab = self._calibrate_prob(raw_p)
+                p_model = self._calibrate_prob(raw_p)
                 if self._symmetric_eval and self._api_calls < self._max_api_calls:
                     p_ba, _ = self._compare_single_pair_raw(b, a, criterion, anchors_text, stage=1)
-                    p_ab = clip_prob(0.5 * (p_ab + (1.0 - p_ba)), self._epsilon)
+                    p_model = clip_prob(0.5 * (p_model + (1.0 - p_ba)), self._epsilon)
+                p_ab = self._apply_pair_prior(a, b, p_model)
                 self._record_edge(a.item_id, b.item_id, p_ab, stage=1)
-                if self._should_escalate_pair(a, b, p_ab):
+                if self._should_escalate_pair(a, b, p_model):
                     to_escalate.append((a, b))
 
             if to_escalate and self._api_calls < self._max_api_calls:
@@ -724,8 +728,9 @@ class DecisionSorter:
         if cached is not None:
             return cached
 
-        p_ab, stage = self._compare_single_pair_raw(a, b, criterion, anchors_text, stage=1)
-        if self._should_escalate_pair(a, b, p_ab) and self._api_calls < self._max_api_calls:
+        p_model, stage = self._compare_single_pair_raw(a, b, criterion, anchors_text, stage=1)
+        p_ab = self._apply_pair_prior(a, b, p_model)
+        if self._should_escalate_pair(a, b, p_model) and self._api_calls < self._max_api_calls:
             self._escalate_to_stage2([(a, b)], criterion, anchors_text)
             p_ab, stage = self._lookup_cached_prob(a.item_id, b.item_id) or (p_ab, stage)
         else:
@@ -808,7 +813,8 @@ class DecisionSorter:
             with self._lock:
                 self._stage2_escalations += 1
             raw_p = self._extract_noul(resp.answers.get(f"cmp2_{i}", {}))
-            p_ab = self._calibrate_prob(raw_p)
+            p_model = self._calibrate_prob(raw_p)
+            p_ab = self._apply_pair_prior(a, b, p_model)
             self._record_edge(a.item_id, b.item_id, p_ab, stage=2)
 
     @staticmethod
@@ -870,6 +876,18 @@ class DecisionSorter:
         if not math.isclose(self._temperature, 1.0, rel_tol=1e-9):
             p = apply_binary_temperature_scaling(p, self._temperature, self._epsilon)
         return p
+
+    def _apply_pair_prior(self, a: SortItem, b: SortItem, p_ab: float) -> float:
+        """ログオッズ空間でペア事前バイアス（例: 記録時刻・到着順）を統合する。"""
+        if self._pair_prior_fn is None:
+            return p_ab
+        prior_lo = float(self._pair_prior_fn(a, b))
+        if math.isclose(prior_lo, 0.0, abs_tol=1e-12):
+            return p_ab
+        safe_p = clip_prob(p_ab, self._epsilon)
+        lo = math.log(safe_p / (1.0 - safe_p)) + prior_lo
+        lo = max(-30.0, min(30.0, lo))
+        return clip_prob(1.0 / (1.0 + math.exp(-lo)), self._epsilon)
 
     def _record_edge(self, id_a: str, id_b: str, p_ab: float, stage: int) -> None:
         safe_p = clip_prob(p_ab, self._epsilon)

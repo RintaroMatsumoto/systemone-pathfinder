@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, Optional, Sequence
 
-from .curate import curate_memory
+from .curate import TEMPORAL_MODES, curate_memory
 from .loaders import load_directory_entries
 from .store import FileMemoryStore
 
@@ -46,7 +46,13 @@ def _curate(args: argparse.Namespace) -> int:
     if not entries:
         print(f"記憶の対象ファイルが見つかりませんでした: {args.dir}", file=sys.stderr)
         return 1
-    res = curate_memory(_client(), entries, policy=args.policy)
+    res = curate_memory(
+        _client(),
+        entries,
+        policy=args.policy,
+        stage3_temporal_mode=args.temporal_mode,
+        temporal_prior_weight=args.temporal_prior_weight,
+    )
     payload: Dict[str, Any] = {
         "stats": res.stats,
         "manifest": res.manifest.to_dict(),
@@ -113,6 +119,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     p_curate.add_argument("--max-files", type=int, default=200)
     p_curate.add_argument("--out-manifest", type=Path, default=None)
     p_curate.add_argument("--store", type=Path, default=None, help="マニフェストを適用する記憶ストア")
+    p_curate.add_argument("--temporal-mode", choices=list(TEMPORAL_MODES), default="prompt", help="Stage 3 の時間メタデータ連携方式")
+    p_curate.add_argument("--temporal-prior-weight", type=float, default=1.0, help="prompt_prior 時のログオッズ時間事前重み")
     p_curate.add_argument("--json", action="store_true")
     p_curate.set_defaults(func=_curate)
 

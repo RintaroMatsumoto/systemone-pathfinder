@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from .curate import DEFAULT_POLICY, curate_memory
+from .curate import DEFAULT_POLICY, TEMPORAL_MODES, curate_memory
 from .loaders import load_directory_entries
 from .store import FileMemoryStore
 
@@ -44,6 +44,17 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
                 "store_dir": {
                     "type": "string",
                     "description": "Optional memory store directory to apply the manifest to.",
+                },
+                "temporal_mode": {
+                    "type": "string",
+                    "enum": list(TEMPORAL_MODES),
+                    "description": "How Stage 3 uses valid_from timestamps and arrival order.",
+                    "default": "prompt",
+                },
+                "temporal_prior_weight": {
+                    "type": "number",
+                    "description": "Log-odds temporal prior weight when temporal_mode='prompt_prior'.",
+                    "default": 1.0,
                 },
             },
             "required": ["directory"],
@@ -100,7 +111,13 @@ def execute_tool(name: str, arguments: Dict[str, Any]) -> Dict[str, Any]:
         )
         if not entries:
             return {"ux_summary": f"記憶の対象ファイルが見つかりませんでした: {directory}", "manifest": []}
-        res = curate_memory(_client(), entries, policy=str(arguments.get("policy", DEFAULT_POLICY)))
+        res = curate_memory(
+            _client(),
+            entries,
+            policy=str(arguments.get("policy", DEFAULT_POLICY)),
+            stage3_temporal_mode=str(arguments.get("temporal_mode", "prompt")),
+            temporal_prior_weight=float(arguments.get("temporal_prior_weight", 1.0)),
+        )
         payload: Dict[str, Any] = {
             "ux_summary": (
                 f"記憶 {res.stats['total_input']} 件を点検 → 採用 {res.stats['kept']} 件"

@@ -106,6 +106,29 @@ class TestMcpServer(unittest.TestCase):
             data = json.loads(resp["result"]["content"][0]["text"])
             self.assertIn("stats", data)
             self.assertIn("manifest", data)
+            self.assertEqual(data["stats"]["stage3_temporal_mode"], "prompt")
+
+    def test_curate_tool_metadata_only_mode(self) -> None:
+        with TemporaryDirectory() as td, mock.patch.dict(os.environ):
+            os.environ["DECIDER_PROVIDER"] = "mock"
+            root = Path(td)
+            (root / "m1.md").write_text("経費精算規程: 上限は 1000 円です。", encoding="utf-8")
+            (root / "m2.md").write_text("経費精算規程: 上限は 2000 円です。", encoding="utf-8")
+            resp = handle_jsonrpc_message(
+                {
+                    "jsonrpc": "2.0",
+                    "id": 5,
+                    "method": "tools/call",
+                    "params": {
+                        "name": "curate_memory",
+                        "arguments": {"directory": str(root), "temporal_mode": "metadata_only"},
+                    },
+                }
+            )
+            assert resp is not None
+            data = json.loads(resp["result"]["content"][0]["text"])
+            self.assertEqual(data["stats"]["stage3_temporal_mode"], "metadata_only")
+            self.assertEqual(data["stats"]["stage3_local_api_calls"], 0)
 
 
 class TestCli(unittest.TestCase):

@@ -111,6 +111,11 @@ MVP のネイティブ実装は**ファイル型**（`entries/<id>.md` ＋ `mani
 2. **Stage 2**: 価値・機密ゲート（`noul` バッチ、ローカル優先。外部送信ゼロを既定）
 3. **クラスタリング**: 話題の同一性（文字 n-gram TF-IDF ＋ 既存の類似度。短文では `topic` 一致も併用）
 4. **Stage 3**: クラスタ内で現在版を特定（`DecisionSorter`、双時間の `valid_to` 更新。必要時のみ上位モデルへ）
+   - **時間メタデータ連携（2026-12-16 追補）**: 本文中に版番号や日付が無い記憶ストリームでは、内容だけでは新旧を判定できない（MemoryAgentBench / LongMemEval 評価で確認）。そのため `curate_memory()` は `stage3_temporal_mode` で時間情報（`valid_from` と入力到着順 `arrival_seq`）の扱いを明示指定できる：
+     - `content_only`: 本文のみを渡す（従来のアブレーション・再現用）。
+     - `prompt`: Stage 3 の比較テキスト先頭と矛盾確認プロンプトへ `[Recorded: <valid_from> | Arrival #<seq>]`（`valid_from` が無ければ `[Arrival #<seq>]`）を付与し、基準文にも「本文に明示的な日付・版番号があればそれを優先し、無ければ記録時刻・到着順を使う」旨を明記する。クラスタリング時の類似度計算には混ぜない。
+     - `prompt_prior`: `prompt` に加え、ペア比較 $(i, j)$ のログオッズへ反対称な時間事前バイアス $\lambda \cdot \mathrm{sign}(t_j - t_i)$（既定 $\lambda = 1.0$、$t$ は正規化 `valid_from` 優先・同値/欠損時は `arrival_seq`）を加算する。モデルが内容から強い確信で逆転を示したとき（$|\mathrm{logit}(p)| > \lambda$）は内容を優先して到着順を覆せる一方、内容が曖昧なときは時間順に安定収束する。
+     - `metadata_only`: クラスタ内を `(valid_from, arrival_seq)` 昇順で決定論的に並べ、Stage 3 のモデル呼び出しを 0 にする（時刻・到着順が完全に信頼できる追記ストリーム向けベースライン）。
 5. **マニフェスト生成**: `keep_latest` / `archive_stale`（superseded_by）/ `exclude_noise` ＋ `stats`
 
 ## 9. B3 並行性

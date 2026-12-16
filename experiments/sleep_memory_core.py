@@ -18,8 +18,10 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import re
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from functools import cmp_to_key
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 from memory_store_contract import ManifestDecision, MemoryEntry, MemoryManifest
 from systemone_pathfinder.client import DecisionClient
@@ -35,6 +37,13 @@ DEFAULT_POLICY = (
 )
 
 _CRITERION = "Sort from OLDER/INITIAL version to NEWEST/REVISED version of the same fact."
+_CRITERION_TEMPORAL = (
+    "Sort from OLDER/INITIAL version to NEWEST/REVISED version of the same fact. "
+    "Prefer explicit dates or revision numbers inside the text when they clearly determine order; "
+    "otherwise treat later [Recorded: ...] timestamps and higher [Arrival #N] numbers as newer."
+)
+TEMPORAL_MODES = ("content_only", "prompt", "prompt_prior", "metadata_only")
+_TS_RE = re.compile(r"(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[^0-9]*(\d{1,2}):(\d{2})(?::(\d{2}))?)?")
 
 
 @dataclass
@@ -63,6 +72,70 @@ def _extract_noul(answer: Dict[str, Any]) -> float:
     return 0.5
 
 
+def _normalize_timestamp(raw: Optional[str]) -> Optional[Tuple[int, int, int, int, int, int]]:
+    """ISO 8601 や LongMemEval 形式の日付文字列を比較用タプルへ正規化する。"""
+    if not raw:
+        return None
+    m = _TS_RE.search(str(raw))
+    if not m:
+        return None
+    return (
+        int(m.group(1)),
+        int(m.group(2)),
+        int(m.group(3)),
+        int(m.group(4)) if m.group(4) is not None else 0,
+        int(m.group(5)) if m.group(5) is not None else 0,
+        int(m.group(6)) if m.group(6) is not None else 0,
+    )
+
+
+def _temporal_compare(
+    a_entry: MemoryEntry,
+    a_seq: int,
+    b_entry: MemoryEntry,
+    b_seq: int,
+) -> int:
+    """2 エントリの時間順を比較する（a が古ければ -1、新しければ +1、同値なら 0）。"""
+    ta = _normalize_timestamp(a_entry.valid_from)
+    tb = _normalize_timestamp(b_entry.valid_from)
+    if ta is not None and tb is not None and ta != tb:
+        return -1 if ta < tb else 1
+    if a_seq != b_seq:
+        return -1 if a_seq < b_seq else 1
+    return 0
+
+
+def _format_temporal_header(entry: MemoryEntry, arrival_seq: int) -> str:
+    """Stage 3 プロンプト先頭へ付与する記録時刻・到着順ヘッダを生成する。"""
+    vf = (entry.valid_from or "").strip()
+    if vf:
+        return f"[Recorded: {vf} | Arrival #{arrival_seq}] "
+    return f"[Arrival #{arrival_seq}] "
+
+
+def _with_temporal_context(
+    items: Sequence[SortItem],
+    id_to_entry: Dict[str, MemoryEntry],
+    seq_by_id: Dict[str, int],
+) -> List[SortItem]:
+    """クラスタリング後の SortItem 群へ時間メタデータヘッダを付与する。"""
+    out: List[SortItem] = []
+    for it in items:
+        entry = id_to_entry[it.item_id]
+        seq = seq_by_id[it.item_id]
+        header = _format_temporal_header(entry, seq)
+        out.append(
+            SortItem(
+                item_id=it.item_id,
+                title=it.title,
+                preview_text=f"{header}{it.preview_text}",
+                full_text=f"{header}{it.full_text}",
+                metadata={"valid_from": entry.valid_from, "arrival_seq": seq},
+            )
+        )
+    return out
+
+
 def _sort_cluster(
     sort_client: DecisionClient,
     items: Sequence[SortItem],
@@ -71,6 +144,8 @@ def _sort_cluster(
     symmetric_eval: bool,
     max_workers: int,
     seed: int,
+    criterion: str = _CRITERION,
+    pair_prior_fn: Optional[Callable[[SortItem, SortItem], float]] = None,
 ):
     """DecisionSorter でクラスタ内を並べる。"""
     sorter = DecisionSorter(
@@ -82,8 +157,9 @@ def _sort_cluster(
         seed=seed,
         symmetric_eval=symmetric_eval,
         max_workers=max_workers,
+        pair_prior_fn=pair_prior_fn,
     )
-    return sorter.sort(items, criterion=_CRITERION)
+    return sorter.sort(items, criterion=criterion)
 
 
 def _plain_cosine(a: str, b: str) -> float:
@@ -143,6 +219,8 @@ def curate_memory(
     confirm_contradictions: bool = False,
     contradiction_threshold: float = 0.6,
     max_contradiction_pairs_per_topic: int = 4,
+    stage3_temporal_mode: str = "prompt",
+    temporal_prior_weight: float = 1.0,
     seed: int = 42,
 ) -> MemoryCurationResult:
     """記憶を整理し、適用可能なマニフェストを返す（非破壊）。
@@ -166,6 +244,8 @@ def curate_memory(
         confirm_contradictions: 同一 topic の別クラスタ間で「矛盾するか」を判定モデルに直接確認する。
         contradiction_threshold: 矛盾と確認する確率の下限。
         max_contradiction_pairs_per_topic: 1 話題あたりの確認ペア上限（コスト制御）。
+        stage3_temporal_mode: Stage 3 への時間メタデータ連携方式（content_only / prompt / prompt_prior / metadata_only）。
+        temporal_prior_weight: prompt_prior モードでログオッズに加算する時間事前バイアスの重み（>= 0）。
         seed: 乱数シード。
 
     Returns:
@@ -173,6 +253,12 @@ def curate_memory(
     """
     if stage3_escalation_mode not in ("always", "uncertain_only"):
         raise ValueError(f"bad stage3_escalation_mode: {stage3_escalation_mode!r}")
+    if stage3_temporal_mode not in TEMPORAL_MODES:
+        raise ValueError(f"bad stage3_temporal_mode: {stage3_temporal_mode!r}")
+    if temporal_prior_weight < 0.0:
+        raise ValueError(f"temporal_prior_weight must be >= 0: {temporal_prior_weight!r}")
+
+    seq_by_id: Dict[str, int] = {e.id: idx + 1 for idx, e in enumerate(entries)}
 
     decisions: List[ManifestDecision] = []
     reasons: Dict[str, str] = {}
@@ -259,42 +345,74 @@ def curate_memory(
     if untagged:
         clusters.extend(cluster_items_unsupervised(untagged, sim_threshold=cluster_sim_threshold))
 
-    # Stage 3: 最新版の特定（ハイブリッド境界 M-06）
+    # Stage 3: 最新版の特定（ハイブリッド境界 M-06 + 時間メタデータ連携）
     escalated_clusters = 0
+    stage3_criterion = _CRITERION if stage3_temporal_mode == "content_only" else _CRITERION_TEMPORAL
+    pair_prior_fn: Optional[Callable[[SortItem, SortItem], float]] = None
+    if stage3_temporal_mode == "prompt_prior" and temporal_prior_weight > 0.0:
+
+        def _temporal_prior(a: SortItem, b: SortItem) -> float:
+            cmp_val = _temporal_compare(
+                id_to_entry[a.item_id],
+                seq_by_id[a.item_id],
+                id_to_entry[b.item_id],
+                seq_by_id[b.item_id],
+            )
+            # cmp_val < 0 なら a が古い (a BEFORE b) → 正のログオッズ事前バイアス
+            return float(-cmp_val) * temporal_prior_weight
+
+        pair_prior_fn = _temporal_prior
+
     for group in clusters:
         group_entries = [id_to_entry[it.item_id] for it in group]
         if len(group_entries) == 1:
             decisions.append(ManifestDecision(group_entries[0].id, "keep", reason="single active entry"))
             reasons[group_entries[0].id] = "唯一の有効な記憶"
             continue
-        budget = max(1, max_api_calls - used_local() - api_escalated)
-        plan = _sort_cluster(
-            client, group, max_api_calls=budget, symmetric_eval=symmetric_eval,
-            max_workers=stage3_max_workers, seed=seed,
-        )
-        api_stage3_local += plan.api_calls
-        if stage3_client is not None:
-            escalate = stage3_escalation_mode == "always"
-            if stage3_escalation_mode == "uncertain_only":
-                margin = (
-                    abs(plan.scores[plan.ordered_ids[-2]] - plan.scores[plan.ordered_ids[-1]])
-                    if len(plan.ordered_ids) >= 2
-                    else 1.0
-                )
-                escalate = (
-                    bool(plan.ambiguous_pairs)
-                    or plan.curl_ratio > escalation_curl_threshold
-                    or margin < escalation_score_margin
-                )
-            if escalate:
-                budget2 = max(1, max_api_calls - used_local() - api_escalated)
-                plan = _sort_cluster(
-                    stage3_client, group, max_api_calls=budget2, symmetric_eval=symmetric_eval,
-                    max_workers=stage3_max_workers, seed=seed,
-                )
-                api_escalated += plan.api_calls
-                escalated_clusters += 1
-        ordered = list(plan.ordered_ids)
+        if stage3_temporal_mode == "metadata_only":
+            ordered_entries = sorted(
+                group_entries,
+                key=cmp_to_key(
+                    lambda a, b: _temporal_compare(a, seq_by_id[a.id], b, seq_by_id[b.id])
+                ),
+            )
+            ordered = [e.id for e in ordered_entries]
+        else:
+            stage3_group = (
+                group
+                if stage3_temporal_mode == "content_only"
+                else _with_temporal_context(group, id_to_entry, seq_by_id)
+            )
+            budget = max(1, max_api_calls - used_local() - api_escalated)
+            plan = _sort_cluster(
+                client, stage3_group, max_api_calls=budget, symmetric_eval=symmetric_eval,
+                max_workers=stage3_max_workers, seed=seed,
+                criterion=stage3_criterion, pair_prior_fn=pair_prior_fn,
+            )
+            api_stage3_local += plan.api_calls
+            if stage3_client is not None:
+                escalate = stage3_escalation_mode == "always"
+                if stage3_escalation_mode == "uncertain_only":
+                    margin = (
+                        abs(plan.scores[plan.ordered_ids[-2]] - plan.scores[plan.ordered_ids[-1]])
+                        if len(plan.ordered_ids) >= 2
+                        else 1.0
+                    )
+                    escalate = (
+                        bool(plan.ambiguous_pairs)
+                        or plan.curl_ratio > escalation_curl_threshold
+                        or margin < escalation_score_margin
+                    )
+                if escalate:
+                    budget2 = max(1, max_api_calls - used_local() - api_escalated)
+                    plan = _sort_cluster(
+                        stage3_client, stage3_group, max_api_calls=budget2, symmetric_eval=symmetric_eval,
+                        max_workers=stage3_max_workers, seed=seed,
+                        criterion=stage3_criterion, pair_prior_fn=pair_prior_fn,
+                    )
+                    api_escalated += plan.api_calls
+                    escalated_clusters += 1
+            ordered = list(plan.ordered_ids)
         latest = ordered[-1]
         for eid in ordered:
             if eid == latest:
@@ -336,7 +454,13 @@ def curate_memory(
                     a_entry, b_entry = id_to_entry.get(a_id), id_to_entry.get(b_id)
                     if a_entry is None or b_entry is None:
                         continue
-                    state = f"Memory A: {a_entry.text[:400]}\nMemory B: {b_entry.text[:400]}"
+                    if stage3_temporal_mode == "content_only":
+                        a_text = a_entry.text[:400]
+                        b_text = b_entry.text[:400]
+                    else:
+                        a_text = f"{_format_temporal_header(a_entry, seq_by_id[a_id])}{a_entry.text[:360]}"
+                        b_text = f"{_format_temporal_header(b_entry, seq_by_id[b_id])}{b_entry.text[:360]}"
+                    state = f"Memory A: {a_text}\nMemory B: {b_text}"
                     questions = {
                         "contradict": {
                             "type": "noul",
@@ -348,7 +472,7 @@ def curate_memory(
                         "newer": {
                             "type": "choice",
                             "instructions": "Which memory is more recent or supersedes the other?",
-                            "criteria": {"A": a_entry.text[:200], "B": b_entry.text[:200]},
+                            "criteria": {"A": a_text[:200], "B": b_text[:200]},
                         },
                     }
                     resp = client.decide(state=state, questions=questions)
@@ -358,6 +482,9 @@ def curate_memory(
                     is_conflict = p >= contradiction_threshold
                     newer_ans = resp.answers.get("newer", {})
                     newer = str(newer_ans.get("choice", "")) if isinstance(newer_ans, dict) else ""
+                    if stage3_temporal_mode == "metadata_only" or newer not in ("A", "B"):
+                        cmp_ab = _temporal_compare(a_entry, seq_by_id[a_id], b_entry, seq_by_id[b_id])
+                        newer = "A" if cmp_ab > 0 else "B"
                     newer_id, older_id = (a_id, b_id) if newer == "A" else (b_id, a_id)
                     if is_conflict:
                         confirmed += 1
@@ -391,6 +518,8 @@ def curate_memory(
         "stage3_escalated_clusters": escalated_clusters,
         "hybrid_mode": stage3_client is not None,
         "stage3_escalation_mode": stage3_escalation_mode if stage3_client is not None else "single",
+        "stage3_temporal_mode": stage3_temporal_mode,
+        "temporal_prior_weight": temporal_prior_weight if stage3_temporal_mode == "prompt_prior" else 0.0,
         "reduction_ratio": round(reduction, 4),
         "implicit_contradiction_candidates": len(implicit),
         "contradiction_checks": len(contradiction_records),
