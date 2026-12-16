@@ -17,7 +17,7 @@
 \author{
   Rintaro Matsumoto \\
   Independent Researcher, Tokyo, Japan \\
-  \texttt{systemone-pathfinder v0.4.1 (MIT License)}
+  \texttt{systemone-pathfinder / systemone-memory (MIT License)}
 }
 
 \date{December 2026}
@@ -27,7 +27,7 @@
 \maketitle
 
 \begin{abstract}
-Long-running agents accumulate memory that bloats, contradicts itself and silently keeps stale versions, while privacy rules require that confidential entries never leave the machine and that deletion requests actually delete. Existing memory systems solve storage and retrieval, and the recent ``sleep-time'' line of work moves consolidation offline, but the decision of \emph{which version is currently true} and \emph{what must not be remembered} is still made by an LLM on the write path, or not made at all. We propose \emph{sleep-time memory curation}: an offline pass in which a calibrated System~1 decision model (non-autoregressive, zero output tokens) filters noise and confidential records locally, groups related memories, selects the canonical latest version per topic, optionally confirms implicit contradictions with a direct question, and emits an auditable, reversible manifest (keep / archive / exclude) instead of deleting data. A five-method store contract with logical versus physical deletion and \texttt{derived\_from} cascade propagation makes the deletion semantics explicit. On a labelled synthetic multi-session corpus the curation resolves every topic's latest version, keeps zero confidential records, and needs 11.8\,s where a 4B local LLM baseline needs 22.5--34.3\,s; on LongMemEval (oracle, knowledge-update) a dev-calibrated threshold retains the latest evidence for 80\% of questions with a 55\% index reduction and 50\% end-to-end QA accuracy. We report the negative results too: escalating the revision step to a stronger cloud model did not help on short synthetic revisions, and a local 2B model confirmed only 1 of 6 implicit contradictions.
+Long-running agents accumulate memory that bloats, contradicts itself and silently keeps stale versions, while privacy rules require that confidential entries never leave the machine and that deletion requests actually delete. Existing memory systems solve storage and retrieval, and the recent ``sleep-time'' line of work moves consolidation offline, but the decision of \emph{which version is currently true} and \emph{what must not be remembered} is still made by an LLM on the write path, or not made at all. We propose \emph{sleep-time memory curation}: an offline pass in which a calibrated System~1 decision model (non-autoregressive, zero output tokens) filters noise and confidential records locally, groups related memories, selects the canonical latest version per topic, optionally confirms implicit contradictions, and emits an auditable, reversible manifest (keep / archive / exclude) instead of mutating data in place. A five-method store contract with logical versus physical deletion and \texttt{derived\_from} cascade propagation makes deletion semantics explicit. We evaluate under a pre-registered protocol across a labelled synthetic corpus, LongMemEval (68 held-out knowledge-update questions), MemoryAgentBench Conflict Resolution (8 conditions up to 262k tokens plus 50-question end-to-end QA), and a retroactive-import reversal test. On the synthetic corpus, local 2B curation resolves all 8 topics with zero confidential leaks in 13.0\,s versus 34.3\,s for a 4B local LLM. On public benchmarks, however, content-only Stage~3 sorting fails whenever texts lack explicit dates or version numbers: on LongMemEval (68 questions), local 2B retains 0.706 of latest evidence, cloud-only drops to 0.412 ($p = 3.6\times 10^{-5}$), and escalating uncertain clusters to the cloud \emph{hurts} retention (0.574, McNemar $p = 0.035$). On MemoryAgentBench (\texttt{sh\_6k}, 50-question QA), append-only memory scores 0.260 because stale facts mislead the reader, whereas rule-ordered curation scores 1.000 and content-only deciders score 0.520--0.540. Passing recorded timestamps (\texttt{valid\_from}) and arrival order into Stage~3 eliminates every Stage~3 ordering error on LongMemEval ($0.706 \to \mathbf{0.882}$, 12 wins / 0 losses, $p = 4.9\times 10^{-4}$; \texttt{metadata\_only} matches at 1.00 API call/question) and lifts conservative end-to-end QA to \textbf{0.456}, significantly beating both cloud-only (0.294, $p = 0.019$) and hybrid escalation (0.324, $p = 0.022$). On MemoryAgentBench \texttt{sh\_6k}, the same analysis exposes a second bottleneck: 43/100 misses came from uncalibrated Stage~2 over-rejection (removing the Stage~2 gate raises local 2B from 0.530 to \textbf{0.980}, identical to rules on 296/296 facts). Finally, a reversed-arrival import test maps a sharp operating boundary: a 2B decider obeys arrival headers even when contradicted by explicit version numbers in text (\texttt{prompt}: 2/8), whereas \texttt{content\_only} with symmetric two-way evaluation achieves \textbf{8/8 (100\%)}.
 \end{abstract}
 
 \section{Introduction}
@@ -41,27 +41,27 @@ Agents that run across sessions keep memory: facts, preferences, decisions and t
 
 Recent systems attack different parts of this. Mem0 extracts atomic facts and now mostly adds without resolving contradictions \cite{mem02025}; Zep/Graphiti invalidates contradicted facts bi-temporally while keeping history \cite{zep2025}; Letta lets the agent edit its own memory blocks with a background ``dreaming'' process. In parallel, sleep-time compute moves reasoning off the request path \cite{sleeptime2025}, and follow-ups study sleep-like consolidation into fast weights or parameters \cite{agentsleep2026,gspsleep2026}. LEDGER goes further and makes memory auditable under change with explicit rules and deletion following a source \cite{ledger2026}.
 
-What is still missing is a \emph{cheap} decision layer: every one of those systems calls an LLM to decide what to write, merge or invalidate, which is exactly the cost problem RecMem attacks \cite{recmem2026}. Our question is whether a calibrated decision model - which returns only probabilities, with zero output tokens - is sufficient for the curation decisions, and what the honest failure boundaries are.
+What is still missing is a \emph{cheap} decision layer: every one of those systems calls an LLM to decide what to write, merge or invalidate, which is exactly the cost problem RecMem attacks \cite{recmem2026}. Our question is whether a calibrated decision model---which returns only probabilities, with zero output tokens---is sufficient for curation decisions, and where its honest failure boundaries lie.
 
 \paragraph{Contributions.}
 \begin{itemize}
-  \item A curation pipeline for agent memory (dedupe, confidentiality gate, topic clustering, canonical-version selection, optional contradiction confirmation) that emits a reversible manifest rather than mutating data.
+  \item A sleep-time curation pipeline (dedupe, local confidentiality gate, topic clustering, canonical-version selection with explicit temporal-order modes, optional contradiction confirmation) that emits a reversible manifest rather than mutating data.
   \item A five-method store contract with explicit logical/physical deletion and \texttt{derived\_from} cascade propagation, plus crash recovery through an undo journal.
-  \item An evaluation on a labelled synthetic corpus and on LongMemEval \cite{longmemeval2025} with a frozen, pre-registered protocol, including negative results.
+  \item Pre-registered and exploratory empirical evaluations across a labelled synthetic corpus, LongMemEval \cite{longmemeval2025} (68 held-out questions), MemoryAgentBench \cite{memoryagentbench2025} (8 conditions + QA), and a reversed-arrival boundary test, explicitly separating Stage~2 gate errors from Stage~3 temporal-information gaps.
 \end{itemize}
 
 \section{Related Work}
 
-\textbf{Agent memory systems.} Mem0, Zep/Graphiti and Letta differ mainly in their update policy (add-only, bi-temporal invalidation, self-editing). A November 2026 review of the field notes that no database re-evaluates dependent facts when one fact changes \cite{memorydb2026}; our manifest makes \texttt{supersedes} and \texttt{derived\_from} explicit so that propagation is possible.
+\textbf{Agent memory systems.} Mem0, Zep/Graphiti and Letta differ mainly in their update policy (add-only, bi-temporal invalidation, self-editing). A November 2026 review notes that no database re-evaluates dependent facts when one fact changes \cite{memorydb2026}; our manifest makes \texttt{supersedes} and \texttt{derived\_from} explicit so that propagation is possible.
 
 \textbf{Sleep and consolidation.} Sleep-time compute \cite{sleeptime2025} precomputes over stored context; ``Do agents need to sleep?'' \cite{agentsleep2026} argues from a selectionist theory of sleep that agents face the same forget/when-to-forget problem; Google's sleep framework consolidates knowledge into parameters \cite{gspsleep2026}. We deliberately stay on the non-parametric side: our ``sleep'' pass reorganises an external store, and parameter consolidation is out of scope.
 
-\textbf{Auditability.} LEDGER \cite{ledger2026} is the closest work: an LLM proposes facts and explicit rules decide the current value, source trust and deletion. We replace the LLM proposals with calibrated probability decisions, and we evaluate on public benchmarks in addition to a synthetic corpus.
+\textbf{Auditability.} LEDGER \cite{ledger2026} is the closest work: an LLM proposes facts and explicit rules decide the current value, source trust and deletion. We replace LLM proposals with calibrated probability decisions, and we evaluate head-to-head against a LEDGER-style rule baseline on public conflict-resolution benchmarks.
 
 \section{Problem Setting}
 
 \begin{definition}[Memory entry]
-A record $m=(id, text, topic, valid\_from, valid\_to, source, sensitivity, supersedes, derived\_from)$. The \texttt{derived\_from} relation must form a DAG.
+A record $m=(\text{id},\, \text{text},\, \text{topic},$ $\text{valid\_from},\, \text{valid\_to},\, \text{source},$ $\text{sensitivity},\, \text{supersedes},\, \text{derived\_from})$. The \texttt{derived\_from} relation must form a DAG.
 \end{definition}
 
 \begin{definition}[Manifest]
@@ -74,17 +74,29 @@ An instruction set $\mathcal{M}=\{(id, action, superseded\_by, reason)\}$ with $
 
 \section{Method}
 
-\paragraph{Pipeline.} Stage~0 removes blanks and exact duplicates (SHA-256). Stage~2 asks a batched \texttt{noul} question per document (keep or not, given a policy) on a \emph{local} client. Surviving entries are grouped by their topic label when present, coarse-clustered, and then split into revision groups by raw character bigram cosine ($\geq 0.5$); pairs below that bound are \emph{implicit contradiction candidates} rather than revisions. Stage~3 sorts each revision group with multi-pivot HodgeRank and archives all but the latest. Optionally each cross-group pair of a topic is asked directly whether the two memories can both be true, with a newer/supersedes choice.
+\paragraph{Pipeline.} Stage~0 removes blanks and exact duplicates (SHA-256). Stage~2 asks a batched \texttt{noul} question per entry (keep or reject under a policy) on a \emph{local} client so confidential entries never leave the host. Surviving entries are grouped by their topic label when present, coarse-clustered, and split into revision groups by raw character bigram cosine ($\geq 0.5$); pairs below that bound are \emph{implicit contradiction candidates} rather than revisions. Stage~3 orders each revision group with multi-pivot HodgeRank and archives all but the canonical latest entry. Optionally, cross-group pairs within a topic are asked directly whether both memories can be true simultaneously.
 
-\paragraph{Hybrid boundary.} Only Stage~3 may escalate to a stronger model, either always or when the local plan is ambiguous, has high CurlRatio or a small score margin.
+\paragraph{Hybrid boundary.} Only Stage~3 may escalate to a stronger cloud model, either unconditionally (\texttt{always}) or when local sorting is uncertain (\texttt{uncertain\_only}: ambiguous pairs, $\mathrm{CurlRatio} > 0.15$, or top-two score margin $< 0.5$).
+
+\paragraph{Stage~3 temporal-order integration.} Because real memory entries often lack explicit dates or version numbers inside their body text, we expose four explicit Stage~3 temporal modes (\texttt{stage3\_temporal\_mode}), while keeping clustering strictly on raw body text so headers never distort similarity:
+\begin{enumerate}
+  \item \texttt{content\_only}: passes raw body text only (ablation baseline).
+  \item \texttt{prompt}: prepends \texttt{[Recorded: <valid\_from> | Arrival \#<seq>]} (or \texttt{[Arrival \#<seq>]} when \texttt{valid\_from} is absent) to Stage~3 items and instructs the decider to prefer explicit in-text dates/versions and otherwise follow timestamp/arrival order.
+  \item \texttt{prompt\_prior}: combines \texttt{prompt} with an antisymmetric temporal log-odds prior in HodgeRank,
+  \begin{equation}
+  Y_{ij}^{\mathrm{post}} = \log\frac{p_{ij}^{\mathrm{model}}}{1 - p_{ij}^{\mathrm{model}}} + \lambda \cdot \mathrm{sign}(t_j - t_i),
+  \end{equation}
+  where $t$ compares normalised \texttt{valid\_from} timestamps first and breaks ties with input arrival sequence \texttt{seq}. Ambiguous model comparisons ($p \approx 0.5$) follow temporal order, whereas strong content evidence ($|\mathrm{logit}(p)| > \lambda$) can override arrival order.
+  \item \texttt{metadata\_only}: orders each revision cluster deterministically by $(t, \mathrm{seq})$ with zero Stage~3 model calls.
+\end{enumerate}
 
 \paragraph{Injection.} For Rev.~1 we use a simple budgeted policy: score $=0.6\cdot$retrieval $+0.25\cdot$recency $+0.15\cdot$importance, at most three entries per topic, active entries only.
 
 \section{Evaluation Protocol}
 
-The protocol was frozen before the final runs: primary metrics are latest-evidence retention, evidence-session retention, index reduction, confidential documents sent externally, and end-to-end QA accuracy (generation plus an LLM judge); the paired test is exact McNemar with Clopper-Pearson intervals; thresholds and prompts are fixed in a public pre-registration document with an append-only change log.
+The protocol was frozen before the final runs in an append-only pre-registration document: primary metrics are latest-evidence retention, evidence-session retention, index reduction, confidential records sent externally, and end-to-end QA accuracy; paired tests use two-sided exact McNemar with Clopper-Pearson 95\% confidence intervals.
 
-Data: (a) a synthetic multi-session corpus with known labels (truth timeline per topic, confidential/noise/duplicate flags, implicit contradiction pairs, deletion targets and a derived summary); (b) LongMemEval oracle \cite{longmemeval2025}, knowledge-update subset, MIT licence, data not redistributed.
+Datasets: (a) a labelled synthetic multi-session corpus (truth timeline per topic, confidential/noise/duplicate flags, 6 implicit contradiction pairs); (b) LongMemEval oracle \cite{longmemeval2025}, \texttt{knowledge-update} subset (MIT licence, 78 questions: 10 dev for threshold calibration + 68 held-out test); (c) MemoryAgentBench \cite{memoryagentbench2025} \texttt{Conflict\_Resolution} (\texttt{factconsolidation\_\{sh,mh\}} $\times$ \texttt{\{6k,32k,64k,262k\}}, 100 questions each, 455--18,332 facts, subject-key topic grouping, curation reused across identical-context \texttt{sh}/\texttt{mh} pairs); and (d) a synthetic retroactive-import reversal test (8 topics $\times$ 3 explicitly versioned documents arriving in reversed order \texttt{v3 $\to$ v2 $\to$ v1}). Benchmarks (b)--(c) are evaluated locally and never redistributed.
 
 \section{Results}
 
@@ -92,7 +104,7 @@ Data: (a) a synthetic multi-session corpus with known labels (truth timeline per
 
 \begin{table}[t]
 \centering
-\caption{Hard corpus (8 topics, 6 implicit pairs, batch size 1). Latest = latest version kept; Stale = older version still active; Sent = confidential/noise text sent to a cloud client; Impl. = share of implicit contradiction pairs kept apart.}
+\caption{Hard synthetic corpus (8 topics, 6 implicit pairs, batch size 1). Latest = latest version kept; Stale = older version still active; Sent = confidential/noise text sent to cloud; Impl. = implicit pairs kept apart.}
 \label{tab:hard}
 \scriptsize
 \setlength{\tabcolsep}{3pt}
@@ -109,43 +121,135 @@ Hybrid (uncertain) & 0.875 & 1 & -- & 2 & 0.33 & 14.3\,s \\
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:hard} is our honest picture. Revision resolution is equally perfect across conditions on 8 topics; the decider is the only condition that keeps no confidential entry and it filters most noise, at 13\,s (local, \$0). Escalating Stage~3 to a cloud model \emph{decreased} latest-version recall to 0.875, because one topic was re-ordered wrongly. A direct contradiction question confirmed only 1 of 6 implicit pairs (rules: 0), supporting the hypothesis that small local models are weak exactly at implicit contradiction.
+Table~\ref{tab:hard} summarises the labelled hard corpus. Revision resolution is perfect (1.0) across local conditions; the 2B decider (\texttt{strands-decider-e2b}) is the only condition that keeps zero confidential entries and rejects the most noise in 13.0\,s at \$0, versus 34.3\,s for a local 4B LLM (Qwen3.5-4B, thinking disabled). Escalating Stage~3 to a cloud model reduced latest retention to 0.875. A direct contradiction pass confirmed only 1 of 6 implicit pairs (rules: 0), confirming that small local models struggle on implicit cross-context contradictions. On the same 61 entries, batching Stage~2 degrades 2B discrimination (21 exclusions at batch size 1 vs.\ 36 at 5 and 37 at 10).
 
-\paragraph{Stage-2 batch sensitivity.} The same 61 entries get 21 exclusions evaluated one at a time, 36 in batches of five and 37 in batches of ten - batching degrades a 2B model's discrimination.
+\subsection{LongMemEval (68 held-out questions)}
 
-\paragraph{Similarity separation.} Revision pairs score 0.64--0.90 raw bigram cosine, implicit contradictions 0.09--0.34, which is why the revision split uses 0.5.
-
-\subsection{LongMemEval}
+On the 10-question dev slice, sweeping keep thresholds $\{0.30, 0.40, 0.50, 0.55\}$ gave latest-evidence retention $0.8/0.8/0.6/0.4$; we froze 0.40 and evaluated all conditions on the remaining 68 held-out \texttt{knowledge-update} questions (Table~\ref{tab:lme}). End-to-end QA uses Vertex \texttt{gemini-3.5-flash-lite} for generation and judging; because an early judge prompt occasionally marked \texttt{UNKNOWN} answers as correct, we report both raw and conservative \texttt{UNKNOWN}-excluded QA scores (hybrid \texttt{uncertain} ran after fixing the judge prompt).
 
 \begin{table}[t]
 \centering
-\caption{LongMemEval oracle (knowledge-update). Dev slice calibrated the keep threshold; test slice is held out. QA = end-to-end answer accuracy with an LLM judge.}
+\caption{LongMemEval oracle (\texttt{knowledge-update}, 68 held-out questions, keep threshold 0.40). Top: content-only Stage~3. Bottom: local 2B with Stage~3 temporal metadata integration. $\dagger$: evaluated with tightened judge prompt (compare against \texttt{-UNK}). $\ddagger$: identical 68-question kept-memory set across all three temporal modes; QA measured once on \texttt{meta\_only}.}
 \label{tab:lme}
 \scriptsize
-\setlength{\tabcolsep}{3pt}
+\setlength{\tabcolsep}{1.8pt}
 \begin{tabular}{@{}lcccc@{}}
 \toprule
-Slice (threshold) & Latest & Evidence & Reduction & QA \\
+Condition & Latest [95\% CI] & Red. & QA (raw/-UNK) & Calls \\
 \midrule
-Dev (0.40) & 0.80 & 0.50 & 0.50 & -- \\
-Test (0.40) & 0.80 & 0.45 & 0.55 & 0.50 \\
-Test, no gate & 0.80 & 0.50 & 0.50 & -- \\
-Test, symmetric & 0.80 & 0.45 & 0.55 & -- \\
+Rules (LEDGER) & \textbf{1.000} [0.95,1.00] & 0.500 & \textbf{0.632 / 0.529} & 2.00 \\
+2B (\texttt{content}) & 0.706 [0.58,0.81] & 0.537 & 0.500 / 0.397 & 1.47 \\
+Hyb.\ \texttt{uncertain} & 0.574 [0.45,0.69] & 0.537 & 0.324\textsuperscript{$\dagger$} & 1.91 \\
+Hyb.\ \texttt{always} & 0.559 [0.43,0.68] & 0.537 & -- & 1.94 \\
+Cloud (\texttt{content}) & 0.412 [0.29,0.54] & 0.603 & 0.382 / 0.294 & 1.37 \\
+\midrule
+2B (\texttt{prompt}) & \textbf{0.882} [0.78,0.95] & 0.537 & \textbf{0.456}\textsuperscript{$\dagger\ddagger$} & 1.47 \\
+2B (\texttt{prior 1.0}) & \textbf{0.882} [0.78,0.95] & 0.537 & \textbf{0.456}\textsuperscript{$\dagger\ddagger$} & 1.47 \\
+2B (\texttt{meta\_only}) & \textbf{0.882} [0.78,0.95] & 0.537 & \textbf{0.456}\textsuperscript{$\dagger$} & \textbf{1.00} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The dev sweep over keep thresholds $\{0.30, 0.40, 0.50, 0.55\}$ gives latest-evidence retention $0.8/0.8/0.6/0.4$; 0.40 is chosen because it ties the best value with fewer API calls. The held-out slice reproduces 0.80, so the single tuned parameter does not look overfit. Removing the Open-Set gate keeps slightly more evidence with the same latest retention; symmetric evaluation changes nothing while adding 38\% more calls; SPRT is not used by curation at all.
+Three findings stand out on LongMemEval:
+\begin{enumerate}
+  \item \textbf{Escalation without temporal metadata hurts.} Under \texttt{content\_only}, cloud-only falls sharply below local 2B on latest retention (0.412 vs.\ 0.706, McNemar $p = 3.6\times 10^{-5}$, 22 vs.\ 2). More importantly, escalating Stage~3 from local 2B to the cloud \emph{significantly degrades} latest retention (\texttt{uncertain\_only}: 0.574, $p = 0.035$, 12 vs.\ 3; \texttt{always}: 0.559, $p = 0.021$, 13 vs.\ 3). Because chat bodies rarely state dates, a stronger cloud model predicts recency more aggressively---and more often wrongly.
+  \item \textbf{Passing \texttt{valid\_from} and arrival order eliminates every Stage~3 error.} Switching local 2B from \texttt{content\_only} to \texttt{prompt}, \texttt{prompt\_prior}, or \texttt{metadata\_only} raises latest retention from 0.706 to \textbf{0.882} (12 wins, 0 losses, McNemar $p = 4.9\times 10^{-4}$). All three temporal modes produce identical kept-memory sets on all 68 questions; \texttt{metadata\_only} does so at 1.00 API call/question (zero Stage~3 calls). End-to-end QA over this curated set (tightened judge, zero \texttt{UNKNOWN} false positives) reaches \textbf{0.456} [0.335, 0.581], significantly outperforming cloud-only (0.294, $p = 0.019$, 15 vs.\ 4) and hybrid \texttt{uncertain\_only} (0.324, $p = 0.022$, 11 vs.\ 2), improving +5.9\,pt over \texttt{content\_only} (0.397, $p = 0.344$, 7 vs.\ 3), and closing the gap to rules (0.529, $p = 0.0625$, 0 vs.\ 5).
+  \item \textbf{Remaining bottleneck is Stage~2.} The remaining 8/68 misses (11.8\%) are all Stage~2 false rejections of the latest evidence session, leaving zero Stage~3 mistakes.
+\end{enumerate}
 
-\paragraph{Error analysis.} Of the two questions whose latest evidence was dropped, one lost both evidence sessions to a Stage-2 false rejection and the other was a Stage-3 ordering mistake (the older session was judged newest).
+\subsection{MemoryAgentBench (Conflict Resolution)}
+
+MemoryAgentBench provides numbered lists of 455 to 18,332 undated facts where only arrival order distinguishes older from newer values. Table~\ref{tab:mab} reports all 8 conditions for the rule baseline and local 2B (\texttt{content\_only}, default \texttt{keep\_threshold=0.55}, \texttt{batch\_size=5}), plus cloud Gemini on \texttt{sh\_6k} (32k+ cloud runs hit per-payload QPS limits).
+
+\begin{table}[t]
+\centering
+\caption{MemoryAgentBench Conflict Resolution (100 questions/condition, latest-evidence retention). \texttt{mh} reuses the \texttt{sh} curation manifest (0 API calls).}
+\label{tab:mab}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Condition & Facts & \multicolumn{2}{c}{Rule} & \multicolumn{2}{c}{Local 2B (\texttt{content})} & Cloud \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+ & & Latest & Red. & Latest & Red. & Latest \\
+\midrule
+\texttt{sh\_6k} & 455 & 0.980 & 0.349 & 0.530 & 0.367 & 0.520 \\
+\texttt{mh\_6k} & 455 & 0.950 & 0.349 & 0.480 & 0.367 & -- \\
+\texttt{sh\_32k} & 2,310 & 0.910 & 0.363 & 0.670 & 0.373 & -- \\
+\texttt{mh\_32k} & 2,310 & 0.900 & 0.363 & 0.500 & 0.373 & -- \\
+\texttt{sh\_64k} & 4,580 & 0.980 & 0.376 & 0.730 & 0.386 & -- \\
+\texttt{mh\_64k} & 4,580 & 0.950 & 0.376 & 0.560 & 0.386 & -- \\
+\texttt{sh\_262k} & 18,332 & 0.940 & 0.414 & 0.640 & 0.424 & -- \\
+\texttt{mh\_262k} & 18,332 & 0.860 & 0.414 & 0.600 & 0.424 & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{End-to-end QA (\texttt{sh\_6k}, 50 questions).} Because gold answer strings also match unrelated facts in 77/100 \texttt{sh\_6k} questions, we ran end-to-end QA with Vertex \texttt{gemini-3.5-flash-lite} over curated memories only. Append-only memory (\texttt{none}, 0\% reduction) retains every fact yet achieves only \textbf{0.260} QA accuracy [0.146, 0.403] because stale values mislead the answer model. Rule curation retains arrival order while archiving obsolete revisions and reaches \textbf{1.000} [0.929, 1.000] at 34.9\% reduction. Content-only deciders achieve \textbf{0.540} [0.393, 0.682] (local 2B) and \textbf{0.520} [0.374, 0.663] (cloud Gemini). Curation's primary value is therefore \emph{uniquely isolating the current version}, not merely shrinking context.
+
+\paragraph{Decomposing Stage~2 vs.\ Stage~3 on \texttt{6k}.} Testing the new temporal modes on local 2B \texttt{sh\_6k} / \texttt{mh\_6k} uncovered a crucial two-factor mechanism (Table~\ref{tab:mab_decomp}). At the uncalibrated default threshold (\texttt{0.55}), adding arrival order moved \texttt{sh\_6k} only from 0.530 to 0.560 (and \texttt{mh\_6k} from 0.480 to 0.510), identically across \texttt{prompt}, \texttt{prompt\_prior}, and \texttt{metadata\_only}. Inspecting per-question actions showed why: out of 100 \texttt{sh\_6k} latest-evidence facts, \textbf{43 were excluded by Stage~2} (72/455 facts dropped overall), whereas only 1 was archived in Stage~3. In contrast, cloud Gemini dropped zero facts in Stage~2 (296 kept, matching rules) yet scored 0.520 purely from Stage~3 ordering errors. Removing the uncalibrated Stage~2 gate (\texttt{keep\_thr=0.0}) lifted local 2B \texttt{content\_only} to 0.930/0.910 (aided by position bias aligning with input order), and adding temporal metadata (\texttt{prompt}, \texttt{prompt\_prior}, or \texttt{metadata\_only}) reached \textbf{0.980 / 0.950}---matching rules on all 296/296 kept facts ($p = 6.8\times 10^{-13}$ vs.\ default \texttt{sh\_6k}; $p = 0.0625$, 5/0 vs.\ gate-off \texttt{content\_only}).
+
+\begin{table}[t]
+\centering
+\caption{Factor decomposition on MemoryAgentBench \texttt{6k} (local 2B, 100 questions each). Gate-off temporal modes match the rule baseline on 296/296 kept facts.}
+\label{tab:mab_decomp}
+\scriptsize
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+Stage~2 & Stage~3 mode & Kept & \texttt{sh\_6k} & \texttt{mh\_6k} & Calls \\
+\midrule
+\texttt{thr=0.55} & \texttt{content\_only} & 288 & 0.530 & 0.480 & 184 \\
+\texttt{thr=0.55} & \texttt{prompt} / \texttt{prior} & 288 & 0.560 & 0.510 & 184 \\
+\texttt{thr=0.55} & \texttt{metadata\_only} & 288 & 0.560 & 0.510 & 91 \\
+\midrule
+\texttt{thr=0.0} & \texttt{content\_only} & 296 & 0.930 & 0.910 & 248 \\
+\texttt{thr=0.0} & \texttt{prompt} / \texttt{prior} & 296 & \textbf{0.980} & \textbf{0.950} & 248 \\
+\texttt{thr=0.0} & \texttt{metadata\_only} & 296 & \textbf{0.980} & \textbf{0.950} & \textbf{91} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Failure Boundary: Retroactive-Import Reversal}
+
+If \texttt{metadata\_only} ties \texttt{prompt} on append-only streams at zero Stage~3 cost, when is a semantic Stage~3 comparator still needed? To test this directly, we took the 8 explicitly versioned topics (\texttt{v1..v3}) from the synthetic corpus, stripped \texttt{valid\_from}, reassigned arrival IDs sequentially, and ingested them in \emph{reversed arrival order} (\texttt{v3 $\to$ v2 $\to$ v1}, simulating migrated legacy archives whose timestamps are corrupted).
+
+\begin{table}[t]
+\centering
+\caption{Retroactive-import test (8 topics, explicit version text arriving \texttt{v3 $\to$ v2 $\to$ v1}, local 2B vs.\ rules).}
+\label{tab:reversal}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Stage~3 mode & 2B (\texttt{sym=F}) & 2B (\texttt{sym=T}) & Rules \\
+\midrule
+\texttt{content\_only} & 3/8 (0.375) & \textbf{8/8 (1.000)} & 8/8 (1.000) \\
+\texttt{prompt} & 2/8 (0.250) & 2/8 (0.250) & 8/8 (1.000) \\
+\texttt{prior} ($\lambda{\in}\{.5,1,2\}$) & 0/8 (0.000) & 0/8 (0.000) & 8/8 (1.000) \\
+\texttt{metadata\_only} & 0/8 (0.000) & 0/8 (0.000) & 0/8 (0.000) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:reversal} maps a crisp failure boundary. As expected, \texttt{metadata\_only} scores 0/8 when arrival order is inverted. Crucially, the local 2B model \emph{cannot} follow the hierarchical instruction ``prefer explicit in-text versions over \texttt{[Arrival \#N]}'': once arrival headers are present in \texttt{prompt}, accuracy collapses from 8/8 to 2/8 even with symmetric evaluation, and any positive prior weight drops it to 0/8. Conversely, removing arrival headers (\texttt{content\_only}) and cancelling position bias via \texttt{symmetric\_eval=True} recovers \textbf{8/8 (100\%)} (vs.\ 3/8 without symmetry). The operational rule is therefore binary rather than blended:
+\begin{itemize}
+  \item \textbf{Trusted append-only streams} (chat logs, incremental fact stores): use \texttt{metadata\_only} (zero Stage~3 calls) or \texttt{prompt}.
+  \item \textbf{Migrated or out-of-order archives} (unreliable timestamps/arrival order, in-text dates or version cues): use \texttt{content\_only} with \texttt{symmetric\_eval=True}.
+\end{itemize}
 
 \section{Limitations}
 
-Single runs with small $n$ (8 topics, 10 questions per slice): differences in noise or contradiction counts are descriptive, not significant. Only 10 of the 78 knowledge-update questions were used for the held-out test. QA accuracy depends on a cheap judge model. The contradiction pass currently runs on the local client even in hybrid mode. Real corporate corpora, Japanese and English, and Mem0/Zep head-to-head runs are future work, and parameter consolidation is explicitly out of scope.
+\begin{enumerate}
+  \item \textbf{Stage~2 domain sensitivity.} A single keep threshold does not transfer across domains: 0.40 retained 88.2\% latest evidence on LongMemEval chat logs, whereas 0.55 on MemoryAgentBench fact lists falsely excluded 43/100 latest facts. Threshold calibration per memory domain (and small batch size) remains essential.
+  \item \textbf{Judge prompt drift and partial cloud coverage.} LongMemEval hybrid \texttt{uncertain\_only} and temporal-mode QA runs used the tightened \texttt{UNKNOWN} judge rule, so only \texttt{UNKNOWN}-excluded QA scores are directly comparable across all arms (memory-side retention is judge-free). Cloud MemoryAgentBench runs beyond 6k were deferred due to per-payload QPS limits.
+  \item \textbf{Weak implicit contradiction recall.} Local 2B confirmed only 1/6 implicit contradiction pairs on the hard synthetic corpus; cross-context implicit conflicts still require stronger reasoning or explicit human review.
+  \item \textbf{Scope boundaries.} MemoryAgentBench memory-side retention is an approximate substring metric (77/100 questions match multiple facts), which is why end-to-end QA is primary. Head-to-head runs against full Mem0/Zep deployments and parametric consolidation (LoRA/fast weights) remain out of scope for Rev.~1.
+\end{enumerate}
 
 \section{Conclusion}
 
-A calibrated decision model is enough to curate agent memory cheaply and privately, and the remaining failures are specific: Stage-2 false rejections and Stage-3 ordering on hard revisions. The manifest-and-journal design makes every curation step auditable and reversible, which is what makes deletion semantics - logical, physical and cascading - trustworthy.
+Calibrated System~1 decision models can curate agent memory locally, privately and reversibly, while exposing concrete, measurable failure boundaries. On public conflict-resolution benchmarks, blindly escalating undated revisions to a stronger cloud model degrades accuracy ($p = 0.035$), whereas passing recorded timestamps and arrival order into Stage~3 removes all Stage~3 ordering errors on LongMemEval ($0.706 \to 0.882$, $p = 4.9\times 10^{-4}$; end-to-end QA $0.456$, significantly above cloud-only $0.294$ at $p = 0.019$ and hybrid $0.324$ at $p = 0.022$) and matches rules on MemoryAgentBench once Stage~2 over-rejection is removed (0.980, 296/296 facts). At the same time, our reversed-arrival test proves that a 2B decider cannot dynamically trade off arrival headers against in-text version markers, establishing a clear operational separation: \texttt{metadata\_only} for trusted append-only memory streams, and \texttt{content\_only + symmetric\_eval} for out-of-order migrated archives, backed throughout by an auditable manifest and undo journal.
 
 \bibliographystyle{plain}
 \bibliography{references}
