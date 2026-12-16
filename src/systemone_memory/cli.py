@@ -19,7 +19,7 @@ from typing import Any, Dict, Optional, Sequence
 
 from .curate import curate_memory
 from .loaders import load_directory_entries
-from .store import FileMemoryStore, MemoryManifest
+from .store import FileMemoryStore
 
 
 def _force_utf8() -> None:
