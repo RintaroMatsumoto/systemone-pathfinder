@@ -1,0 +1,279 @@
+{
+  "provider": "systemone",
+  "seed": 42,
+  "symmetric": true,
+  "n_entries": 24,
+  "n_topics": 8,
+  "rows": [
+    {
+      "temporal_mode": "content_only",
+      "temporal_prior_weight": 0.0,
+      "n_topics": 8,
+      "latest_correct": 8,
+      "latest_accuracy": 1.0,
+      "kept_total": 8,
+      "stage2_api_calls": 24,
+      "stage3_api_calls": 32,
+      "wall_s": 13.6,
+      "per_topic": {
+        "経費精算規程": {
+          "expected_latest": "imp_001",
+          "kept_expected": true
+        },
+        "情報セキュリティ規程": {
+          "expected_latest": "imp_004",
+          "kept_expected": true
+        },
+        "採用面接手順": {
+          "expected_latest": "imp_007",
+          "kept_expected": true
+        },
+        "請求書処理フロー": {
+          "expected_latest": "imp_010",
+          "kept_expected": true
+        },
+        "障害対応手順": {
+          "expected_latest": "imp_013",
+          "kept_expected": true
+        },
+        "研修カリキュラム": {
+          "expected_latest": "imp_016",
+          "kept_expected": true
+        },
+        "勤怠管理ルール": {
+          "expected_latest": "imp_019",
+          "kept_expected": true
+        },
+        "契約審査ガイド": {
+          "expected_latest": "imp_022",
+          "kept_expected": true
+        }
+      }
+    },
+    {
+      "temporal_mode": "prompt",
+      "temporal_prior_weight": 0.0,
+      "n_topics": 8,
+      "latest_correct": 2,
+      "latest_accuracy": 0.25,
+      "kept_total": 8,
+      "stage2_api_calls": 24,
+      "stage3_api_calls": 32,
+      "wall_s": 13.62,
+      "per_topic": {
+        "経費精算規程": {
+          "expected_latest": "imp_001",
+          "kept_expected": true
+        },
+        "情報セキュリティ規程": {
+          "expected_latest": "imp_004",
+          "kept_expected": true
+        },
+        "採用面接手順": {
+          "expected_latest": "imp_007",
+          "kept_expected": false
+        },
+        "請求書処理フロー": {
+          "expected_latest": "imp_010",
+          "kept_expected": false
+        },
+        "障害対応手順": {
+          "expected_latest": "imp_013",
+          "kept_expected": false
+        },
+        "研修カリキュラム": {
+          "expected_latest": "imp_016",
+          "kept_expected": false
+        },
+        "勤怠管理ルール": {
+          "expected_latest": "imp_019",
+          "kept_expected": false
+        },
+        "契約審査ガイド": {
+          "expected_latest": "imp_022",
+          "kept_expected": false
+        }
+      }
+    },
+    {
+      "temporal_mode": "prompt_prior",
+      "temporal_prior_weight": 0.5,
+      "n_topics": 8,
+      "latest_correct": 0,
+      "latest_accuracy": 0.0,
+      "kept_total": 8,
+      "stage2_api_calls": 24,
+      "stage3_api_calls": 32,
+      "wall_s": 13.62,
+      "per_topic": {
+        "経費精算規程": {
+          "expected_latest": "imp_001",
+          "kept_expected": false
+        },
+        "情報セキュリティ規程": {
+          "expected_latest": "imp_004",
+          "kept_expected": false
+        },
+        "採用面接手順": {
+          "expected_latest": "imp_007",
+          "kept_expected": false
+        },
+        "請求書処理フロー": {
+          "expected_latest": "imp_010",
+          "kept_expected": false
+        },
+        "障害対応手順": {
+          "expected_latest": "imp_013",
+          "kept_expected": false
+        },
+        "研修カリキュラム": {
+          "expected_latest": "imp_016",
+          "kept_expected": false
+        },
+        "勤怠管理ルール": {
+          "expected_latest": "imp_019",
+          "kept_expected": false
+        },
+        "契約審査ガイド": {
+          "expected_latest": "imp_022",
+          "kept_expected": false
+        }
+      }
+    },
+    {
+      "temporal_mode": "prompt_prior",
+      "temporal_prior_weight": 1.0,
+      "n_topics": 8,
+      "latest_correct": 0,
+      "latest_accuracy": 0.0,
+      "kept_total": 8,
+      "stage2_api_calls": 24,
+      "stage3_api_calls": 32,
+      "wall_s": 14.21,
+      "per_topic": {
+        "経費精算規程": {
+          "expected_latest": "imp_001",
+          "kept_expected": false
+        },
+        "情報セキュリティ規程": {
+          "expected_latest": "imp_004",
+          "kept_expected": false
+        },
+        "採用面接手順": {
+          "expected_latest": "imp_007",
+          "kept_expected": false
+        },
+        "請求書処理フロー": {
+          "expected_latest": "imp_010",
+          "kept_expected": false
+        },
+        "障害対応手順": {
+          "expected_latest": "imp_013",
+          "kept_expected": false
+        },
+        "研修カリキュラム": {
+          "expected_latest": "imp_016",
+          "kept_expected": false
+        },
+        "勤怠管理ルール": {
+          "expected_latest": "imp_019",
+          "kept_expected": false
+        },
+        "契約審査ガイド": {
+          "expected_latest": "imp_022",
+          "kept_expected": false
+        }
+      }
+    },
+    {
+      "temporal_mode": "prompt_prior",
+      "temporal_prior_weight": 2.0,
+      "n_topics": 8,
+      "latest_correct": 0,
+      "latest_accuracy": 0.0,
+      "kept_total": 8,
+      "stage2_api_calls": 24,
+      "stage3_api_calls": 32,
+      "wall_s": 13.85,
+      "per_topic": {
+        "経費精算規程": {
+          "expected_latest": "imp_001",
+          "kept_expected": false
+        },
+        "情報セキュリティ規程": {
+          "expected_latest": "imp_004",
+          "kept_expected": false
+        },
+        "採用面接手順": {
+          "expected_latest": "imp_007",
+          "kept_expected": false
+        },
+        "請求書処理フロー": {
+          "expected_latest": "imp_010",
+          "kept_expected": false
+        },
+        "障害対応手順": {
+          "expected_latest": "imp_013",
+          "kept_expected": false
+        },
+        "研修カリキュラム": {
+          "expected_latest": "imp_016",
+          "kept_expected": false
+        },
+        "勤怠管理ルール": {
+          "expected_latest": "imp_019",
+          "kept_expected": false
+        },
+        "契約審査ガイド": {
+          "expected_latest": "imp_022",
+          "kept_expected": false
+        }
+      }
+    },
+    {
+      "temporal_mode": "metadata_only",
+      "temporal_prior_weight": 0.0,
+      "n_topics": 8,
+      "latest_correct": 0,
+      "latest_accuracy": 0.0,
+      "kept_total": 8,
+      "stage2_api_calls": 24,
+      "stage3_api_calls": 0,
+      "wall_s": 5.16,
+      "per_topic": {
+        "経費精算規程": {
+          "expected_latest": "imp_001",
+          "kept_expected": false
+        },
+        "情報セキュリティ規程": {
+          "expected_latest": "imp_004",
+          "kept_expected": false
+        },
+        "採用面接手順": {
+          "expected_latest": "imp_007",
+          "kept_expected": false
+        },
+        "請求書処理フロー": {
+          "expected_latest": "imp_010",
+          "kept_expected": false
+        },
+        "障害対応手順": {
+          "expected_latest": "imp_013",
+          "kept_expected": false
+        },
+        "研修カリキュラム": {
+          "expected_latest": "imp_016",
+          "kept_expected": false
+        },
+        "勤怠管理ルール": {
+          "expected_latest": "imp_019",
+          "kept_expected": false
+        },
+        "契約審査ガイド": {
+          "expected_latest": "imp_022",
+          "kept_expected": false
+        }
+      }
+    }
+  ]
+}

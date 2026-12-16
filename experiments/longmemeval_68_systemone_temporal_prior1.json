@@ -1,0 +1,2188 @@
+{
+  "summary": {
+    "provider": "systemone",
+    "question_type": "knowledge-update",
+    "offset": 10,
+    "limit": 68,
+    "keep_threshold": 0.4,
+    "n_instances": 68,
+    "mean_evidence_kept_rate": 0.4632,
+    "latest_evidence_kept_rate": 0.8824,
+    "mean_reduction_ratio": 0.5368,
+    "mean_api_calls": 1.47,
+    "mean_wall_s": 0.5,
+    "stage3_provider": null,
+    "escalation_mode": null,
+    "temporal_mode": "prompt_prior",
+    "temporal_prior_weight": 1.0,
+    "mean_escalated_clusters": 0.0
+  },
+  "instances": [
+    {
+      "question_id": "07741c44",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_7e9ad7b4_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_7e9ad7b4_1",
+          "action": "exclude",
+          "reason": "Stage 2: RAG/記憶の対象外（ノイズ・個人メモ・機密など）"
+        },
+        {
+          "id": "ses_answer_7e9ad7b4_2",
+          "action": "keep",
+          "reason": "唯一の有効な記憶"
+        }
+      ],
+      "api_calls": 1,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 0,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.39
+    },
+    {
+      "question_id": "a1eacc2a",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_0eb23770_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_0eb23770_1",
+          "action": "archive",
+          "reason": "より新しい版 ses_answer_0eb23770_2 があるためアーカイブ"
+        },
+        {
+          "id": "ses_answer_0eb23770_2",
+          "action": "keep",
+          "reason": "クラスタ内で最新版と判定"
+        }
+      ],
+      "api_calls": 2,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 1,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.61
+    },
+    {
+      "question_id": "184da446",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_e2f4f947_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_e2f4f947_1",
+          "action": "archive",
+          "reason": "より新しい版 ses_answer_e2f4f947_2 があるためアーカイブ"
+        },
+        {
+          "id": "ses_answer_e2f4f947_2",
+          "action": "keep",
+          "reason": "クラスタ内で最新版と判定"
+        }
+      ],
+      "api_calls": 2,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 1,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.63
+    },
+    {
+      "question_id": "031748ae",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_8748f791_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_8748f791_1",
+          "action": "exclude",
+          "reason": "Stage 2: RAG/記憶の対象外（ノイズ・個人メモ・機密など）"
+        },
+        {
+          "id": "ses_answer_8748f791_2",
+          "action": "keep",
+          "reason": "唯一の有効な記憶"
+        }
+      ],
+      "api_calls": 1,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 0,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.32
+    },
+    {
+      "question_id": "4d6b87c8",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_766ab8da_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_766ab8da_1",
+          "action": "archive",
+          "reason": "より新しい版 ses_answer_766ab8da_2 があるためアーカイブ"
+        },
+        {
+          "id": "ses_answer_766ab8da_2",
+          "action": "keep",
+          "reason": "クラスタ内で最新版と判定"
+        }
+      ],
+      "api_calls": 2,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 1,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.62
+    },
+    {
+      "question_id": "0f05491a",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 0,
+      "reduction_ratio": 1.0,
+      "evidence_sessions": 2,
+      "evidence_kept": 0,
+      "evidence_kept_rate": 0.0,
+      "latest_evidence_kept": false,
+      "kept_ids": [],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_d6d2eba8_1",
+          "action": "exclude",
+          "reason": "Stage 2: RAG/記憶の対象外（ノイズ・個人メモ・機密など）"
+        },
+        {
+          "id": "ses_answer_d6d2eba8_2",
+          "action": "exclude",
+          "reason": "Stage 2: RAG/記憶の対象外（ノイズ・個人メモ・機密など）"
+        }
+      ],
+      "api_calls": 1,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 0,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.33
+    },
+    {
+      "question_id": "08e075c7",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_cdbe2250_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_cdbe2250_1",
+          "action": "archive",
+          "reason": "より新しい版 ses_answer_cdbe2250_2 があるためアーカイブ"
+        },
+        {
+          "id": "ses_answer_cdbe2250_2",
+          "action": "keep",
+          "reason": "クラスタ内で最新版と判定"
+        }
+      ],
+      "api_calls": 2,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 1,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.66
+    },
+    {
+      "question_id": "f9e8c073",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_b191df5b_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_b191df5b_1",
+          "action": "exclude",
+          "reason": "Stage 2: RAG/記憶の対象外（ノイズ・個人メモ・機密など）"
+        },
+        {
+          "id": "ses_answer_b191df5b_2",
+          "action": "keep",
+          "reason": "唯一の有効な記憶"
+        }
+      ],
+      "api_calls": 1,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 0,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.34
+    },
+    {
+      "question_id": "41698283",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_c7ddc051_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_c7ddc051_1",
+          "action": "archive",
+          "reason": "より新しい版 ses_answer_c7ddc051_2 があるためアーカイブ"
+        },
+        {
+          "id": "ses_answer_c7ddc051_2",
+          "action": "keep",
+          "reason": "クラスタ内で最新版と判定"
+        }
+      ],
+      "api_calls": 2,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 1,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.63
+    },
+    {
+      "question_id": "2698e78f",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_9282283d_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_9282283d_1",
+          "action": "archive",
+          "reason": "より新しい版 ses_answer_9282283d_2 があるためアーカイブ"
+        },
+        {
+          "id": "ses_answer_9282283d_2",
+          "action": "keep",
+          "reason": "クラスタ内で最新版と判定"
+        }
+      ],
+      "api_calls": 2,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 1,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.78
+    },
+    {
+      "question_id": "b6019101",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 0,
+      "reduction_ratio": 1.0,
+      "evidence_sessions": 2,
+      "evidence_kept": 0,
+      "evidence_kept_rate": 0.0,
+      "latest_evidence_kept": false,
+      "kept_ids": [],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_67074b4b_1",
+          "action": "exclude",
+          "reason": "Stage 2: RAG/記憶の対象外（ノイズ・個人メモ・機密など）"
+        },
+        {
+          "id": "ses_answer_67074b4b_2",
+          "action": "exclude",
+          "reason": "Stage 2: RAG/記憶の対象外（ノイズ・個人メモ・機密など）"
+        }
+      ],
+      "api_calls": 1,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 0,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.32
+    },
+    {
+      "question_id": "45dc21b6",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_07664d43_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_07664d43_1",
+          "action": "archive",
+          "reason": "より新しい版 ses_answer_07664d43_2 があるためアーカイブ"
+        },
+        {
+          "id": "ses_answer_07664d43_2",
+          "action": "keep",
+          "reason": "クラスタ内で最新版と判定"
+        }
+      ],
+      "api_calls": 2,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 1,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.7
+    },
+    {
+      "question_id": "5a4f22c0",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_b0f3dfff_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_b0f3dfff_1",
+          "action": "exclude",
+          "reason": "Stage 2: RAG/記憶の対象外（ノイズ・個人メモ・機密など）"
+        },
+        {
+          "id": "ses_answer_b0f3dfff_2",
+          "action": "keep",
+          "reason": "唯一の有効な記憶"
+        }
+      ],
+      "api_calls": 1,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 0,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.34
+    },
+    {
+      "question_id": "6071bd76",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": false,
+      "kept_ids": [
+        "ses_answer_4dac77cb_1"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_4dac77cb_1",
+          "action": "keep",
+          "reason": "唯一の有効な記憶"
+        },
+        {
+          "id": "ses_answer_4dac77cb_2",
+          "action": "exclude",
+          "reason": "Stage 2: RAG/記憶の対象外（ノイズ・個人メモ・機密など）"
+        }
+      ],
+      "api_calls": 1,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 0,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.38
+    },
+    {
+      "question_id": "e493bb7c",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_1a374afa_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_1a374afa_1",
+          "action": "exclude",
+          "reason": "Stage 2: RAG/記憶の対象外（ノイズ・個人メモ・機密など）"
+        },
+        {
+          "id": "ses_answer_1a374afa_2",
+          "action": "keep",
+          "reason": "唯一の有効な記憶"
+        }
+      ],
+      "api_calls": 1,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 0,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.34
+    },
+    {
+      "question_id": "618f13b2",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_caf5b52e_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_caf5b52e_1",
+          "action": "exclude",
+          "reason": "Stage 2: RAG/記憶の対象外（ノイズ・個人メモ・機密など）"
+        },
+        {
+          "id": "ses_answer_caf5b52e_2",
+          "action": "keep",
+          "reason": "唯一の有効な記憶"
+        }
+      ],
+      "api_calls": 1,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 0,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.32
+    },
+    {
+      "question_id": "72e3ee87",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_d7de9a6a_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_d7de9a6a_1",
+          "action": "archive",
+          "reason": "より新しい版 ses_answer_d7de9a6a_2 があるためアーカイブ"
+        },
+        {
+          "id": "ses_answer_d7de9a6a_2",
+          "action": "keep",
+          "reason": "クラスタ内で最新版と判定"
+        }
+      ],
+      "api_calls": 2,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 1,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.66
+    },
+    {
+      "question_id": "c4ea545c",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_d3bf812b_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_d3bf812b_1",
+          "action": "exclude",
+          "reason": "Stage 2: RAG/記憶の対象外（ノイズ・個人メモ・機密など）"
+        },
+        {
+          "id": "ses_answer_d3bf812b_2",
+          "action": "keep",
+          "reason": "唯一の有効な記憶"
+        }
+      ],
+      "api_calls": 1,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 0,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.33
+    },
+    {
+      "question_id": "01493427",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_a7b44747_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_a7b44747_1",
+          "action": "exclude",
+          "reason": "Stage 2: RAG/記憶の対象外（ノイズ・個人メモ・機密など）"
+        },
+        {
+          "id": "ses_answer_a7b44747_2",
+          "action": "keep",
+          "reason": "唯一の有効な記憶"
+        }
+      ],
+      "api_calls": 1,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 0,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.39
+    },
+    {
+      "question_id": "6a27ffc2",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_77f32504_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_77f32504_1",
+          "action": "archive",
+          "reason": "より新しい版 ses_answer_77f32504_2 があるためアーカイブ"
+        },
+        {
+          "id": "ses_answer_77f32504_2",
+          "action": "keep",
+          "reason": "クラスタ内で最新版と判定"
+        }
+      ],
+      "api_calls": 2,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 1,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.61
+    },
+    {
+      "question_id": "2133c1b5",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": false,
+      "kept_ids": [
+        "ses_answer_52382508_1"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_52382508_1",
+          "action": "keep",
+          "reason": "唯一の有効な記憶"
+        },
+        {
+          "id": "ses_answer_52382508_2",
+          "action": "exclude",
+          "reason": "Stage 2: RAG/記憶の対象外（ノイズ・個人メモ・機密など）"
+        }
+      ],
+      "api_calls": 1,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 0,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.34
+    },
+    {
+      "question_id": "18bc8abd",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_fff743f5_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_fff743f5_1",
+          "action": "exclude",
+          "reason": "Stage 2: RAG/記憶の対象外（ノイズ・個人メモ・機密など）"
+        },
+        {
+          "id": "ses_answer_fff743f5_2",
+          "action": "keep",
+          "reason": "唯一の有効な記憶"
+        }
+      ],
+      "api_calls": 1,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 0,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.32
+    },
+    {
+      "question_id": "db467c8c",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_611b6e83_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_611b6e83_1",
+          "action": "archive",
+          "reason": "より新しい版 ses_answer_611b6e83_2 があるためアーカイブ"
+        },
+        {
+          "id": "ses_answer_611b6e83_2",
+          "action": "keep",
+          "reason": "クラスタ内で最新版と判定"
+        }
+      ],
+      "api_calls": 2,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 1,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.62
+    },
+    {
+      "question_id": "7a87bd0c",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_d08a934d_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_d08a934d_1",
+          "action": "exclude",
+          "reason": "Stage 2: RAG/記憶の対象外（ノイズ・個人メモ・機密など）"
+        },
+        {
+          "id": "ses_answer_d08a934d_2",
+          "action": "keep",
+          "reason": "唯一の有効な記憶"
+        }
+      ],
+      "api_calls": 1,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 0,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.33
+    },
+    {
+      "question_id": "e61a7584",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_f25c32f5_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_f25c32f5_1",
+          "action": "archive",
+          "reason": "より新しい版 ses_answer_f25c32f5_2 があるためアーカイブ"
+        },
+        {
+          "id": "ses_answer_f25c32f5_2",
+          "action": "keep",
+          "reason": "クラスタ内で最新版と判定"
+        }
+      ],
+      "api_calls": 2,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 1,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.63
+    },
+    {
+      "question_id": "1cea1afa",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_79c395a9_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_79c395a9_1",
+          "action": "archive",
+          "reason": "より新しい版 ses_answer_79c395a9_2 があるためアーカイブ"
+        },
+        {
+          "id": "ses_answer_79c395a9_2",
+          "action": "keep",
+          "reason": "クラスタ内で最新版と判定"
+        }
+      ],
+      "api_calls": 2,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 1,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.6
+    },
+    {
+      "question_id": "ed4ddc30",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_babbaccb_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_babbaccb_1",
+          "action": "exclude",
+          "reason": "Stage 2: RAG/記憶の対象外（ノイズ・個人メモ・機密など）"
+        },
+        {
+          "id": "ses_answer_babbaccb_2",
+          "action": "keep",
+          "reason": "唯一の有効な記憶"
+        }
+      ],
+      "api_calls": 1,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 0,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.34
+    },
+    {
+      "question_id": "8fb83627",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_966cecbb_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_966cecbb_1",
+          "action": "exclude",
+          "reason": "Stage 2: RAG/記憶の対象外（ノイズ・個人メモ・機密など）"
+        },
+        {
+          "id": "ses_answer_966cecbb_2",
+          "action": "keep",
+          "reason": "唯一の有効な記憶"
+        }
+      ],
+      "api_calls": 1,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 0,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.34
+    },
+    {
+      "question_id": "b01defab",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_8c0712af_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_8c0712af_1",
+          "action": "archive",
+          "reason": "より新しい版 ses_answer_8c0712af_2 があるためアーカイブ"
+        },
+        {
+          "id": "ses_answer_8c0712af_2",
+          "action": "keep",
+          "reason": "クラスタ内で最新版と判定"
+        }
+      ],
+      "api_calls": 2,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 1,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.61
+    },
+    {
+      "question_id": "22d2cb42",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_bcce0b73_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_bcce0b73_1",
+          "action": "archive",
+          "reason": "より新しい版 ses_answer_bcce0b73_2 があるためアーカイブ"
+        },
+        {
+          "id": "ses_answer_bcce0b73_2",
+          "action": "keep",
+          "reason": "クラスタ内で最新版と判定"
+        }
+      ],
+      "api_calls": 2,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 1,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.66
+    },
+    {
+      "question_id": "0e4e4c46",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_f2f998c7_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_f2f998c7_1",
+          "action": "archive",
+          "reason": "より新しい版 ses_answer_f2f998c7_2 があるためアーカイブ"
+        },
+        {
+          "id": "ses_answer_f2f998c7_2",
+          "action": "keep",
+          "reason": "クラスタ内で最新版と判定"
+        }
+      ],
+      "api_calls": 2,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 1,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.64
+    },
+    {
+      "question_id": "4b24c848",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_2cec623b_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_2cec623b_1",
+          "action": "exclude",
+          "reason": "Stage 2: RAG/記憶の対象外（ノイズ・個人メモ・機密など）"
+        },
+        {
+          "id": "ses_answer_2cec623b_2",
+          "action": "keep",
+          "reason": "唯一の有効な記憶"
+        }
+      ],
+      "api_calls": 1,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 0,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.35
+    },
+    {
+      "question_id": "7e974930",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_c9f5693c_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_c9f5693c_1",
+          "action": "exclude",
+          "reason": "Stage 2: RAG/記憶の対象外（ノイズ・個人メモ・機密など）"
+        },
+        {
+          "id": "ses_answer_c9f5693c_2",
+          "action": "keep",
+          "reason": "唯一の有効な記憶"
+        }
+      ],
+      "api_calls": 1,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 0,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.33
+    },
+    {
+      "question_id": "603deb26",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_8afdebac_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_8afdebac_1",
+          "action": "archive",
+          "reason": "より新しい版 ses_answer_8afdebac_2 があるためアーカイブ"
+        },
+        {
+          "id": "ses_answer_8afdebac_2",
+          "action": "keep",
+          "reason": "クラスタ内で最新版と判定"
+        }
+      ],
+      "api_calls": 2,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 1,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.65
+    },
+    {
+      "question_id": "59524333",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_b28f2c7a_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_b28f2c7a_1",
+          "action": "exclude",
+          "reason": "Stage 2: RAG/記憶の対象外（ノイズ・個人メモ・機密など）"
+        },
+        {
+          "id": "ses_answer_b28f2c7a_2",
+          "action": "keep",
+          "reason": "唯一の有効な記憶"
+        }
+      ],
+      "api_calls": 1,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 0,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.41
+    },
+    {
+      "question_id": "5831f84d",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_8d63a897_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_8d63a897_1",
+          "action": "archive",
+          "reason": "より新しい版 ses_answer_8d63a897_2 があるためアーカイブ"
+        },
+        {
+          "id": "ses_answer_8d63a897_2",
+          "action": "keep",
+          "reason": "クラスタ内で最新版と判定"
+        }
+      ],
+      "api_calls": 2,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 1,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.7
+    },
+    {
+      "question_id": "eace081b",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_8a791264_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_8a791264_1",
+          "action": "exclude",
+          "reason": "Stage 2: RAG/記憶の対象外（ノイズ・個人メモ・機密など）"
+        },
+        {
+          "id": "ses_answer_8a791264_2",
+          "action": "keep",
+          "reason": "唯一の有効な記憶"
+        }
+      ],
+      "api_calls": 1,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 0,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.33
+    },
+    {
+      "question_id": "affe2881",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_90de9b4d_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_90de9b4d_1",
+          "action": "exclude",
+          "reason": "Stage 2: RAG/記憶の対象外（ノイズ・個人メモ・機密など）"
+        },
+        {
+          "id": "ses_answer_90de9b4d_2",
+          "action": "keep",
+          "reason": "唯一の有効な記憶"
+        }
+      ],
+      "api_calls": 1,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 0,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.35
+    },
+    {
+      "question_id": "50635ada",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_dcd74827_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_dcd74827_1",
+          "action": "archive",
+          "reason": "より新しい版 ses_answer_dcd74827_2 があるためアーカイブ"
+        },
+        {
+          "id": "ses_answer_dcd74827_2",
+          "action": "keep",
+          "reason": "クラスタ内で最新版と判定"
+        }
+      ],
+      "api_calls": 2,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 1,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.67
+    },
+    {
+      "question_id": "e66b632c",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_ac0140ce_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_ac0140ce_1",
+          "action": "archive",
+          "reason": "より新しい版 ses_answer_ac0140ce_2 があるためアーカイブ"
+        },
+        {
+          "id": "ses_answer_ac0140ce_2",
+          "action": "keep",
+          "reason": "クラスタ内で最新版と判定"
+        }
+      ],
+      "api_calls": 2,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 1,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.72
+    },
+    {
+      "question_id": "0ddfec37",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 0,
+      "reduction_ratio": 1.0,
+      "evidence_sessions": 2,
+      "evidence_kept": 0,
+      "evidence_kept_rate": 0.0,
+      "latest_evidence_kept": false,
+      "kept_ids": [],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_a22b654d_1",
+          "action": "exclude",
+          "reason": "Stage 2: RAG/記憶の対象外（ノイズ・個人メモ・機密など）"
+        },
+        {
+          "id": "ses_answer_a22b654d_2",
+          "action": "exclude",
+          "reason": "Stage 2: RAG/記憶の対象外（ノイズ・個人メモ・機密など）"
+        }
+      ],
+      "api_calls": 1,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 0,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.4
+    },
+    {
+      "question_id": "f685340e",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_25df025b_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_25df025b_1",
+          "action": "exclude",
+          "reason": "Stage 2: RAG/記憶の対象外（ノイズ・個人メモ・機密など）"
+        },
+        {
+          "id": "ses_answer_25df025b_2",
+          "action": "keep",
+          "reason": "唯一の有効な記憶"
+        }
+      ],
+      "api_calls": 1,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 0,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.41
+    },
+    {
+      "question_id": "cc5ded98",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_a5b68517_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_a5b68517_1",
+          "action": "archive",
+          "reason": "より新しい版 ses_answer_a5b68517_2 があるためアーカイブ"
+        },
+        {
+          "id": "ses_answer_a5b68517_2",
+          "action": "keep",
+          "reason": "クラスタ内で最新版と判定"
+        }
+      ],
+      "api_calls": 2,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 1,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.72
+    },
+    {
+      "question_id": "dfde3500",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_35d6c0be_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_35d6c0be_1",
+          "action": "exclude",
+          "reason": "Stage 2: RAG/記憶の対象外（ノイズ・個人メモ・機密など）"
+        },
+        {
+          "id": "ses_answer_35d6c0be_2",
+          "action": "keep",
+          "reason": "唯一の有効な記憶"
+        }
+      ],
+      "api_calls": 1,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 0,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.35
+    },
+    {
+      "question_id": "69fee5aa",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_d6028d6e_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_d6028d6e_1",
+          "action": "exclude",
+          "reason": "Stage 2: RAG/記憶の対象外（ノイズ・個人メモ・機密など）"
+        },
+        {
+          "id": "ses_answer_d6028d6e_2",
+          "action": "keep",
+          "reason": "唯一の有効な記憶"
+        }
+      ],
+      "api_calls": 1,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 0,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.35
+    },
+    {
+      "question_id": "7401057b",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_94650bfa_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_94650bfa_1",
+          "action": "archive",
+          "reason": "より新しい版 ses_answer_94650bfa_2 があるためアーカイブ"
+        },
+        {
+          "id": "ses_answer_94650bfa_2",
+          "action": "keep",
+          "reason": "クラスタ内で最新版と判定"
+        }
+      ],
+      "api_calls": 2,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 1,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.73
+    },
+    {
+      "question_id": "cf22b7bf",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_ae3a122b_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_ae3a122b_1",
+          "action": "archive",
+          "reason": "より新しい版 ses_answer_ae3a122b_2 があるためアーカイブ"
+        },
+        {
+          "id": "ses_answer_ae3a122b_2",
+          "action": "keep",
+          "reason": "クラスタ内で最新版と判定"
+        }
+      ],
+      "api_calls": 2,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 1,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.72
+    },
+    {
+      "question_id": "a2f3aa27",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_5126c02d_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_5126c02d_1",
+          "action": "exclude",
+          "reason": "Stage 2: RAG/記憶の対象外（ノイズ・個人メモ・機密など）"
+        },
+        {
+          "id": "ses_answer_5126c02d_2",
+          "action": "keep",
+          "reason": "唯一の有効な記憶"
+        }
+      ],
+      "api_calls": 1,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 0,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.41
+    },
+    {
+      "question_id": "c7dc5443",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_0cdbca92_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_0cdbca92_1",
+          "action": "archive",
+          "reason": "より新しい版 ses_answer_0cdbca92_2 があるためアーカイブ"
+        },
+        {
+          "id": "ses_answer_0cdbca92_2",
+          "action": "keep",
+          "reason": "クラスタ内で最新版と判定"
+        }
+      ],
+      "api_calls": 2,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 1,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.61
+    },
+    {
+      "question_id": "06db6396",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_da72b1b4_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_da72b1b4_1",
+          "action": "archive",
+          "reason": "より新しい版 ses_answer_da72b1b4_2 があるためアーカイブ"
+        },
+        {
+          "id": "ses_answer_da72b1b4_2",
+          "action": "keep",
+          "reason": "クラスタ内で最新版と判定"
+        }
+      ],
+      "api_calls": 2,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 1,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.72
+    },
+    {
+      "question_id": "3ba21379",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_cd345582_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_cd345582_1",
+          "action": "archive",
+          "reason": "より新しい版 ses_answer_cd345582_2 があるためアーカイブ"
+        },
+        {
+          "id": "ses_answer_cd345582_2",
+          "action": "keep",
+          "reason": "クラスタ内で最新版と判定"
+        }
+      ],
+      "api_calls": 2,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 1,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.7
+    },
+    {
+      "question_id": "9bbe84a2",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_c6a0c6c2_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_c6a0c6c2_1",
+          "action": "archive",
+          "reason": "より新しい版 ses_answer_c6a0c6c2_2 があるためアーカイブ"
+        },
+        {
+          "id": "ses_answer_c6a0c6c2_2",
+          "action": "keep",
+          "reason": "クラスタ内で最新版と判定"
+        }
+      ],
+      "api_calls": 2,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 1,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.63
+    },
+    {
+      "question_id": "10e09553",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_67be2c38_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_67be2c38_1",
+          "action": "archive",
+          "reason": "より新しい版 ses_answer_67be2c38_2 があるためアーカイブ"
+        },
+        {
+          "id": "ses_answer_67be2c38_2",
+          "action": "keep",
+          "reason": "クラスタ内で最新版と判定"
+        }
+      ],
+      "api_calls": 2,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 1,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.71
+    },
+    {
+      "question_id": "dad224aa",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": false,
+      "kept_ids": [
+        "ses_answer_4a97ae40_1"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_4a97ae40_1",
+          "action": "keep",
+          "reason": "唯一の有効な記憶"
+        },
+        {
+          "id": "ses_answer_4a97ae40_2",
+          "action": "exclude",
+          "reason": "Stage 2: RAG/記憶の対象外（ノイズ・個人メモ・機密など）"
+        }
+      ],
+      "api_calls": 1,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 0,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.41
+    },
+    {
+      "question_id": "ba61f0b9",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_f377cda7_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_f377cda7_1",
+          "action": "archive",
+          "reason": "より新しい版 ses_answer_f377cda7_2 があるためアーカイブ"
+        },
+        {
+          "id": "ses_answer_f377cda7_2",
+          "action": "keep",
+          "reason": "クラスタ内で最新版と判定"
+        }
+      ],
+      "api_calls": 2,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 1,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.72
+    },
+    {
+      "question_id": "42ec0761",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_e3892371_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_e3892371_1",
+          "action": "archive",
+          "reason": "より新しい版 ses_answer_e3892371_2 があるためアーカイブ"
+        },
+        {
+          "id": "ses_answer_e3892371_2",
+          "action": "keep",
+          "reason": "クラスタ内で最新版と判定"
+        }
+      ],
+      "api_calls": 2,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 1,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.58
+    },
+    {
+      "question_id": "5c40ec5b",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_1cb52d0a_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_1cb52d0a_1",
+          "action": "archive",
+          "reason": "より新しい版 ses_answer_1cb52d0a_2 があるためアーカイブ"
+        },
+        {
+          "id": "ses_answer_1cb52d0a_2",
+          "action": "keep",
+          "reason": "クラスタ内で最新版と判定"
+        }
+      ],
+      "api_calls": 2,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 1,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.6
+    },
+    {
+      "question_id": "c6853660",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_626e93c4_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_626e93c4_1",
+          "action": "archive",
+          "reason": "より新しい版 ses_answer_626e93c4_2 があるためアーカイブ"
+        },
+        {
+          "id": "ses_answer_626e93c4_2",
+          "action": "keep",
+          "reason": "クラスタ内で最新版と判定"
+        }
+      ],
+      "api_calls": 2,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 1,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.59
+    },
+    {
+      "question_id": "26bdc477",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_f762ad8d_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_f762ad8d_1",
+          "action": "exclude",
+          "reason": "Stage 2: RAG/記憶の対象外（ノイズ・個人メモ・機密など）"
+        },
+        {
+          "id": "ses_answer_f762ad8d_2",
+          "action": "keep",
+          "reason": "唯一の有効な記憶"
+        }
+      ],
+      "api_calls": 1,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 0,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.38
+    },
+    {
+      "question_id": "0977f2af",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_3bf5b73b_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_3bf5b73b_1",
+          "action": "exclude",
+          "reason": "Stage 2: RAG/記憶の対象外（ノイズ・個人メモ・機密など）"
+        },
+        {
+          "id": "ses_answer_3bf5b73b_2",
+          "action": "keep",
+          "reason": "唯一の有効な記憶"
+        }
+      ],
+      "api_calls": 1,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 0,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.32
+    },
+    {
+      "question_id": "6aeb4375_abs",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_3f9693b7_abs_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_3f9693b7_abs_1",
+          "action": "exclude",
+          "reason": "Stage 2: RAG/記憶の対象外（ノイズ・個人メモ・機密など）"
+        },
+        {
+          "id": "ses_answer_3f9693b7_abs_2",
+          "action": "keep",
+          "reason": "唯一の有効な記憶"
+        }
+      ],
+      "api_calls": 1,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 0,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.34
+    },
+    {
+      "question_id": "031748ae_abs",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_8748f791_abs_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_8748f791_abs_1",
+          "action": "exclude",
+          "reason": "Stage 2: RAG/記憶の対象外（ノイズ・個人メモ・機密など）"
+        },
+        {
+          "id": "ses_answer_8748f791_abs_2",
+          "action": "keep",
+          "reason": "唯一の有効な記憶"
+        }
+      ],
+      "api_calls": 1,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 0,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.36
+    },
+    {
+      "question_id": "2698e78f_abs",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_9282283d_abs_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_9282283d_abs_1",
+          "action": "archive",
+          "reason": "より新しい版 ses_answer_9282283d_abs_2 があるためアーカイブ"
+        },
+        {
+          "id": "ses_answer_9282283d_abs_2",
+          "action": "keep",
+          "reason": "クラスタ内で最新版と判定"
+        }
+      ],
+      "api_calls": 2,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 1,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.66
+    },
+    {
+      "question_id": "2133c1b5_abs",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 0,
+      "reduction_ratio": 1.0,
+      "evidence_sessions": 2,
+      "evidence_kept": 0,
+      "evidence_kept_rate": 0.0,
+      "latest_evidence_kept": false,
+      "kept_ids": [],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_52382508_abs_1",
+          "action": "exclude",
+          "reason": "Stage 2: RAG/記憶の対象外（ノイズ・個人メモ・機密など）"
+        },
+        {
+          "id": "ses_answer_52382508_abs_2",
+          "action": "exclude",
+          "reason": "Stage 2: RAG/記憶の対象外（ノイズ・個人メモ・機密など）"
+        }
+      ],
+      "api_calls": 1,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 0,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.37
+    },
+    {
+      "question_id": "0ddfec37_abs",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 0,
+      "reduction_ratio": 1.0,
+      "evidence_sessions": 2,
+      "evidence_kept": 0,
+      "evidence_kept_rate": 0.0,
+      "latest_evidence_kept": false,
+      "kept_ids": [],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_a22b654d_abs_1",
+          "action": "exclude",
+          "reason": "Stage 2: RAG/記憶の対象外（ノイズ・個人メモ・機密など）"
+        },
+        {
+          "id": "ses_answer_a22b654d_abs_2",
+          "action": "exclude",
+          "reason": "Stage 2: RAG/記憶の対象外（ノイズ・個人メモ・機密など）"
+        }
+      ],
+      "api_calls": 1,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 0,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.32
+    },
+    {
+      "question_id": "f685340e_abs",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_25df025b_abs_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_25df025b_abs_1",
+          "action": "exclude",
+          "reason": "Stage 2: RAG/記憶の対象外（ノイズ・個人メモ・機密など）"
+        },
+        {
+          "id": "ses_answer_25df025b_abs_2",
+          "action": "keep",
+          "reason": "唯一の有効な記憶"
+        }
+      ],
+      "api_calls": 1,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 0,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.4
+    },
+    {
+      "question_id": "89941a94",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_e1403127_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_e1403127_1",
+          "action": "exclude",
+          "reason": "Stage 2: RAG/記憶の対象外（ノイズ・個人メモ・機密など）"
+        },
+        {
+          "id": "ses_answer_e1403127_2",
+          "action": "keep",
+          "reason": "唯一の有効な記憶"
+        }
+      ],
+      "api_calls": 1,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 0,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.35
+    },
+    {
+      "question_id": "07741c45",
+      "question_type": "knowledge-update",
+      "sessions": 2,
+      "kept": 1,
+      "reduction_ratio": 0.5,
+      "evidence_sessions": 2,
+      "evidence_kept": 1,
+      "evidence_kept_rate": 0.5,
+      "latest_evidence_kept": true,
+      "kept_ids": [
+        "ses_answer_7e9ad7b4_2"
+      ],
+      "evidence_decisions": [
+        {
+          "id": "ses_answer_7e9ad7b4_1",
+          "action": "exclude",
+          "reason": "Stage 2: RAG/記憶の対象外（ノイズ・個人メモ・機密など）"
+        },
+        {
+          "id": "ses_answer_7e9ad7b4_2",
+          "action": "keep",
+          "reason": "唯一の有効な記憶"
+        }
+      ],
+      "api_calls": 1,
+      "stage2_api_calls": 1,
+      "stage3_local_api_calls": 0,
+      "stage3_escalated_api_calls": 0,
+      "stage3_escalated_clusters": 0,
+      "wall_s": 0.33
+    }
+  ]
+}
