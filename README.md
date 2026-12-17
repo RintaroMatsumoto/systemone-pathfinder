@@ -6,12 +6,13 @@
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24972909.svg)](https://doi.org/10.5281/zenodo.24972909)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25001970.svg)](https://doi.org/10.5281/zenodo.25001970)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25267409.svg)](https://doi.org/10.5281/zenodo.25267409)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25314795.svg)](https://doi.org/10.5281/zenodo.25314795)
 [![Glama MCP Server](https://glama.ai/mcp/servers/RintaroMatsumoto/systemone-pathfinder/badges/score.svg)](https://glama.ai/mcp/servers/RintaroMatsumoto/systemone-pathfinder)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-**Zero-dependency Python library, friendly CLI (`sys1-find`, `sys1-sort`, `sys1-triage`, `sys1-curate`), Agent Skills, and 9-tool MCP stdio server for local & cloud native System 1 decision models (`Strands Decider v2`, `Jev`, `Laya`, Google `gemini-decision-1`).**
+**Zero-dependency Python library, friendly CLI (`sys1-find`, `sys1-sort`, `sys1-triage`, `sys1-curate`, `sys1-memory`, `sys1-gate`), Agent Skills, and MCP stdio servers for local & cloud native System 1 decision models (`Strands Decider v2`, `Jev`, `Laya`, Google `gemini-decision-1` / `gemini-decision-2`, `gpt-6-luna-decision`).**
 
-> [日本語 README](README_ja.md) | [日本語マニュアル・用語解説](docs/USER_MANUAL_ja.md) | [User Manual (EN)](docs/USER_MANUAL_en.md) | [Paper 1 (LaTeX)](paper/main.tex) | [Paper 2 (LaTeX)](paper/paper2_sort_filing_prerag.tex) | [Paper 3 (LaTeX)](paper/paper3_sleep_memory.tex) | [Blog Articles (EN)](articles-en/)
+> [日本語 README](README_ja.md) | [日本語マニュアル・用語解説](docs/USER_MANUAL_ja.md) | [User Manual (EN)](docs/USER_MANUAL_en.md) | [Paper 1 (LaTeX)](paper/main.tex) | [Paper 2 (LaTeX)](paper/paper2_sort_filing_prerag.tex) | [Paper 3 (LaTeX)](paper/paper3_sleep_memory.tex) | [Paper 4 (LaTeX)](paper/paper4_multimodal_gatekeeper.tex) | [Blog Articles (EN)](articles-en/)
 
 ---
 
@@ -35,6 +36,8 @@ flowchart LR
 | **2. Content-Based Decision Sorting** | `sys1-sort` (`--wizard`)<br>MCP: `sort_documents`, `suggest_criterion_questions` | Sorts date-free, messy-titled documents by body causality via Multi-Pivot + HodgeRank ($\tau = \mathbf{0.589}$ across 10 seeds vs `Extract-then-Sort` $0.229$ and LLM pairwise $0.447$, $p = 0.0059$, 0 output tokens). Interactive A-vs-B wizard identifies implicit criteria in $\le 3$ questions (**20/20 = 100%**). |
 | **3. Safe Open-Set File Triage + Undo** | `sys1-triage` / `sys1-find undo`<br>MCP: `triage_files`, `apply_triage_moves`, `undo_triage` | Two-layer routing + absolute `noul`/SPRT achieves **95.0% ID accuracy** with **0.0% OOD misfiling** (vs 55% TF-IDF / 90% Embedding, $p = 7.63\times 10^{-6}$). **Dry-run preview by default** + 1-command rollback via `.sys1_undo_log.json`. |
 | **4. Zero-Manifest Pre-RAG Curation** | `sys1-curate`<br>MCP: `curate_for_rag` | Non-destructive pre-ingestion cleaning: filters junk/confidential files, clusters revisions without metadata, and isolates the canonical latest version. Cuts stale RAG poisoning **65% $\to$ 5%**, boosts latest R@1 **35% $\to$ 95%** ($p = 2.84\times 10^{-10}$), shrinks DB size by **71.4%**, and cuts net embedding time by **74.8%**. |
+| **5. Sleep-Time Memory Curation** | `sys1-memory`<br>MCP: `curate_memory`, `memory_manifest`, `undo_memory` | Offline, reversible agent-memory hygiene with explicit deletion semantics (`derived_from` DAG). Preserves **0.882** latest evidence on LongMemEval (vs **0.412** cloud-only) and up to **0.980** on MemoryAgentBench (`sh_6k`), with **0 confidential cloud leaks** via local 2B screening. |
+| **6. Calibrated Multimodal Gatekeeper** | `sys1-gate`<br>MCP: `gate_evaluate`, `gate_teach`, `gate_trust_report`, `gate_undo` | Four-layer multimodal approval gatekeeper (PNG/PDF/audio) with asymmetric Conformal FAR control ($\alpha = 0.05$), Trust Certificates, three-layer privacy boundary (fail-closed), and Beta-SPRT automatic demotion cutting post-drift false approvals **80 $\to$ 28** (Holm $p = 1.8\times 10^{-15}$). |
 
 ---
 
@@ -65,6 +68,11 @@ sys1-find undo
 
 # 5. Pre-RAG Curation (non-destructive manifest for clean Vector DB ingestion)
 sys1-curate --dir ./docs --recursive --out-manifest ./rag_manifest.json --provider mock
+
+# 6. Sleep-Time Memory Curation & Calibrated Multimodal Gatekeeper (Dry-run by default + Undo)
+sys1-memory curate --dir ./memory --temporal-mode metadata_only --out-manifest ./manifest.json
+sys1-gate evaluate --bundle ./bundle.json --request ./request.json --json
+sys1-gate mcp
 ```
 
 ### Multi-Provider Configuration (`.env` or `--provider`)
@@ -105,13 +113,16 @@ No global install? Use `uvx` instead of `sys1-find`:
 ### Agent Skills Included (`.agents/skills/`)
 - `ragless-tree-search`: Guidelines for zero-index tree search & commit bisect.
 - `decision-organizer`: Friendly UX guidelines for A-vs-B sorting, Dry-run/Undo triage, and Pre-RAG curation.
+- `memory-hygiene`: Offline, auditable sleep-time memory curation and rollback (`sys1-memory`).
+- `decision-gatekeeper`: Multimodal approval gatekeeper with Conformal FAR control, Trust Certificates, and reversible teaching (`sys1-gate`).
 
 ---
 
 ## Core Modules & Research Papers
 
-- **Library (`src/systemone_pathfinder/`)**: `tree_search.py`, `binary_bayes.py`, `sprt.py`, `akinator.py`, `decision_sort.py`, `decision_filing.py`, `criterion_elicitor.py`, `prerag_curator.py`, `ux_ops.py`, `cli.py`, `mcp_server.py`.
+- **Libraries**: `src/systemone_pathfinder/` (retrieval, SPRT, sorting, filing, Pre-RAG, multimodal `ContentPart` clients), `src/systemone_memory/` (bitemporal store, sleep curation, deletion DAG), `src/systemone_gate/` (Conformal risk control, maturity L0–L3, SPRT drift monitor, 4-layer gatekeeper, CLI/MCP).
 - **Paper 1 (Retrieval & SPRT)**: [paper/main.tex](paper/main.tex) | [DOI: 10.5281/zenodo.24972909](https://doi.org/10.5281/zenodo.24972909) | [Benchmark Report](docs/04_benchmark_report.md)
 - **Paper 2 (Sort, Open-Set Filing, Elicitation & Pre-RAG)**: [paper/paper2_sort_filing_prerag.tex](paper/paper2_sort_filing_prerag.tex) | [Concept DOI: 10.5281/zenodo.25001970](https://doi.org/10.5281/zenodo.25001970) | [Revalidated Report](docs/11_phase5_6_benchmark_report.md)
 - **Paper 3 (Sleep-Time Memory Curation)**: [paper/paper3_sleep_memory.tex](paper/paper3_sleep_memory.tex) | [Concept DOI: 10.5281/zenodo.25267409](https://doi.org/10.5281/zenodo.25267409) | [LongMemEval](docs/21_longmemeval_condition_comparison.md) | [MemoryAgentBench](docs/20_memoryagentbench_report.md)
-- **Test Suite**: Run all 35 zero-dependency tests via `py -m unittest experiments/test_pathfinder.py experiments/test_phase5_modules.py experiments/test_phase6_revalidation.py experiments/test_phase7_ux_cli_mcp.py`.
+- **Paper 4 (Calibrated Multimodal Decision Gatekeeper)**: [paper/paper4_multimodal_gatekeeper.tex](paper/paper4_multimodal_gatekeeper.tex) | [PDF](paper/paper4_multimodal_gatekeeper.pdf) | [Concept DOI: 10.5281/zenodo.25314795](https://doi.org/10.5281/zenodo.25314795) ([v1.0: 25314796](https://doi.org/10.5281/zenodo.25314796)) | [Benchmark Report](docs/25_paper4_benchmark_report.md)
+- **Test Suite**: Run all 209 stdlib unit tests + 6 pytest tests via `py -m unittest discover -s experiments -p "test_*.py"` and `py -m pytest experiments/test_memoryagentbench_harness.py`.

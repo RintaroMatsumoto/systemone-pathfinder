@@ -1,6 +1,6 @@
 # System 1 Pathfinder v0.4.1（日本語ガイド）
 
-[English README](README.md) | [論文1 (Zenodo DOI: 10.5281/zenodo.24972909)](https://doi.org/10.5281/zenodo.24972909) | [論文2 (Zenodo DOI: 10.5281/zenodo.25001970)](https://doi.org/10.5281/zenodo.25001970) | [マニュアル＆用語解説](docs/USER_MANUAL_ja.md)
+[English README](README.md) | [論文1 (DOI: 10.5281/zenodo.24972909)](https://doi.org/10.5281/zenodo.24972909) | [論文2 (DOI: 10.5281/zenodo.25001970)](https://doi.org/10.5281/zenodo.25001970) | [論文3 (DOI: 10.5281/zenodo.25267409)](https://doi.org/10.5281/zenodo.25267409) | [論文4 (DOI: 10.5281/zenodo.25314795)](https://doi.org/10.5281/zenodo.25314795) | [マニュアル＆用語解説](docs/USER_MANUAL_ja.md)
 
 **System 1 Pathfinder** は、Vector DB やタグ付けといった下ごしらえなしに、手元の散らかったフォルダを「探す・並べる・仕分ける・RAG 用に整える」ための Python ライブラリ／CLI／MCP サーバーです。
 
@@ -26,6 +26,8 @@ flowchart LR
 | 日付なしメモを本文で並べる | `sys1-sort`（`--wizard` 付き）<br>MCP: `sort_documents`, `suggest_criterion_questions` | タイトルや更新日時が不揃いでも、本文の前後関係で整列。2 択に 2〜3 回答えるだけで方針も特定。 |
 | ゴミを混ぜずにフォルダ仕訳 | `sys1-triage` / `sys1-find undo`<br>MCP: `triage_files`, `apply_triage_moves`, `undo_triage` | 個人メモや機密文書は既存フォルダへ押し込まない（誤配置 0%）。最初は動かさないプレビュー＋ワンコマンド復元。 |
 | RAG DB 構築前のお掃除 | `sys1-curate`<br>MCP: `curate_for_rag` | `企画書_最終.docx` と `企画書_最終_修正.docx` だらけの資料から真の最新版だけを厳選。旧版汚染は 65%→5%、DB サイズは 71% 削減（元ファイルは削除しません）。 |
+| エージェント記憶の睡眠整理 | `sys1-memory`<br>MCP: `curate_memory`, `memory_manifest`, `undo_memory` | 長期運用で溜まった記憶の重複・ノイズ・機密をローカル除外し、最新版を非破壊マニフェスト＋Undo で整理。 |
+| 添付画像・PDF の承認ゲート | `sys1-gate`<br>MCP: `gate_evaluate`, `gate_teach`, `gate_trust_report`, `gate_undo` | 非対称 Conformal 誤承認率上界・Trust Certificate・fail-closed 機密境界・SPRT 自動降格（規程改定後の誤承認 80→28）を備えた 4 層承認ゲート。 |
 
 ---
 
@@ -91,8 +93,12 @@ sys1-curate --dir ./docs --recursive --out-manifest ./rag_manifest.json --provid
   - 第 1 弾（検索編）: [articles/systemone-pathfinder.md](articles/systemone-pathfinder.md)
   - 第 2 弾（ソート・仕訳・RAG お掃除編）: [articles/decision-sort-filing-prerag.md](articles/decision-sort-filing-prerag.md)
   - 第 3 弾（v0.4.0 リリース編）: [articles/v040_release_story.md](articles/v040_release_story.md)
+  - 第 4 弾（記憶の睡眠整理編）: [articles/memory-hygiene.md](articles/memory-hygiene.md)
+  - 第 5 弾（マルチモーダル承認ゲート編）: [articles/multimodal-decision-gatekeeper.md](articles/multimodal-decision-gatekeeper.md)
   - 英語版: [articles-en/](articles-en/)
 - **学術論文（LaTeX・数学的定式化と全実験データ）**:
-  - Paper 1（木探索・二分探索・SPRT）: [paper/main.tex](paper/main.tex)
-  - Paper 2（デシジョンソート・Open-Set 仕訳・基準特定・Pre-RAG）: [paper/paper2_sort_filing_prerag.tex](paper/paper2_sort_filing_prerag.tex)
-- **一次ベンチマークレポート**: [docs/04_benchmark_report.md](docs/04_benchmark_report.md) | [docs/11_phase5_6_benchmark_report.md](docs/11_phase5_6_benchmark_report.md)
+  - Paper 1（木探索・二分探索・SPRT）: [paper/main.tex](paper/main.tex) | [DOI: 10.5281/zenodo.24972909](https://doi.org/10.5281/zenodo.24972909)
+  - Paper 2（デシジョンソート・Open-Set 仕訳・基準特定・Pre-RAG）: [paper/paper2_sort_filing_prerag.tex](paper/paper2_sort_filing_prerag.tex) | [Concept DOI: 10.5281/zenodo.25001970](https://doi.org/10.5281/zenodo.25001970)
+  - Paper 3（睡眠型記憶キュレーション）: [paper/paper3_sleep_memory.tex](paper/paper3_sleep_memory.tex) | [Concept DOI: 10.5281/zenodo.25267409](https://doi.org/10.5281/zenodo.25267409)
+  - Paper 4（較正済みマルチモーダル承認ゲート）: [paper/paper4_multimodal_gatekeeper.tex](paper/paper4_multimodal_gatekeeper.tex) | [Concept DOI: 10.5281/zenodo.25314795](https://doi.org/10.5281/zenodo.25314795) ([v1.0: 25314796](https://doi.org/10.5281/zenodo.25314796))
+- **一次ベンチマークレポート**: [docs/04_benchmark_report.md](docs/04_benchmark_report.md) | [docs/11_phase5_6_benchmark_report.md](docs/11_phase5_6_benchmark_report.md) | [docs/21_longmemeval_condition_comparison.md](docs/21_longmemeval_condition_comparison.md) | [docs/25_paper4_benchmark_report.md](docs/25_paper4_benchmark_report.md)
