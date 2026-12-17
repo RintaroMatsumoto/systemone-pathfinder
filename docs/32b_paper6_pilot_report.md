@@ -1,4 +1,4 @@
-# Paper 6 Stage 0 探索的パイロット報告（動画直入力 vs キーフレーム・GUI スクショ較正・リーク検査）
+# Paper 6 Stage 0 探索的パイロット報告（動画直入力 vs キーフレーム・GUI スクショ校正・リーク検査）
 
 **生成日時 (UTC)**: 2026-12-17T09:15:53.140704+00:00  
 **固定シード**: 20261223  
@@ -37,7 +37,7 @@
 | confidential_toast | 4 | 0.1752 | 0.4202 |
 | unrelated_popup | 4 | 0.7498 | 0.0283 |
 
-- Stage 1 較正候補: noise 閾値 0.4718（separated=True、max_neg=0.2922 / min_pos=0.6513）、confidential 閾値 0.0826（separated=True、max_neg=0.038 / min_pos=0.1272）。
+- Stage 1 校正候補: noise 閾値 0.4718（separated=True、max_neg=0.2922 / min_pos=0.6513）、confidential 閾値 0.0826（separated=True、max_neg=0.038 / min_pos=0.1272）。
 - 注意: プロンプト記載の「20 枚」は内訳合計（10+6+4+4+4=28）と整合しないため、全カテゴリを網羅する **28 枚**で実測した。
 
 ## 4. 状態遷移ペア比較（8 組）
@@ -52,7 +52,7 @@
 
 - **動画直入力対応**: OpenCode Go decision2=True、Google Direct decision2=True、Vertex 3.8-flash=True。
 - **キーフレーム 2 段階推奨**: False（キーフレーム検出精度 0.0、平均 3447.0 tokens vs 受理された動画直入力の最小 355.0 tokens。動画直入力の可否・tokens/秒・精度を Prop.2 の実測基礎として `docs/33` へ反映する）。
-- **Stage 1 閾値候補**: noise=0.4718、confidential=0.0826（独立 dev で再較正）。
+- **Stage 1 閾値候補**: noise=0.4718、confidential=0.0826（独立 dev で再校正）。
 - **予算**: $0.0091 / $0.20、API コール 48、エラー 0（全エラーを `experiments/p6_stage0_cumulative_audit.json` と results JSON に開示）。
 - **限界**: 合成 MP4 は短時間・単純シーンであり、実画面録画の圧縮歪み・可変フレームレート・音声は含まない。
 

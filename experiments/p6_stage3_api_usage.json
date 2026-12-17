@@ -1,0 +1,71 @@
+{
+  "schema_version": "p6-stage3-api-usage-1.0",
+  "generated_at_utc": "2026-12-17T14:17:49.859834+00:00",
+  "max_api_calls": 4000,
+  "api_calls": 1302,
+  "cache_hits": 16,
+  "input_tokens": 3021955,
+  "output_tokens": 38214,
+  "estimated_cost_usd": 1.283018,
+  "by_model": {
+    "gemini-decision-2": {
+      "calls": 1117,
+      "input_tokens": 1733464,
+      "output_tokens": 0,
+      "estimated_cost_usd": 0.173347,
+      "note": "OpenCode Go Go Plus flat-rate $0 actual; list-price $0.10/M input shown for comparability."
+    },
+    "gemini-3.8-flash": {
+      "calls": 185,
+      "input_tokens": 1288491,
+      "output_tokens": 38214,
+      "estimated_cost_usd": 1.109671,
+      "note": "Vertex AI billable list-price estimate; includes M1/M2 QA and M4 latency probes."
+    }
+  },
+  "vertex_billable_usd": 1.109671,
+  "opencode_actual_usd": 0.0,
+  "budget_cap_usd": 5.0,
+  "within_budget": true,
+  "errors_count": 3,
+  "error_samples": [],
+  "per_experiment": {
+    "M1": {
+      "api_calls": 164,
+      "cache_hits": 0,
+      "input_tokens": 1339474,
+      "output_tokens": 19708,
+      "estimated_cost_usd": 0.948417,
+      "errors_count": 2,
+      "note": "M1 first session; 2 internal retry/error events (no missing rows in final M1 result)."
+    },
+    "M2": {
+      "api_calls": 109,
+      "cache_hits": 0,
+      "input_tokens": 298032,
+      "output_tokens": 18148,
+      "estimated_cost_usd": 0.191313,
+      "errors_count": 1,
+      "note": "M2 resumed session; 1 internal retry/error event (no missing rows in final M2 result)."
+    },
+    "M3": {
+      "api_calls": 954,
+      "cache_hits": 16,
+      "input_tokens": 1182954,
+      "output_tokens": 0,
+      "estimated_cost_usd": 0.118295,
+      "errors_count": 0,
+      "note": "M3 resumed session; 16 cache hits."
+    },
+    "M4": {
+      "api_calls": 75,
+      "cache_hits": 0,
+      "input_tokens": 201495,
+      "output_tokens": 358,
+      "estimated_cost_usd": 0.024993,
+      "errors_count": 0,
+      "note": "M4 final session; includes DAG fixtures (API 0), boundaries, latency."
+    }
+  },
+  "note": "VALID Stage 3 totals reconstructed by summing the four experiment-session deltas recorded in the primary JSONs (M1 + M2 + M3 + M4). Failed/interrupted attempts are disclosed in p6_stage3_cumulative_audit.json. OpenCode Go is flat-rate $0 actual; the list-price equivalent is included in estimated_cost_usd for budget accounting. Cache hits are reported separately and excluded from billed calls."
+}

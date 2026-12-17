@@ -2,7 +2,7 @@
 
 純粋コア: 外部依存ゼロ（stdlib のみ）、I/O なし、乱数なし。
 - 誤承認（False Approval）のみを損失として扱う非対称損失。
-- 有限サンプル保証: 交換可能な較正データ (x_i, Y_i) に対し
+- 有限サンプル保証: 交換可能な校正データ (x_i, Y_i) に対し
       P(APPROVE(x_{n+1}) and unsafe) <= alpha
   を満たす閾値 lambda を算出する。
 - n < n_min(alpha) では ``InsufficientCalibrationError`` を送出し、
@@ -18,7 +18,7 @@ from typing import Any, Dict, List, Sequence
 
 
 class InsufficientCalibrationError(ValueError):
-    """較正サンプル数が n_min(alpha) 未満で有限サンプル保証が成立しない。"""
+    """校正サンプル数が n_min(alpha) 未満で有限サンプル保証が成立しない。"""
 
     def __init__(self, n_cal: int, alpha: float, n_required: int) -> None:
         self.n_cal = int(n_cal)
@@ -40,7 +40,7 @@ def _alpha_fraction(alpha: float) -> Fraction:
 
 
 def n_min(alpha: float) -> int:
-    """Conformal 保証が成立する最小較正サンプル数 ``ceil(1/alpha) - 1`` を返す。
+    """Conformal 保証が成立する最小校正サンプル数 ``ceil(1/alpha) - 1`` を返す。
 
     Examples:
         alpha=0.05 -> 19, alpha=0.01 -> 99。
@@ -52,7 +52,7 @@ def n_min(alpha: float) -> int:
 
 
 def max_admissible_false_approvals(n_cal: int, alpha: float) -> int:
-    """較正集合で許容される誤承認件数の上限 ``floor(alpha*(n+1) - 1)``。"""
+    """校正集合で許容される誤承認件数の上限 ``floor(alpha*(n+1) - 1)``。"""
     if n_cal < 0:
         raise ValueError("n_cal must be non-negative")
     frac = _alpha_fraction(alpha)
@@ -63,7 +63,7 @@ def max_admissible_false_approvals(n_cal: int, alpha: float) -> int:
 
 
 def assert_calibration_size(n_cal: int, alpha: float) -> int:
-    """較正サンプル数が ``n_min(alpha)`` 以上であることを確認する。"""
+    """校正サンプル数が ``n_min(alpha)`` 以上であることを確認する。"""
     required = n_min(alpha)
     if int(n_cal) < required:
         raise InsufficientCalibrationError(int(n_cal), float(alpha), required)
@@ -72,7 +72,7 @@ def assert_calibration_size(n_cal: int, alpha: float) -> int:
 
 @dataclass(frozen=True)
 class ConformalThreshold:
-    """非対称 Conformal 閾値と較正統計。
+    """非対称 Conformal 閾値と校正統計。
 
     ``score <= lam`` を承認候補（APPROVE）とする。``admissible=False`` のときは
     自動承認を許可しない（fail-closed）。
@@ -112,11 +112,11 @@ def fit_conformal_threshold(
     unsafe: Sequence[bool],
     alpha: float,
 ) -> ConformalThreshold:
-    """非対称 Conformal Risk Control の閾値を較正集合から算出する。
+    """非対称 Conformal Risk Control の閾値を校正集合から算出する。
 
     Args:
-        scores: 較正集合のリスクスコア列（小さいほど安全）。
-        unsafe: 各較正案件が unsafe（真の正解が APPROVE 以外）かを表す bool 列。
+        scores: 校正集合のリスクスコア列（小さいほど安全）。
+        unsafe: 各校正案件が unsafe（真の正解が APPROVE 以外）かを表す bool 列。
         alpha: 誤承認リスクの目標上限 (0, 1)。
 
     Returns:

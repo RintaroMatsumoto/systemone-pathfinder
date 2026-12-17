@@ -2,7 +2,9 @@
 name: memory-hygiene
 description: >-
   Keep long-running agent memory clean and trustworthy: deduplicate, drop junk and confidential
-  records locally, resolve which revision of a fact is current, and review/apply/undo an auditable
+  records locally, resolve which revision of a fact is current, curate multimodal screenshot/PDF
+  memory frames (v0.7.0 `include_media="auto"|"true"|"false"`), physically purge `derived_from`
+  DAG descendants (`purge_memory`, dry-run by default), and review/apply/undo an auditable
   manifest via `sys1-memory` or the unified MCP server (`sys1 mcp` / `sys1-memory mcp`).
 ---
 
@@ -12,8 +14,10 @@ description: >-
 
 ## 対応モダリティ・他スキルとの境界
 
-- **本スキルの対象**: テキストベースのエージェント記憶ストア（事実・好み・決定事項・会話メモ）。
+- **本スキルの対象**: テキストベースのエージェント記憶ストア（事実・好み・決定事項・会話メモ）に加え、**v0.7.0 のマルチモーダル記憶**（Computer-Use スクリーンショット・動画フレーム・PDF。長辺 512 px 以上）。
 - **機密保護の前提**: 機密レコードの外部送信ゼロを保つには、**ローカル閉域の判定モデル**（`sys1_capabilities` で `decider.local_only == true`）を使用する。
+- **v0.7.0 マルチモーダル記憶**: `curate_memory` / `sys1-memory curate --include-media auto|true|false` で Stage 0 のメディア SHA-256 重複・連続同一フレーム圧縮と視覚 ContentPart 添付を行う。`auto` は `ModelCapabilities.is_multimodal` 連動で、テキスト専用 Decider では安全にテキストのみ処理して `skipped_media` を返す（画像をテキスト専用モデルへ送らない）。短い動画は Stage 0 実測より動画直入力（`ContentPart.video`）がキーフレーム画像より安価なため、動画直入力と必要時のキーフレームを併用する。
+- **完全削除（purge）**: 機密スクリーンショット等を消す場合は `purge_memory`（CLI `sys1-memory purge --store <dir> --entry-id <id>`）を **まず dry-run**（既定）で計画確認し、`dry_run=false` / `--apply` を明示した場合のみ実行する。`derived_from` DAG の全派生ノード（要約・抽出事実・監査キャッシュ）を物理削除するため**復元不能**であり、`undo_memory` では戻せない。実行前に必ず対象子孫一覧と警告をユーザーへ提示して承認を得る。単に記憶から外すだけなら `curate_memory` / `exclude` の非破壊マニフェストを使う。
 - **スキル境界**:
   - 社内文書フォルダの RAG 投入前お掃除 → `decision-organizer`（`curate_for_rag`）
   - 添付画像・PDF を含む稟議・設計変更の承認ゲート＆赤入れ学習 → `decision-gatekeeper`（`gate_teach` / `sys1-gate sleep`）
@@ -40,9 +44,10 @@ description: >-
 
 | やりたいこと | ツール | ポイント |
 | :--- | :--- | :--- |
-| 記憶を点検・整理する | `curate_memory` | `store_dir` 省略時はプレビューのみ。`temporal_mode` を上記表に従い指定 |
+| 記憶を点検・整理する | `curate_memory` | `store_dir` 省略時はプレビューのみ。`temporal_mode` を上記表に従い指定。`include_media="auto"\|"true"\|"false"`（既定 false）で視覚メディアを添付 |
 | マニフェストを確認する | `memory_manifest` | アクション別件数・revision を集計（読み取り専用） |
-| 適用を戻す | `undo_memory` | `store_dir` の直近適用を巻き戻す |
+| 適用を戻す | `undo_memory` | `store_dir` の直近適用を巻き戻す（物理削除は戻せない） |
+| DAG ごと完全削除する | `purge_memory` | 既定 `dry_run=true` で計画のみ。実行は `dry_run=false` 明示時のみ。復元不能・全子孫へ伝播 |
 
 ## 2. CLI
 
@@ -54,4 +59,12 @@ sys1-memory manifest --path ./manifest.json
 # 承認後にストアへ適用・やり直し
 sys1-memory curate --dir ./memory --store ./memory_store --temporal-mode metadata_only --json
 sys1-memory undo --store ./memory_store
+
+# v0.7.0: マルチモーダル記憶（PNG/PDF は長辺 512 px 以上）と DAG 完全削除
+sys1-memory curate --dir ./screenshots --include-media auto --store ./memory_store --json
+sys1-memory purge --store ./memory_store --entry-id screenshot_001 --dry-run --json
+# 対象子孫と復元不能の警告をユーザーへ提示し、明示承認後のみ:
+sys1-memory purge --store ./memory_store --entry-id screenshot_001 --apply --json
 ```
+
+`sys1 doctor` は `Memory Hygiene v0.7.0: multimodal_memory=... include_media=auto|true|false purge_memory=True (dry_run_default=True, derived_from_dag_cascade=True)` を表示します。

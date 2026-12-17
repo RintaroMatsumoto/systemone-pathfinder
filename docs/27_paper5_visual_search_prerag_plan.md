@@ -36,7 +36,7 @@ Paper 1–2 は「テキスト文書」に対する Vectorless 探索・Open-Set
 1. **Prop. 1（視覚 Vectorless 探索の損益分岐点 $Q^*_{\text{vis}}$）**: コーパスサイズ $N$、画像固定トークン $T_{\text{img}} \approx 1{,}064$、PDF 頁単価 $T_{\text{pdf}}(p) \approx 557 + 573p$、負例割合 $\eta$、Beta-SPRT 早期打ち切り削減率 $\gamma_{\text{SPRT}}$ を用いた `gemini-embedding-2` 事前索引コストと視覚 Pathfinder オンライン探索コストの閉形式損益分岐点。
 2. **Prop. 2（Modality-First 階層ルーティング優位条件）**: ディレクトリ名・ファイル名・埋め込みテキスト層をテキスト判定で枝刈りし、候補葉ノードまたは視覚専用ノード（図表・スキャン・UI）のみ視覚評価へ昇格させる 2 段階探索が、全件視覚探索より厳密に安価かつ視覚専用ターゲットの Recall を維持する条件。
 3. **Prop. 3（視覚 Pre-RAG 汚染低減と正味索引コスト削減）**: 旧版・重複・ノイズの事前除外率 $\rho$ と下流 `gemini-embedding-2` インデックス削減・VLM QA 改善の関係式（Paper 2 Prop. 3 のマルチモーダル拡張）。
-4. **Prop. 4（Open-Set 視覚仕訳の OOD 棄却保証）**: フォルダ候補選択＋較正済み絶対 `noul`/SPRT ゲートが、Closed-Set な Cosine 類似度トップ 1 割当に対して OOD 誤配置を抑える条件。
+4. **Prop. 4（Open-Set 視覚仕訳の OOD 棄却保証）**: フォルダ候補選択＋校正済み絶対 `noul`/SPRT ゲートが、Closed-Set な Cosine 類似度トップ 1 割当に対して OOD 誤配置を抑える条件。
 
 ---
 

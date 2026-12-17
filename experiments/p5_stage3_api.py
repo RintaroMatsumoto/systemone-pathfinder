@@ -433,8 +433,9 @@ class Stage3Api:
         for p in parts:
             if p.kind == "text":
                 vparts.append({"text": p.text or ""})
-            elif p.kind in ("image", "pdf"):
-                vparts.append({"inlineData": {"mimeType": p.mime_type or "application/octet-stream",
+            elif p.kind in ("image", "pdf", "video"):
+                default_mime = "image/png" if p.kind == "image" else ("application/pdf" if p.kind == "pdf" else "video/mp4")
+                vparts.append({"inlineData": {"mimeType": p.mime_type or default_mime,
                                               "data": base64.b64encode(p.data or b"").decode("ascii")}})
             else:
                 raise ValueError(f"Unsupported media kind for Vertex VLM: {p.kind}")

@@ -100,7 +100,7 @@ Stage 3 へ到着順 `[Arrival #N]` を渡す 4 モード（`content_only` / `pr
 | `keep_thr = 0.0`（ゲート解除） | `prompt_prior (1.0)` | 296 | **0.980 [0.930, 0.998]** | **0.950 [0.887, 0.984]** | 248 (91+157) |
 | `keep_thr = 0.0`（ゲート解除） | `metadata_only` | 296 | **0.980 [0.930, 0.998]** | **0.950 [0.887, 0.984]** | **91 (91+0)** |
 
-- **二重原因の特定**: `keep_thr = 0.55` における 100 問の最新根拠アクション内訳（`metadata_only`）は `keep: 56 / exclude (Stage 2): 43 / archive (Stage 3): 1` だった。ローカル e2b 6k が 0.530 に落ちていた最大要因は Stage 3 ではなく **Stage 2 の未較正しきい値による 43 問（455 事実中 72 件）の過剰棄却** だった。一方、クラウド Gemini 6k は `kept=296`（Stage 2 棄却 0 件）で 0.520 だったため、クラウド側は純粋に Stage 3 の順序欠落が支配的である。
+- **二重原因の特定**: `keep_thr = 0.55` における 100 問の最新根拠アクション内訳（`metadata_only`）は `keep: 56 / exclude (Stage 2): 43 / archive (Stage 3): 1` だった。ローカル e2b 6k が 0.530 に落ちていた最大要因は Stage 3 ではなく **Stage 2 の未校正しきい値による 43 問（455 事実中 72 件）の過剰棄却** だった。一方、クラウド Gemini 6k は `kept=296`（Stage 2 棄却 0 件）で 0.520 だったため、クラウド側は純粋に Stage 3 の順序欠落が支配的である。
 - **Stage 3 誤りの完全解消**: `keep_thr = 0.0` で Stage 2 棄却を外すと、`content_only` 0.930 → `prompt` **0.980**（0 敗 5 勝, McNemar $p = 0.0625$、`mh_6k` は 0.910 → **0.950**、0 敗 4 勝, $p = 0.125$）となり、残存 296 事実の集合はルール条件および `metadata_only` と **296/296 件完全一致（差分 0）** した。既定の `thr=0.55 + content_only`（0.530 / 0.480）との比較では、sh_6k $p = 6.8\times 10^{-13}$・mh_6k $p = 2.0\times 10^{-11}$ の大幅改善となる。
 
 ## 5. 考察
@@ -138,4 +138,4 @@ py experiments/memoryagentbench_harness.py --provider gemini --sources factconso
 
 - 32k/64k/262k のクラウド判定モデル条件（QPS 制限のため中断。`DECIDER_MIN_INTERVAL_SEC` を上げて再試行）
 - 32k 以降の QA（本レポートは sh_6k の 50 問のみ）
-- 事実リスト向け Stage 2 しきい値（および `batch_size=1`）の較正（本追補で 43 問の過剰棄却が判明）
+- 事実リスト向け Stage 2 しきい値（および `batch_size=1`）の校正（本追補で 43 問の過剰棄却が判明）

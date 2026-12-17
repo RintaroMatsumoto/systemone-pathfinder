@@ -24,7 +24,10 @@ import re
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-from PIL import Image, ImageDraw
+try:
+    from PIL import Image, ImageDraw
+except Exception:  # pragma: no cover
+    Image = ImageDraw = None  # type: ignore[assignment]
 
 from p5_main_media_generator import (  # noqa: E402
     _chart_image,

@@ -6,13 +6,13 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import struct
 import sys
 import unittest
+import zlib
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any, Dict, List, Sequence
-
-from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
@@ -47,7 +47,15 @@ from systemone_pathfinder.unified_mcp import (  # noqa: E402
 
 
 def _png(path: Path, width: int, height: int, color: tuple[int, int, int] = (240, 240, 240)) -> None:
-    Image.new("RGB", (width, height), color).save(path, format="PNG")
+    """Pillow ?????????? RGB PNG ??????CI ???????????"""
+    raw = b"".join(b"\x00" + bytes(color) * width for _ in range(height))
+
+    def _chunk(tag: bytes, data: bytes) -> bytes:
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+
+    ihdr = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
+    png = b"\x89PNG\r\n\x1a\n" + _chunk(b"IHDR", ihdr) + _chunk(b"IDAT", zlib.compress(raw, 1)) + _chunk(b"IEND", b"")
+    path.write_bytes(png)
 
 
 class _RecordingClient:

@@ -211,7 +211,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_undo.add_argument("--json", action="store_true")
     p_undo.set_defaults(func=_cmd_undo)
 
-    p_report = sub.add_parser("trust-report", help="バンドルの較正・成熟度・根拠サマリを表示する（読み取り専用）")
+    p_report = sub.add_parser("trust-report", help="バンドルの校正・成熟度・根拠サマリを表示する（読み取り専用）")
     p_report.add_argument("--bundle", type=Path, required=True)
     p_report.add_argument("--json", action="store_true")
     p_report.set_defaults(func=_cmd_report)

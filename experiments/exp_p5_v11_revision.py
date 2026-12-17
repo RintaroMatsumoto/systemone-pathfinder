@@ -1231,7 +1231,7 @@ class P5V11Runner:
         c3 = r1["paired_tests"]["C3p_calibrated_vs_embedding_correct_handling"]
         v10_hashes = verify_v10_hashes()
         lines: List[str] = [
-            "# Paper 5 v1.1 改訂ベンチマーク報告（R1–R4・独立 dev 較正・純粋 1 桁刺激・改訂 SPRT・Luna 切り分け）",
+            "# Paper 5 v1.1 改訂ベンチマーク報告（R1–R4・独立 dev 校正・純粋 1 桁刺激・改訂 SPRT・Luna 切り分け）",
             "",
             f"**生成日時 (UTC)**: {_now()}  ",
             "**ベースライン**: Paper 5 v1.0（Version DOI `10.5281/zenodo.25317403` / Concept DOI `10.5281/zenodo.25317402`）— v1.0 一次 JSON は不変（hash check: `" + str(v10_hashes["unchanged"]) + "`）  ",
@@ -1244,7 +1244,7 @@ class P5V11Runner:
             "- R1 dev（seed 20261221）30 件と expanded test（seed 20261222）60 件の SHA-256 交差 0。",
             f"- v1.0 4 一次 JSON の SHA-256 不変: `{v10_hashes['unchanged']}`。",
             "",
-            "## 2. R1: Exp V3-cal（独立 dev 較正 → 未見テスト）",
+            "## 2. R1: Exp V3-cal（独立 dev 校正 → 未見テスト）",
             "",
             f"- dev 30 件の凍結閾値: **tau_accept={cal['tau_accept']}, tau_reject={cal['tau_reject']}**（dev ID 正解 {cal['dev_id_correct']}/{cal['dev_id_total']} = {_pct(cal['dev_id_accuracy'])}、dev OOD 誤配置 {cal['dev_ood_misplaced']}/{cal['dev_ood_total']}、grid {cal['grid_size']} 点から規則 {cal['tie_break']} で選択）。",
             "",
@@ -1254,10 +1254,10 @@ class P5V11Runner:
             "| :--- | :--- | :--- | :--- | :--- |",
         ]
         for key, label in (
-            ("calibrated_visual_v11", "v1.1 較正 Visual"),
+            ("calibrated_visual_v11", "v1.1 校正 Visual"),
             ("embedding_gnn_closed_set", "Embedding NN (closed-set)"),
             ("ocr_text_filer", "OCR + Text DecisionFiler"),
-            ("visual_uncalibrated_v10", "v1.0 未較正 Visual（凍結結果）"),
+            ("visual_uncalibrated_v10", "v1.0 未校正 Visual（凍結結果）"),
         ):
             m = t45["conditions"][key]["summary"]
             lines.append(
@@ -1272,10 +1272,10 @@ class P5V11Runner:
             "| :--- | :--- | :--- | :--- | :--- | :--- |",
         ]
         for key, label in (
-            ("calibrated_visual_v11", "v1.1 較正 Visual"),
+            ("calibrated_visual_v11", "v1.1 校正 Visual"),
             ("embedding_nn_closed_set", "Embedding NN (closed-set)"),
             ("ocr_text_filer", "OCR + Text DecisionFiler"),
-            ("visual_uncalibrated_v10_protocol", "v1.0 未較正プロトコル Visual"),
+            ("visual_uncalibrated_v10_protocol", "v1.0 未校正プロトコル Visual"),
         ):
             m = exp["conditions"][key]["summary"]
             lines.append(
@@ -1284,9 +1284,9 @@ class P5V11Runner:
             )
         lines += [
             "",
-            f"- **C3'（確認的主検定: v1.1 較正 Visual vs Embedding NN 正しい処理率、expanded 60）**: {c3['a_hits']}/{c3['n']} vs {c3['b_hits']}/{c3['n']}、McNemar b={c3['a_only']}, c={c3['b_only']}, p={_p_text(c3['p_value'])}（Holm 補正後 {_p_text(stats['primary_confirmatory_holm']['C3p_calibrated_vs_embedding_expanded']['holm_adjusted_p'])}）。判定: `{stats['verdicts']['C3p_supported']}`。",
-            f"- 探索的（expanded 60）: 較正 vs 未較正プロトコル correct handling p={_p_text(exp['paired_tests']['calibrated_vs_uncalibrated_correct_handling']['p_value'])}、ID correct p={_p_text(exp['paired_tests']['calibrated_vs_uncalibrated_id_correct']['p_value'])}、較正 vs OCR p={_p_text(exp['paired_tests']['calibrated_vs_ocr_correct_handling']['p_value'])}。",
-            f"- 探索的（v1.0 45 再現）: 較正 vs 未較正 ID correct p={_p_text(t45['paired_tests']['calibrated_vs_uncalibrated_v10_id_correct']['p_value'])}、correct handling p={_p_text(t45['paired_tests']['calibrated_vs_uncalibrated_v10_correct_handling']['p_value'])}。",
+            f"- **C3'（確認的主検定: v1.1 校正 Visual vs Embedding NN 正しい処理率、expanded 60）**: {c3['a_hits']}/{c3['n']} vs {c3['b_hits']}/{c3['n']}、McNemar b={c3['a_only']}, c={c3['b_only']}, p={_p_text(c3['p_value'])}（Holm 補正後 {_p_text(stats['primary_confirmatory_holm']['C3p_calibrated_vs_embedding_expanded']['holm_adjusted_p'])}）。判定: `{stats['verdicts']['C3p_supported']}`。",
+            f"- 探索的（expanded 60）: 校正 vs 未校正プロトコル correct handling p={_p_text(exp['paired_tests']['calibrated_vs_uncalibrated_correct_handling']['p_value'])}、ID correct p={_p_text(exp['paired_tests']['calibrated_vs_uncalibrated_id_correct']['p_value'])}、校正 vs OCR p={_p_text(exp['paired_tests']['calibrated_vs_ocr_correct_handling']['p_value'])}。",
+            f"- 探索的（v1.0 45 再現）: 校正 vs 未校正 ID correct p={_p_text(t45['paired_tests']['calibrated_vs_uncalibrated_v10_id_correct']['p_value'])}、correct handling p={_p_text(t45['paired_tests']['calibrated_vs_uncalibrated_v10_correct_handling']['p_value'])}。",
             f"- 埋め込み監査: `{r1['embedding_audit']['embedding_mode']}`。",
             "",
             "## 3. R2: Exp V4-B2'（OLD/NEW 語リーク 0・純粋 1 桁視覚差分 20 ペア）",
@@ -1379,7 +1379,7 @@ class P5V11Runner:
             "## 9. 誠実な注記・負け結果・破綻境界",
             "",
             f"1. **v1.0 の全結果は保持**: v1.0 一次 JSON 4 件はバイト不変（`{v10_hashes['unchanged']}`）。v1.1 の結果は独立ファイルのみで、確認的検定は Holm 族 C1'/C3'/C_SPRT'/B2' の 4 本。支持的だった検定は C1'={stats['verdicts']['C1p_supported']} / C3'={stats['verdicts']['C3p_supported']} / C_SPRT'={stats['verdicts']['C_SPRTp_supported']} / B2'={stats['verdicts']['B2p_boundary_confirmed']}。非有意・負けはそのまま記載する。",
-            f"2. **R1 較正の内訳**: dev ID 正解 {cal['dev_id_correct']}/{cal['dev_id_total']} の閾値を凍結適用。expanded 60 の v1.1 較正 Visual は ID 正答 {_pct(exp['conditions']['calibrated_visual_v11']['summary']['id_accuracy'])}、OOD 誤配置 {_pct(exp['conditions']['calibrated_visual_v11']['summary']['ood_misplacement_rate'])}。OCR+Text が上回る場合や Embedding に負ける場合は、その結果をそのまま報告し優位を主張しない。",
+            f"2. **R1 校正の内訳**: dev ID 正解 {cal['dev_id_correct']}/{cal['dev_id_total']} の閾値を凍結適用。expanded 60 の v1.1 校正 Visual は ID 正答 {_pct(exp['conditions']['calibrated_visual_v11']['summary']['id_accuracy'])}、OOD 誤配置 {_pct(exp['conditions']['calibrated_visual_v11']['summary']['ood_misplacement_rate'])}。OCR+Text が上回る場合や Embedding に負ける場合は、その結果をそのまま報告し優位を主張しない。",
             f"3. **R2 は語彙リークを排除した純粋刺激**: OLD/NEW/版番号/revised/updated/旧/新 の描画テキスト・メタデータ・ファイル名は自動検査で 0 件。それでも対称正答率が 0.60 以上なら、微小 1 桁差分は『破綻境界として未確認』と正直に記録する（境界確認={stats['verdicts']['B2p_boundary_confirmed']}）。",
             f"4. **R3 改訂 SPRT は正例 Recall と負例削減の両立を検証**: 改訂 SPRT の視覚層 R@1 は {_pct(ni['revised_visual_r_at_1'])}（Proposed {_pct(ni['proposed_visual_r_at_1'])}）、非劣性ゲート（1 問許容）={ni['gate_passed']}、負例平均コール {spr['revised_mean_calls']} vs {spr['proposed_mean_calls']}。両立しない場合、SPRT 早期打ち切りはなお正例 Recall を損なう破綻として開示する。",
             f"5. **R3 Embedding のモダリティギャップ検証**: Unified（視覚は画像埋め込み）視覚 R@1 {_pct(r3['conditions']['embedding_unified']['summaries']['visual']['r_at_1'])}、Separated（視覚は OCR テキスト埋め込み）視覚 R@1 {_pct(r3['conditions']['embedding_separated_text_index']['summaries']['visual']['r_at_1'])}。Separated が改善しない場合は OCR 品質等の別要因、改善する場合は画像-テキスト埋め込みのモダリティギャップを示す証拠として解釈する。",

@@ -324,7 +324,7 @@ def sleep_hygiene(
 
 
 def trust_report(bundle: GateBundle) -> Dict[str, Any]:
-    """バンドルの較正・成熟度・ルール・根拠のサマリを返す（読み取り専用）。"""
+    """バンドルの校正・成熟度・ルール・根拠のサマリを返す（読み取り専用）。"""
     conf = bundle.conformal or {}
     mat = bundle.maturity or {}
     entries = (bundle.evidence_manifest or {}).get("entries") or []

@@ -14,7 +14,7 @@
 
 ### 0.1 目的
 
-複数モダリティ（テキスト・画像・PDF・音声）を含む申請・設計変更・規程文書に対して、**出力トークン 0 の較正済みマルチモーダル System 1（`gemini-decision-2`）** と **System 2 VLM（Vertex AI Gemini Flash 系）** を段階的に組み合わせ、**有限サンプルで保証された誤承認率上限（非対称 Conformal Risk Control）**、**段階的権限付与と自動降格（成熟度 `L0–L3` ＋ Beta-Density SPRT）**、および **機密外部送信 0 を保証する 3 層プライバシー境界** を備えた `Calibrated Multimodal Decision Gatekeeper` の設計・数理仕様を曖昧さゼロで定義する。
+複数モダリティ（テキスト・画像・PDF・音声）を含む申請・設計変更・規程文書に対して、**出力トークン 0 の校正済みマルチモーダル System 1（`gemini-decision-2`）** と **System 2 VLM（Vertex AI Gemini Flash 系）** を段階的に組み合わせ、**有限サンプルで保証された誤承認率上限（非対称 Conformal Risk Control）**、**段階的権限付与と自動降格（成熟度 `L0–L3` ＋ Beta-Density SPRT）**、および **機密外部送信 0 を保証する 3 層プライバシー境界** を備えた `Calibrated Multimodal Decision Gatekeeper` の設計・数理仕様を曖昧さゼロで定義する。
 
 ### 0.2 用語・記法
 
@@ -29,10 +29,10 @@
 | False Approval (FA) | `unsafe` な案件に対してゲートキーパーが `APPROVE` を返す事象。 |
 | $R(\lambda)$ | 閾値 $\lambda$ における誤承認リスク（§2.3）。 |
 | $s(x)$ | 案件 $x$ の非適合度・リスクスコア。小さいほど「承認して安全」を意味するよう単調設計する。 |
-| $n_{\min}(\alpha)$ | Conformal 保証が成立する最小較正サンプル数（§2.3）。 |
+| $n_{\min}(\alpha)$ | Conformal 保証が成立する最小校正サンプル数（§2.3）。 |
 | 成熟度 $L0$–$L3$ | 権限段階（§3.5）。 |
 | Trust Certificate | 判定根拠・保証値・成熟度・監査情報を記録した JSON 証明書（§6.3）。 |
-| Bundle | 決定論ルール・チェックリスト・根拠マニフェスト・較正統計・成熟度状態を収めた軽量 JSON（§6.4）。 |
+| Bundle | 決定論ルール・チェックリスト・根拠マニフェスト・校正統計・成熟度状態を収めた軽量 JSON（§6.4）。 |
 | strict privacy mode | クラウド送信前にローカル 3 層境界で機密を遮断し、機密外部送信 0 を主張する運用モード（§4）。 |
 
 ### 0.3 Stage 0 実測の反映一覧（設計変更の要点）
@@ -78,7 +78,7 @@
 
 観測ブレイクイーブン（コストのみ）: `vs_gemini-3.5-flash-lite = 1`, `vs_gemini-3.8-flash = 1`（$M^* \le 1$）。
 
-### 1.3 較正・認識限界（Measurement 3）
+### 1.3 校正・認識限界（Measurement 3）
 
 - 画像 20 件（114 問）: overall acc 100.0%、noul ECE 0.005745、noul Brier 0.000072、choice multiclass Brier 0.005573。
 - PDF 5 件（27 問）: overall acc 100.0%、noul ECE 0.005076、noul Brier 0.000056。
@@ -217,7 +217,7 @@ Stage 0 実測コスト比（$M=50$）では $1 - 0.0003529/0.0032565 = 0.8916$�
 $$
 \Delta p_i \cdot L_i > C_{3.8}(M_i) - C_{\text{D2}}(M_i)
 $$
-閾値 $\lambda_{\text{esc}}$ は較正集合で決め、予算上限（例: $e\le e_{\max}$）と併用する。この規則は Stage 0 のクリーン合成では昇格 0（D2 100%）だが、Stage 3 のノイズ・小文字・数値 1 桁違い・押印・図表で初めて発火する想定であり、**Stage 0 では精度優位を実証していない**ことを明記する。
+閾値 $\lambda_{\text{esc}}$ は校正集合で決め、予算上限（例: $e\le e_{\max}$）と併用する。この規則は Stage 0 のクリーン合成では昇格 0（D2 100%）だが、Stage 3 のノイズ・小文字・数値 1 桁違い・押印・図表で初めて発火する想定であり、**Stage 0 では精度優位を実証していない**ことを明記する。
 
 #### 2.2.5 複数ページ PDF の既定経路
 
@@ -229,7 +229,7 @@ Stage 0 の PDF 直入力は $p$ ページで $T_{\text{pdf}}(p)\approx 557 + 57
 
 #### 定義と仮定
 
-- 較正集合 $\mathcal{D}_{\text{cal}}=\{(x_i,Y_i)\}_{i=1}^n$（i.i.d./交換可能）と未見テスト案件 $(x_{n+1},Y_{n+1})$。$Y\in\{0,1\}$ は $Y=1$ が unsafe（真の正解が `REJECT` または `DEFER`）を表す。
+- 校正集合 $\mathcal{D}_{\text{cal}}=\{(x_i,Y_i)\}_{i=1}^n$（i.i.d./交換可能）と未見テスト案件 $(x_{n+1},Y_{n+1})$。$Y\in\{0,1\}$ は $Y=1$ が unsafe（真の正解が `REJECT` または `DEFER`）を表す。
 - リスクスコア $s(x)\in\mathbb{R}$ は `gemini-decision-2`（必要なら Layer 2 後）の確率出力から計算する単調スコア。例:
 $$
 s(x) = \max_{j\in\mathcal{C}(x)} p_j^{\text{fail}}(x)
@@ -251,7 +251,7 @@ $$
 
 （可算集合上で $\lambda\le \hat\lambda$ の承認候補を採る。集合が空なら自動承認を一切行わず全件 `DEFER` とする。）
 
-**命題 3（有限サンプル誤承認率上限）.** $(x_1,Y_1),\dots,(x_n,Y_n),(x_{n+1},Y_{n+1})$ が交換可能で、$s(\cdot)$ が較正データから独立に事前固定されているとき、
+**命題 3（有限サンプル誤承認率上限）.** $(x_1,Y_1),\dots,(x_n,Y_n),(x_{n+1},Y_{n+1})$ が交換可能で、$s(\cdot)$ が校正データから独立に事前固定されているとき、
 $$
 \Pr\!\left(Y_{n+1}=1\ \wedge\ \text{APPROVE}(x_{n+1})\right) = \mathbb{E}\left[L_{n+1}(\hat\lambda)\right] \le \alpha .
 $$
@@ -259,7 +259,7 @@ $$
 
 **導出の要点**: 交換可能性により $\hat R_n(\lambda)$ と $L_{n+1}(\lambda)$ の順位は一様であり、単調性と $[0,1]$ 有界性から、標準的な split conformal risk control（Angelopoulos et al. 等）の quantile 論法と同一の $\frac{1}{n+1}$ 余裕項が得られる。重み付き損失 $L_i(\lambda)=w_i\mathbf{1}\{\dots\}\in[0,B]$ の場合は右辺の余裕項を $B/(n+1)$ に置換する。
 
-#### 最小較正サンプル数 $N_{\min}$ と本実験設定
+#### 最小校正サンプル数 $N_{\min}$ と本実験設定
 
 閾値条件を $k(\lambda)=\#\{i:s(x_i)\le\lambda,Y_i=1\}$ で書くと
 $$
@@ -273,17 +273,17 @@ $$
 - $\alpha=0.05$: $n_{\min}=19$（$n=19$ で $\alpha(n+1)=1.0$、余裕項 $1/(n+1)=0.05\le\alpha$）。
 - $\alpha=0.01$: $n_{\min}=99$（$n=99$ で $1/100=0.01\le\alpha$）。
 
-本実験（`24_`）は較正 $n=100$ を凍結した。このとき許容される較正誤承認件数は
+本実験（`24_`）は校正 $n=100$ を凍結した。このとき許容される校正誤承認件数は
 - $\alpha=0.05$: $\lfloor 0.05\times 101 - 1\rfloor = \lfloor 4.05\rfloor = 4$ 件まで。
-- $\alpha=0.01$: $\lfloor 0.01\times 101 - 1\rfloor = \lfloor 0.01\rfloor = 0$ 件（較正集合の誤承認 0 件が条件）。$\alpha=0.01$ では閾値が厳しくなり、カバレッジ（自動承認率）が小さくなる可能性が高い。これを正直に報告する。
+- $\alpha=0.01$: $\lfloor 0.01\times 101 - 1\rfloor = \lfloor 0.01\rfloor = 0$ 件（校正集合の誤承認 0 件が条件）。$\alpha=0.01$ では閾値が厳しくなり、カバレッジ（自動承認率）が小さくなる可能性が高い。これを正直に報告する。
 
 #### 注意（保証の範囲）
 
 1. **周辺保証であり条件付き精度ではない**: $\Pr(\text{APPROVE}\wedge\text{unsafe})\le\alpha$ を保証する。$P(\text{unsafe}\mid\text{APPROVE})$ は別指標であり、カバレッジ $c=P(\text{APPROVE})$ に対し $P(\text{unsafe}\mid\text{APPROVE}) \le \alpha/c$ という粗い上界のみ（記述統計として Clopper-Pearson CI を別途報告）。クラス条件付き保証が必要な場合は Mongrian 分割等の拡張を要し、本仕様では保証しない。
 2. **交換可能性が前提**: 規程改定・入力分布変化・水増し等で交換可能性が崩れると保証は失効する。失効を検知して自動降格するのが Prop 5 である（失効から降格までの露出は理論上 0 ではない）。
 3. **$n < n_{\min}$ は自動昇格拒否**: `InsufficientCalibrationError` を送出し、自動承認を許可しない（成熟度は $L0/L1$ 止まり、全件 `DEFER`）。これが破綻境界「小サンプル」の実装上の扱い。
-4. **スコアは較正データから独立に固定**: Stage 3 ではスコア関数・チェックリスト・プロンプトを較正で固定し、テストデータで変更しない（変更は追記ログ）。
-5. **浮動小数の順序**: 閾値は較正スコアの一意値上で計算し、テストスコアが閾値と完全一致する場合は保守側（`<=` で承認）に倒す。実装は `conformal.py` で単体テストする。
+4. **スコアは校正データから独立に固定**: Stage 3 ではスコア関数・チェックリスト・プロンプトを校正で固定し、テストデータで変更しない（変更は追記ログ）。
+5. **浮動小数の順序**: 閾値は校正スコアの一意値上で計算し、テストスコアが閾値と完全一致する場合は保守側（`<=` で承認）に倒す。実装は `conformal.py` で単体テストする。
 
 ---
 
@@ -326,11 +326,11 @@ $$
 
 **(a) 連続モニタ（主）: Conformal p 値変換ストリームの Beta-Density SPRT**
 
-較正集合（Prop 3）から得たテスト案件の非適合度スコア $s_t$ に対し、置換型 conformal p 値
+校正集合（Prop 3）から得たテスト案件の非適合度スコア $s_t$ に対し、置換型 conformal p 値
 $$
 p_t = \frac{1 + \#\{i\in\mathcal D_{\text{cal}} : s(x_i) \ge s(x_t)\}}{n+1} \in (0,1]
 $$
-を定義する。交換可能性の下では $p_t$ は $[0,1]$ 上 Uniform(0,1) を確率支配（超一様）し、$z_t:=1-p_t$ は平均 $\theta_0\le 0.5$ を持つ。ドリフト時（規程改定で未較正の新条件が増える等）は $s(x_t)$ が大きくなり $p_t$ が小さく／$z_t$ が 1 に偏る。既存 `systemone_pathfinder.sprt.SPRTMonitor` の `mode="beta_density"` を再利用し、
+を定義する。交換可能性の下では $p_t$ は $[0,1]$ 上 Uniform(0,1) を確率支配（超一様）し、$z_t:=1-p_t$ は平均 $\theta_0\le 0.5$ を持つ。ドリフト時（規程改定で未校正の新条件が増える等）は $s(x_t)$ が大きくなり $p_t$ が小さく／$z_t$ が 1 に偏る。既存 `systemone_pathfinder.sprt.SPRTMonitor` の `mode="beta_density"` を再利用し、
 - $H_0$: $z_t\sim \text{Beta}(a_0,b_0)$、平均 $\theta_0=0.50$、集中度 $\kappa=2.0$（⇒ $\text{Beta}(1,1)$=Uniform(0,1) と厳密一致）
 - $H_1$: 平均 $\theta_1=0.75$、同じ $\kappa=2.0$（⇒ $\text{Beta}(1.5,0.5)$、右寄りシフト）
 - 対数尤度比 $\Lambda_t=\sum_{k=1}^t \log\!\frac{f_{H_1}(z_k)}{f_{H_0}(z_k)}$、閾値 $A=\log\frac{1-\beta_s}{\alpha_s}$、$B=\log\frac{\beta_s}{1-\alpha_s}$（既定 $\alpha_s=0.01,\ \beta_s=0.10$; **SPRT の $\alpha_s$ は FAR 目標 $\alpha$ とは別記号**）。
@@ -354,7 +354,7 @@ $$
 $$
 （$D_{\mathrm{KL}}$ は $H_1$ 下の 1 ステップ期待対数尤度比。`SPRTMonitor.expected_delta_llr("H1")` で解析計算可能）。
 3. **本番遅延**: 監査抽出率 $\rho_{\text{audit}}$ の下で、本番案件ベースの期待遅延はおおよそ $\mathbb{E}[N_{\text{audit}}]/\rho_{\text{audit}}$。警報と同一ステップで自動降格を発火し、人手承認を待たない。ただし降格までの間に既に自動承認された案件（イン・フライト案件）は遡及できないため、露出誤承認数 $\le$ 検知までに自動承認された unsafe 件数で評価する（Exp G3）。
-4. **変化点特定（`transition` Bisect）**: 警報時刻 $T$ までの時系列観測に対し、既存 `systemone_pathfinder.binary_bayes.ProbabilisticBinarySearch(client, mode="transition")` を適用し、「位置 $i$ の観測が既に変化後条件（ドリフト後）を示すか？」の noul 質問を 2 分探索的に投げる。ノイズ床 $\eta<0.5$ の下で事後分布更新を行い、変化点 $\tau^*\in\{1,\dots,T\}$ を $O(\log T)$ クエリ（既定 `max_steps=16`）・誤り床 $\eta$ に応じた事後確率で特定する。Stage 2 Exp G0 ではオラクル応答で検知・特定を決定論検証し、Exp G3 では実モデル応答で局在誤差 $|\hat\tau-\tau^*|$ と必要クエリ数を報告する。特定された $\tau^*$ 以降のデータのみを再較正に使う。
+4. **変化点特定（`transition` Bisect）**: 警報時刻 $T$ までの時系列観測に対し、既存 `systemone_pathfinder.binary_bayes.ProbabilisticBinarySearch(client, mode="transition")` を適用し、「位置 $i$ の観測が既に変化後条件（ドリフト後）を示すか？」の noul 質問を 2 分探索的に投げる。ノイズ床 $\eta<0.5$ の下で事後分布更新を行い、変化点 $\tau^*\in\{1,\dots,T\}$ を $O(\log T)$ クエリ（既定 `max_steps=16`）・誤り床 $\eta$ に応じた事後確率で特定する。Stage 2 Exp G0 ではオラクル応答で検知・特定を決定論検証し、Exp G3 では実モデル応答で局在誤差 $|\hat\tau-\tau^*|$ と必要クエリ数を報告する。特定された $\tau^*$ 以降のデータのみを再校正に使う。
 
 **限界**: (i) SPRT の誤警報保証は単純仮説・i.i.d./区間定常性の下でのもの。変化が頻繁（高頻度シフト境界）だと検知が追いつかず、検知までの露出は保証外（破綻境界 2）。(ii) Beta-Density 主モニタはスコア分布の右シフトを捉えるが、左右混合の変化は感度が落ちるため二値・ハードトリガを併用する。(iii) `transition` Bisect は単一変化点を仮定するため、多変化点は再帰分割または最新警報区間に限定して適用する。
 
@@ -381,7 +381,7 @@ flowchart TD
     Defer --> Human["人間判断 + 一言理由 (Rationale)"]
     Human --> Store["経験ログ (MemoryStore / Undo)"]
     Drift --> Store
-    Store --> Sleep["非同期睡眠再キュレーション (Paper 3)<br/>規程改訂・RART・矛盾検知・再較正・回帰テスト"]
+    Store --> Sleep["非同期睡眠再キュレーション (Paper 3)<br/>規程改訂・RART・矛盾検知・再校正・回帰テスト"]
     Sleep --> Ctx
 ```
 
@@ -401,7 +401,7 @@ flowchart TD
 - Layer 1 は**自動 `APPROVE` を単独で返さない**（安全方向のみ: REJECT / DEFER / 通過）。
 - 出力は `Layer1Trace`: `{rule_id, action, reason, elapsed_ms}` の配列。決定論性を単体テストで担保する。
 
-### 3.3 Layer 1.5: マルチモーダル較正済み System 1（`gemini-decision-2`）
+### 3.3 Layer 1.5: マルチモーダル校正済み System 1（`gemini-decision-2`）
 
 - **役割**: 一括確率評価（noul / choice / score）、OOD 棄却、最新版根拠照合、チェックリスト全項目の確率出力、および Layer 3 用リスクスコア $s(x)$ の計算。
 - **入力**: テキスト層＋共有メディア（PNG/PDF/音声）。複数ページは PDF 直入力（§2.2.5）、画像は長辺 512px 以上、音声は 4〜5 秒 WAV 基底（長さ可変は実測）。OpenCode Go 正規 `/inference/go/systemone/v1/systemone` または第三者再現用 Google Direct `/v1beta/decisions` を設定で切替。
@@ -430,15 +430,15 @@ flowchart TD
 ```
 - 解析失敗・空応答・タイムアウトは**不正解として記録**し（除外しない）、フォールバックは `DEFER`（自動承認へ倒さない）。リトライは 429/5xx の指数バックオフ上限付き。
 
-### 3.5 Layer 3: 非対称 Conformal 較正 ＋ 成熟度ゲート（`L0–L3`）
+### 3.5 Layer 3: 非対称 Conformal 校正 ＋ 成熟度ゲート（`L0–L3`）
 
 #### 成熟度レベル
 
 | レベル | 名称 | 権限 | 昇格条件（既定 policy） | 自動降格 |
 | :--- | :--- | :--- | :--- | :--- |
 | **L0** | 初期検証 | 自動決裁なし。推奨・Shadow 記録のみ。全件人間/`DEFER`。 | バンドル作成＋Layer 1 回帰テスト通過。 | — |
-| **L1** | Shadow 運用 | 全件を人間判断と突合記録するが自動決裁しない。較正・監査データ蓄積。 | $n_{\text{shadow}}\ge \max(n_{\min}(\alpha),\,N_{\text{shadow,min}}=100)$、Cohen's Kappa $\ge 0.80$、OOD Deferral Recall $\ge 0.90$、未解決重大矛盾 0、Conformal 較正 $n_{\text{cal}}\ge n_{\min}(\alpha)$ かつ回帰テスト全通過。 | 常に L1 が降格先。 |
-| **L2** | 限定自動決裁 | 認証スコープ内かつ $s(x)\le\hat\lambda_\alpha$ の案件のみ自動 `APPROVE`/`REJECT`、その他 `DEFER`。定期抜き打ち監査。 | 直近ウィンドウ $n_{\text{roll}}\ge 200$ 監査で FAR Clopper-Pearson 95% 上界 $\le\alpha$、$\hat\lambda$ 有効、Kappa $\ge 0.80$、SPRT 警報なし、睡眠再キュレーション回帰テスト通過、**人間の明示承認**。 | SPRT `ACCEPT_H1`／重大誤承認／規程未反映／較正陳腐化 → **即時 L1 へ降格**（対象スコープのみ）。 |
+| **L1** | Shadow 運用 | 全件を人間判断と突合記録するが自動決裁しない。校正・監査データ蓄積。 | $n_{\text{shadow}}\ge \max(n_{\min}(\alpha),\,N_{\text{shadow,min}}=100)$、Cohen's Kappa $\ge 0.80$、OOD Deferral Recall $\ge 0.90$、未解決重大矛盾 0、Conformal 校正 $n_{\text{cal}}\ge n_{\min}(\alpha)$ かつ回帰テスト全通過。 | 常に L1 が降格先。 |
+| **L2** | 限定自動決裁 | 認証スコープ内かつ $s(x)\le\hat\lambda_\alpha$ の案件のみ自動 `APPROVE`/`REJECT`、その他 `DEFER`。定期抜き打ち監査。 | 直近ウィンドウ $n_{\text{roll}}\ge 200$ 監査で FAR Clopper-Pearson 95% 上界 $\le\alpha$、$\hat\lambda$ 有効、Kappa $\ge 0.80$、SPRT 警報なし、睡眠再キュレーション回帰テスト通過、**人間の明示承認**。 | SPRT `ACCEPT_H1`／重大誤承認／規程未反映／校正陳腐化 → **即時 L1 へ降格**（対象スコープのみ）。 |
 | **L3** | 境界内自律 | L2 の認証スコープを維持しつつ、境界（スコープ・金額上限・文書種別）内の自律範囲を広げる。監査サンプリング率の低減可。 | L2 で $n_{\text{roll}}\ge 200$ 連続無事故、$\alpha$ 相当の上界維持、人間承認＋追加監査計画。 | 同左（即時 L1 へ）。 |
 
 - スコープは `(document_type, case_category, amount_band, language)` 等のタプルで定義し、**昇格・降格はスコープ単位**。問題スコープだけ L1 に落とし、他スコープは維持する（過剰全停止の回避）。
@@ -446,15 +446,15 @@ flowchart TD
   1. Beta-Density SPRT（§2.5.1(a)）が `ACCEPT_H1`。
   2. Bernoulli SPRT（§2.5.1(b)）が `ACCEPT_H1`。
   3. 即時ハードトリガ: Layer 1 絶対地雷の見逃し確認、機密外部送信の実確認、監査での重大誤承認、人間による緊急停止。
-  4. 規程改定・バンドル更新後の再較正未完了、または `n_cal < n_min(α)` への後退。
-- 自動降格は**人手を待たず同一ステップで発火**し、Trust Certificate と監査ログに `demotion_event`（理由・直前 SPRT LLR・トリガ時刻・影響スコープ）を記録。再昇格には変化点以降の新規データでの再較正と新しい Shadow ウィンドウ（$n_{\text{shadow}}$ 件）を必須とする。降格中の自動承認はないため、降格後の露出誤承認は 0。
+  4. 規程改定・バンドル更新後の再校正未完了、または `n_cal < n_min(α)` への後退。
+- 自動降格は**人手を待たず同一ステップで発火**し、Trust Certificate と監査ログに `demotion_event`（理由・直前 SPRT LLR・トリガ時刻・影響スコープ）を記録。再昇格には変化点以降の新規データでの再校正と新しい Shadow ウィンドウ（$n_{\text{shadow}}$ 件）を必須とする。降格中の自動承認はないため、降格後の露出誤承認は 0。
 - 政策パラメータの既定値はバンドル JSON に明示し、Stage 3 では変更しない（変更は追記ログ）。Exp G0 では固定シードのオラクルで境界挙動を検証する。
 
 ### 3.6 非同期睡眠層（Paper 3 `systemone_memory` 接続）
 
 - 稼働中に発生した人間の赤入れ判断・一言理由（RART）・規程改訂・監査結果を `MemoryEntry` として蓄積し、**オフラインの睡眠サイクル**で Paper 3 の `curate_memory()` / `MemoryManifest` / 双時間 `valid_from`/`valid_to`・`supersedes`・`derived_from` を適用する。
 - 矛盾検知は Paper 2 の `HodgeRank` / `CurlRatio`（閾値例 > 0.15）を再利用し、矛盾が閾値超過したトピックは自動確定せず人間へピンポイント確認（`DEFER`/クエリ）。
-- 更新後のルーブリック・決定論ルール（L1 蒸留）・較正閾値は**回帰テスト全通過後にのみ**本番バンドルへ反映する。Undo ジャーナル（`FileMemoryStore` の `.sys1_undo_log.json` 等）で任意の適用を巻き戻し可能にする。
+- 更新後のルーブリック・決定論ルール（L1 蒸留）・校正閾値は**回帰テスト全通過後にのみ**本番バンドルへ反映する。Undo ジャーナル（`FileMemoryStore` の `.sys1_undo_log.json` 等）で任意の適用を巻き戻し可能にする。
 - 本番リクエスト中の学習・自己書き換えは禁止。すべて睡眠サイクル＋回帰テスト経由。
 
 ---
@@ -494,7 +494,7 @@ flowchart TD
 
 | モード | クラウド送信 | 主な用途 | 主張できること |
 | :--- | :--- | :--- | :--- |
-| `standard` | 機密マーカー付きも含め設定に従い送信可能（本実験の精度評価用） | Exp G1 等の精度・較正・コスト比較 | 機密外部送信 0 は主張しない |
+| `standard` | 機密マーカー付きも含め設定に従い送信可能（本実験の精度評価用） | Exp G1 等の精度・校正・コスト比較 | 機密外部送信 0 は主張しない |
 | `strict_privacy` | Boundary 1–3 通過の非機密のみ送信。機密・不明・失敗はローカル隔離/DEFER | Exp G2 プライバシーアーム | 送信監査ログ上で `confidential_external_transmissions == 0` を検証可能 |
 | `local_only`（参考） | 一切クラウド送信なし。ローカル OCR→e2b＋決定論ガードのみ | 完全オフライン参考条件 | 機密外部送信 0 |
 
@@ -720,7 +720,7 @@ Trust Certificate の必須フィールド（JSON 例）:
 - **学習・赤入れ**: `gate_teach` / 睡眠サイクルは `curate_memory()` の出力マニフェストを `FileMemoryStore.apply(manifest)` に適用（`expected_revision` 楽観ロック、Stale 時再生成）。規程改訂は `supersedes` と `valid_from/valid_to` で表現し、赤入れ理由は `source` / `extra.rationale` に保存。`derived_from` DAG を破らない。
 - **矛盾検知**: 同一トピック内の矛盾・割れは Paper 2 の `HodgeRank` / `CurlRatio` 閾値超過で人間確認キューへ。自動決定には使わない。
 - **Undo**: Paper 3 のファイル型ストア `.sys1_undo_log.json` と整合する Undo ジャーナルで、`gate_teach`・バンドル適用・睡眠更新をロールバック可能にする。物理削除は明示操作のみ（Paper 3 §7 に従う）。
-- **再較正**: 睡眠更新後のルーブリック／決定論ルール／較正閾値は回帰テスト全通過後にのみ新バンドルとして採用。テスト結果とハッシュを監査ログへ。
+- **再校正**: 睡眠更新後のルーブリック／決定論ルール／校正閾値は回帰テスト全通過後にのみ新バンドルとして採用。テスト結果とハッシュを監査ログへ。
 
 ### 6.8 エラー分類・破綻境界時の挙動
 
@@ -766,5 +766,5 @@ Trust Certificate の必須フィールド（JSON 例）:
 
 ## 9. 追記ログ
 
-- **2026-12-17（Rev.1.0 凍結・Stage 1 完了）**: 初版凍結。Stage 0 実測（seed=20261216、`experiments/p4_stage0_pilot_results.json`）を反映し、画素縮小 Progressive Resolution 仮説（α_px）を撤回して Modality/Model Escalation 命題へ再定義。ユーザー確認済みの設計分岐: 目標 α = 主 0.05・副 0.01、本実験 N=200（較正 100 / テスト 100）、ローカル前段 = 決定論ルール＋ローカルテキスト層/`e2b`＋fail-closed＋軽量ローカル OCR（Tesseract 5.x 第一候補、RapidOCR CPU 代替、現状 OCR エンジン未導入のため Stage 2/3 で導入）。詳細な評価面は `docs/24_paper4_eval_prereg.md`。
+- **2026-12-17（Rev.1.0 凍結・Stage 1 完了）**: 初版凍結。Stage 0 実測（seed=20261216、`experiments/p4_stage0_pilot_results.json`）を反映し、画素縮小 Progressive Resolution 仮説（α_px）を撤回して Modality/Model Escalation 命題へ再定義。ユーザー確認済みの設計分岐: 目標 α = 主 0.05・副 0.01、本実験 N=200（校正 100 / テスト 100）、ローカル前段 = 決定論ルール＋ローカルテキスト層/`e2b`＋fail-closed＋軽量ローカル OCR（Tesseract 5.x 第一候補、RapidOCR CPU 代替、現状 OCR エンジン未導入のため Stage 2/3 で導入）。詳細な評価面は `docs/24_paper4_eval_prereg.md`。
 - **2026-12-17（Stage 2–4 実装整合）**: `MaturityLevel` の表記を実装に合わせ `L0_INITIAL` へ統一（旧表記 `L0_LOW` は `parse_maturity_level` の別名として受理）。その他の凍結内容に変更なし。

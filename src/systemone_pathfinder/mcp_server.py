@@ -1,4 +1,4 @@
-"""外部依存ゼロの組み込み MCP (Model Context Protocol) stdio サーバー（v0.6.1）。
+"""外部依存ゼロの組み込み MCP (Model Context Protocol) stdio サーバー（v0.7.0）。
 
 Claude Code / Cursor / OpenCode / Antigravity 等の MCP クライアントから
 `sys1-find mcp` として起動し、以下の 9 ツールを JSON-RPC 2.0 (stdio) で提供する
@@ -51,13 +51,13 @@ from .ux_ops import (
 )
 
 MCP_PROTOCOL_VERSION = "2024-11-05"
-SERVER_INFO = {"name": "systemone-pathfinder", "version": "0.6.1"}
+SERVER_INFO = {"name": "systemone-pathfinder", "version": "0.7.0"}
 
 _INCLUDE_MEDIA_SCHEMA: Dict[str, Any] = {
     "type": "string",
     "enum": ["auto", "true", "false"],
     "description": (
-        "v0.6.0 native visual support: 'auto' (default false here for backward compatibility: use 'auto' to "
+        "v0.7.0 native visual support: 'auto' (default false here for backward compatibility: use 'auto' to "
         "load PNG/PDF only when the active decider is multimodal), 'true' force-load media, or 'false' skip media."
     ),
     "default": "false",

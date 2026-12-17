@@ -52,8 +52,8 @@ Paper 6 は、Paper 3 の **非破壊・可逆な睡眠型記憶キュレーシ�
 | **Proposed: Multimodal Sleep Memory** | 提案手法（4 段階睡眠キュレーション＋キーフレームトリアージ） | Stage 0 差分重複除去 → Stage 2 ローカル前段/視覚ゲート → Stage 3 `gemini-decision-2` ＋必要区間のみ `gemini-3.8-flash` |
 
 ### Paper 4–5 の教訓を最初から組み込む設計規約
-1. **Stage 0 独立パイロットを絶対に省略しない**: Paper 5 で Stage 0 省略が境界設計ミス（OLD/NEW 語混入・1 頁 PDF トークン不足・V3 閾値未較正）に繋がった教訓を活かし、Paper 6 では必ず Stage 0 で **① MP4 動画直入力の可否・トークン曲線、② GUI スクショの状態比較確率分布（dev 較正）、③ 微小 UI 変化刺激に語彙リークがないこと** を事前実測する。
-2. **視覚 Open-Set / ノイズ閾値は独立 dev セットで事前較正**: テキスト用閾値を流用せず、Stage 0/dev で視覚確率分布を測ってからテストへ凍結適用する。
+1. **Stage 0 独立パイロットを絶対に省略しない**: Paper 5 で Stage 0 省略が境界設計ミス（OLD/NEW 語混入・1 頁 PDF トークン不足・V3 閾値未校正）に繋がった教訓を活かし、Paper 6 では必ず Stage 0 で **① MP4 動画直入力の可否・トークン曲線、② GUI スクショの状態比較確率分布（dev 校正）、③ 微小 UI 変化刺激に語彙リークがないこと** を事前実測する。
+2. **視覚 Open-Set / ノイズ閾値は独立 dev セットで事前校正**: テキスト用閾値を流用せず、Stage 0/dev で視覚確率分布を測ってからテストへ凍結適用する。
 3. **混合モダリティの分離評価**: テキスト抽出と画像埋め込みを無造作に単一コサイン空間へ混ぜない（Paper 5 モダリティギャップの教訓）。
 4. **合成データ＋リークゼロ保証**: 実ユーザー画面・実機密・実 PII は一切使わず、全画面・動画は合成生成（`seed=20261224` 系）とし、Paper 4・Paper 5 全メディアとの SHA-256 交差 0 を強制検証する。
 5. **統計規約**: アイテム単位 McNemar / Wilcoxon・Clopper–Pearson 95% CI・Holm 補正・反復レイテンシプローブ・全失敗試行の累積監査 JSON 開示。
@@ -66,12 +66,12 @@ Paper 6 は、Paper 3 の **非破壊・可逆な睡眠型記憶キュレーシ�
 - **測定 4 項目**:
   1. **動画直入力プローブ（`ContentPart.video`）**: 合成 MP4 動画（5 秒・10 秒・15 秒、決定事項フレーム 1 枚入り）を OpenCode Go `gemini-decision-2` および Google Direct / Vertex `gemini-3.8-flash` へ送信し、対応可否・秒あたり入力トークン $T_{\text{vid}}(D)$・レイテンシ・正答率を実測。
   2. **キーフレーム比較**: 同じ動画から決定論的フレーム差分で抽出した 512 px+ PNG キーフレーム群を `gemini-decision-2` で一括判定し、動画直入力とのトークン・精度・コストを比較。
-  3. **Computer-Use スクショ状態遷移プローブ**: 合成 GUI 画面（設定 ON/OFF、注文ステータス更新、エラー→復旧、スピナー重複、API キー映り込み）各 5 組で、視覚ノイズ/機密確率分布と dev 較正候補を実測。
+  3. **Computer-Use スクショ状態遷移プローブ**: 合成 GUI 画面（設定 ON/OFF、注文ステータス更新、エラー→復旧、スピナー重複、API キー映り込み）各 5 組で、視覚ノイズ/機密確率分布と dev 校正候補を実測。
   4. **刺激リーク自己検査**: 微小 UI 変化ペアに `OLD`/`NEW`/版番号等の明示テキストが一切入っていないことをコードで自動検証。
 - **成果物**: `experiments/p6_pilot_media_generator.py`, `experiments/exp_p6_stage0_pilot.py`, `experiments/p6_stage0_pilot_results.json`, `docs/32b_paper6_pilot_report.md`（Go/No-Go 判定）。
 
 ### Stage 1: 仕様書（`docs/33`）＆ 評価事前登録書（`docs/34`）の凍結
-- Stage 0 実測に基づき `docs/33_paper6_multimodal_memory_spec.md`（Prop 1–4 数理凍結、`v0.7.0` `systemone_memory` マルチモーダル＆`purge` 契約）と `docs/34_paper6_eval_prereg.md`（RQ1–4、確認的主検定 C1–C4、独立 dev 較正規約、3 破綻境界、追記ログ制）を凍結する。
+- Stage 0 実測に基づき `docs/33_paper6_multimodal_memory_spec.md`（Prop 1–4 数理凍結、`v0.7.0` `systemone_memory` マルチモーダル＆`purge` 契約）と `docs/34_paper6_eval_prereg.md`（RQ1–4、確認的主検定 C1–C4、独立 dev 校正規約、3 破綻境界、追記ログ制）を凍結する。
 
 ### Stage 2: `v0.7.0` コア実装（`src/systemone_memory/` 拡張）＋ 合成証明 Exp M0（\$0）
 - **外部依存ゼロ（stdlib のみ）** で `src/systemone_memory/` を後方互換拡張：

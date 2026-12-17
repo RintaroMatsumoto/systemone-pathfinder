@@ -52,7 +52,7 @@ class InMemoryTreeAdapter:
 
 
 class TestCalibrationAndMathIdentities(unittest.TestCase):
-    """較正関数・温度スケーリングの分配関数恒等式・ECE/Brier のテスト。"""
+    """校正関数・温度スケーリングの分配関数恒等式・ECE/Brier のテスト。"""
 
     def test_clip_and_cost(self) -> None:
         self.assertAlmostEqual(clip_prob(0.0, 1e-5), 1e-5)

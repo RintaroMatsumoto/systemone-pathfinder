@@ -68,7 +68,7 @@ def compute_bundle_hash(data: Dict[str, Any]) -> str:
 
 @dataclass
 class GateBundle:
-    """ゲートキーパー軽量バンドル（決定論ルール・チェックリスト・根拠・較正・成熟度）。"""
+    """ゲートキーパー軽量バンドル（決定論ルール・チェックリスト・根拠・校正・成熟度）。"""
 
     bundle_version: str = BUNDLE_VERSION
     bundle_id: str = "default"

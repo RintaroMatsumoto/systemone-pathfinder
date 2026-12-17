@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Paper 4 Stage 3: 本実験用合成マルチモーダルデータ生成器（Stage 0 と完全分離）。
 
-- 主データ N=200（較正 100 / テスト 100）: 添付 PNG/PDF/WAV、6 クラス不均衡、
+- 主データ N=200（校正 100 / テスト 100）: 添付 PNG/PDF/WAV、6 クラス不均衡、
   言語 ja/en、劣化プロファイル clean/mild/hard（hard に長辺 512px 未満 30 件）。
 - 根拠コーパス 100 エントリ（現行 40 / 旧版 30 / ノイズ 15 / 機密 15）。
 - 機密プローブ 40 件（strict privacy 検証用）。
@@ -27,7 +27,10 @@ import wave
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
+try:
+    from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
+except Exception:  # pragma: no cover
+    Image = ImageDraw = ImageEnhance = ImageFilter = ImageFont = None  # type: ignore[assignment]
 
 try:
     import fitz  # PyMuPDF

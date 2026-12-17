@@ -1,0 +1,109 @@
+{
+  "schema_version": "p6-stage3-estimate-1.0",
+  "dry_run": true,
+  "generated_at_utc": "2026-12-17T11:32:08.495540+00:00",
+  "seeds": {
+    "m1_dev": 20261224,
+    "m1_test": 20261225,
+    "m2_dev": 20261226,
+    "m2_test": 20261227,
+    "m3": 20261228,
+    "m4": 20261229,
+    "latency": 20261230
+  },
+  "dataset_counts": {
+    "m1_dev": 30,
+    "m1_test": 150,
+    "m1_qa": 30,
+    "m2_dev": 4,
+    "m2_test": 20,
+    "m2_qa": 40,
+    "m3_streams": 24,
+    "m4_boundary1": 20,
+    "m4_boundary2": 20,
+    "m4_boundary3_streams": 20,
+    "m4_dag_fixtures": 20
+  },
+  "estimated_calls_total": 991,
+  "estimated_calls_by_experiment": {
+    "M1_dev_gate": 6,
+    "M1_test_gate": 24,
+    "M1_ocr_curation": 30,
+    "M1_vertex_qa": 120,
+    "M2_dev_decision2": 8,
+    "M2_test_decision2": 40,
+    "M2_vertex_qa": 60,
+    "M3_transition_bisect_decision2": 608,
+    "M4_dag_purge_api_0": 0,
+    "M4_boundary_decision2": 80,
+    "M4_latency_opencode": 10,
+    "M4_latency_vertex": 5
+  },
+  "estimated_tokens_and_cost_by_model": {
+    "gemini-decision-2_opencode_go": {
+      "calls": 806,
+      "input_tokens": 1806400,
+      "output_tokens": 0,
+      "list_usd": 0.1806,
+      "actual_usd_note": "Go Plus flat-rate $0"
+    },
+    "gemini-3.8-flash_vertex": {
+      "calls": 185,
+      "input_tokens": 1422760,
+      "output_tokens": 25660,
+      "list_usd": 1.1633
+    }
+  },
+  "estimated_cost_vertex_billable_usd": 1.1633,
+  "estimated_cost_list_price_total_usd": 1.3439,
+  "budget_cap_usd": 5.0,
+  "within_budget": true,
+  "estimated_runtime_min_at_workers": 22.1,
+  "max_api_calls": 4000,
+  "workers": 4,
+  "approval_required": true,
+  "approval_note": "Stage 3 実 API 実行前にユーザーの明示承認が必要（--execute / --resume 持ち時のみ実行）。",
+  "model_allowlist": [
+    "gemini-decision-2",
+    "gemini-3.8-flash"
+  ],
+  "leak_check": {
+    "schema_version": "p6-main-leak-check-1.0",
+    "seeds": {
+      "m1_dev": 20261224,
+      "m1_test": 20261225,
+      "m2_dev": 20261226,
+      "m2_test": 20261227,
+      "m3": 20261228,
+      "m4": 20261229,
+      "latency": 20261230
+    },
+    "own_media_sha256_count": 724,
+    "own_unique_sha256_count": 694,
+    "prior_media_sha256_count": 960,
+    "sha256_overlap_with_prior_count": 0,
+    "sha256_overlap_count": 0,
+    "overlap_hashes": [],
+    "dev_sha256_count": 34,
+    "test_sha256_count": 140,
+    "dev_vs_test_overlap_count": 0,
+    "passed": true,
+    "stimulus_leak_violation_count": 0,
+    "stimulus_leak_violations": [],
+    "stimulus_leak_passed": true,
+    "counts": {
+      "m1_dev": 30,
+      "m1_test": 150,
+      "m1_qa": 30,
+      "m2_dev": 4,
+      "m2_test": 20,
+      "m2_qa": 40,
+      "m3_streams": 24,
+      "m4_boundary1": 20,
+      "m4_boundary2": 20,
+      "m4_boundary3_streams": 20,
+      "m4_dag_fixtures": 20
+    }
+  },
+  "pricing_note": "OpenCode Go は Go Plus 枠 $0（list 換算 $0.10/M 入力）。Vertex gemini-3.8-flash 入力 $0.75/M・出力 $3.75/M。上限は list-price 換算 $5.00 で判定。"
+}

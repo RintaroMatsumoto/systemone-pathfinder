@@ -343,13 +343,13 @@ def format_gate_decision_friendly(
         else:
             badge = "⚠️ 安全確認のため保留（DEFER）"
             summary = (
-                "⚠️ 自動承認の安全条件（較正データ量・成熟度・閾値等）を満たさないため、"
+                "⚠️ 自動承認の安全条件（校正データ量・成熟度・閾値等）を満たさないため、"
                 "自動処理せず確認待ちにしました。"
             )
             handoff_needed = True
             handoff_reason = reasons[0] if reasons else "safety_defer"
             handoff_instruction = "判断の根拠（certificate.reasons）を確認のうえ、担当者が最終判断してください。"
-            next_step_hint = "gate_trust_report でバンドルの較正・成熟度状態を確認できます。"
+            next_step_hint = "gate_trust_report でバンドルの校正・成熟度状態を確認できます。"
 
     return {
         "ux_badge": badge,

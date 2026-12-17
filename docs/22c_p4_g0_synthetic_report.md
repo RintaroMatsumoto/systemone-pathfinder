@@ -93,7 +93,7 @@
 
 ### 6.3 小サンプル（N < N_min）
 
-| alpha | n | n_min | 拒否（InsufficientCalibrationError） | 閾値 λ | 較正カバレッジ |
+| alpha | n | n_min | 拒否（InsufficientCalibrationError） | 閾値 λ | 校正カバレッジ |
 | ---: | ---: | ---: | :---: | ---: | ---: |
 | 0.05 | 5 | 19 | True | None | None |
 | 0.05 | 10 | 19 | True | None | None |

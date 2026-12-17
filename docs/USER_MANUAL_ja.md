@@ -54,7 +54,7 @@ cp .env.example .env
 
 ### パターン①：Google Gemini Decisions API (`gemini-decision-1`) を使う場合（クラウドで一番手軽・ネイティブ System 1）
 1. [Google AI Studio](https://aistudio.google.com/) で API キーを発行します。
-2. `.env` を次のように書き換えます（出力トークン 0・較正済み確率を直接返却）：
+2. `.env` を次のように書き換えます（出力トークン 0・校正済み確率を直接返却）：
    ```ini
    DECIDER_PROVIDER=gemini
    DECIDER_MODEL=gemini-decision-1
@@ -215,7 +215,7 @@ finder = Pathfinder(
     adapter=FileSystemTreeAdapter("."),
     sprt_monitor=SPRTMonitor(theta0=0.35, theta1=0.55),
 )
-result = finder.search("較正ドリフトの補正はどこ？", root_id=".")
+result = finder.search("校正ドリフトの補正はどこ？", root_id=".")
 
 pbs = ProbabilisticBinarySearch(client=client)
 b_res = pbs.search("遅延が劇的に下がったリリース", items=release_notes, labels=versions)
@@ -245,7 +245,7 @@ b_res = pbs.search("遅延が劇的に下がったリリース", items=release_n
 | **SPRT** | エスピイアールティ | *Sequential Probability Ratio Test*（逐次確率比検定：ちくじかくりつひけんてい）の略。データを 1 個ずつ見ながら「これは当たりか？ハズレか？」を統計的に判定し、確信が持てた瞬間に途中で打ち切る賢いテスト方法です。 |
 | **LLR** | エルエルアール | *Log-Likelihood Ratio*（対数尤度比：たいすうゆうどひ）の略。「当たりっぽさ」と「ハズレっぽさ」の比率を対数（log）で表したスコアです。プラスなら当たり寄り、マイナスならハズレ寄りになります。 |
 | **Beta 密度比** | ベータみつどひ | 0 から 1 までの連続した確率（例：`0.02` や `0.87`）を、確率論のルール（Beta 分布）に沿って正しく比較するための計算式です。これを使うと SPRT の統計的な保証が崩れなくなります。 |
-| **ECE** | イーシーイー | *Expected Calibration Error*（期待較正誤差：きたいこうせいごさ）の略。AI の「自信度（例：確率 90%）」と「実際の正解率（例：実は 60% しか当たっていない）」がどれくらいズレているかを測る数値で、0 に近いほど優秀です。 |
+| **ECE** | イーシーイー | *Expected Calibration Error*（期待校正誤差：きたいこうせいごさ）の略。AI の「自信度（例：確率 90%）」と「実際の正解率（例：実は 60% しか当たっていない）」がどれくらいズレているかを測る数値で、0 に近いほど優秀です。 |
 | **Brier Score** | ブライア・スコア | AI が出した予測確率の正確さを測る採点方法です。0 に近いほど「自信の持ち方と結果がピッタリ合っている」ことを意味します。 |
 | **i.i.d.** | アイアイディー | *Independent and Identically Distributed*（独立同分布）の略。「毎回のテスト結果が前の結果に引きずられず、同じ条件からランダムに出ている」という統計学の前提条件のことです。 |
 | **git bisect** | ギット・バイセクト | プログラムの開発履歴（Git）の中で「どの変更からバグが入ったか」を、履歴の真ん中を順番にチェックして素早く見つける機能のことです。 |

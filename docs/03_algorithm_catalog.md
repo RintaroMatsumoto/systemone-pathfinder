@@ -18,7 +18,7 @@
   - **設計上の鉄則**: 1つの `state` に対して複数 `questions` を 1リクエストにバッチ化し、API ラウンドトリップ回数を最小化する。
 - **疎結合アーキテクチャ**: 探索アルゴリズム本体は `DecisionClient` 抽象プロトコルのみに依存し、接続先（`SystemOneHttpClient` / `MockDecisionClient`）を `.env` で切り替え可能とする。
 
-### 1.2 確率からコストへの安全変換と較正補正（`calibration.py`）
+### 1.2 確率からコストへの安全変換と校正補正（`calibration.py`）
 1. **クリッピング**:
    $$p_{\text{safe}} = \text{clip}(p, \epsilon, 1 - \epsilon) \quad (\text{例: } \epsilon = 10^{-6})$$
 2. **温度スケーリング（尺度ごとに厳密に分離）**:
@@ -29,7 +29,7 @@
      $$p^{(T)} = \sigma\!\left(\frac{\text{logit}(p_{\text{safe}})}{T}\right)$$
 3. **対数コスト変換**:
    $$w(u \to v) = -\log\!\left(p_{\text{safe}}^{(T)}(v \mid u, Q)\right) \ge 0$$
-4. **較正評価指標**: `compute_ece`（Expected Calibration Error）および `compute_brier_score` を同モジュールへ実装。
+4. **校正評価指標**: `compute_ece`（Expected Calibration Error）および `compute_brier_score` を同モジュールへ実装。
 
 ---
 

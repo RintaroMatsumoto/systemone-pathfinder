@@ -23,10 +23,10 @@ from systemone_pathfinder.sys1_cli import main as sys1_main  # noqa: E402
 class TestStage4ProductFinish(unittest.TestCase):
     """v0.6.1 のスキル・doctor・MCP 表面の一貫性を検証する。"""
 
-    def test_version_is_060(self) -> None:
-        self.assertEqual(systemone_pathfinder.__version__, "0.6.1")
+    def test_version_is_070(self) -> None:
+        self.assertEqual(systemone_pathfinder.__version__, "0.7.0")
         pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
-        self.assertIn('version = "0.6.1"', pyproject)
+        self.assertIn('version = "0.7.0"', pyproject)
 
     def test_skills_document_native_visual_and_text_only_boundary(self) -> None:
         search_skill = (ROOT / ".agents" / "skills" / "ragless-tree-search" / "SKILL.md").read_text(encoding="utf-8")

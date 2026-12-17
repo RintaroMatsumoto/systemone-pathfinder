@@ -148,7 +148,7 @@ class ControlledSyntheticClient:
 
 
 def verify_h1_calibration_depth(trials: int = 50, seed: int = 101) -> Dict[str, Any]:
-    """H1: 深さ d in {2, 4, 6, 8} における較正モデル vs 非対称過信モデルの Recall@1 推移。"""
+    """H1: 深さ d in {2, 4, 6, 8} における校正モデル vs 非対称過信モデルの Recall@1 推移。"""
     rng = random.Random(seed)
     branching = 4
     results: Dict[str, Any] = {}
@@ -159,7 +159,7 @@ def verify_h1_calibration_depth(trials: int = 50, seed: int = 101) -> Dict[str, 
             target = tuple(rng.randrange(branching) for _ in range(depth))
             adapter = SyntheticTreeAdapter(depth=depth, branching=branching, target_path=target)
 
-            # 1) 較正済みモデル（非対称過信なし）
+            # 1) 校正済みモデル（非対称過信なし）
             c_cal = ControlledSyntheticClient(adapter, random.Random(rng.randrange(10**9)), signal_prob=0.82, asymmetric_false_boost=0.0)
             f_cal = Pathfinder(c_cal, adapter, max_expansions=depth * 3, max_depth=depth, stop_threshold=0.75)
             r_cal = f_cal.search("q", "r", top_k=1)

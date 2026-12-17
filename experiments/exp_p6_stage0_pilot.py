@@ -566,7 +566,7 @@ class P6PilotRunner:
     def write_report(self, results: Dict[str, Any]) -> None:
         g = results["go_no_go"]
         lines: List[str] = [
-            "# Paper 6 Stage 0 探索的パイロット報告（動画直入力 vs キーフレーム・GUI スクショ較正・リーク検査）",
+            "# Paper 6 Stage 0 探索的パイロット報告（動画直入力 vs キーフレーム・GUI スクショ校正・リーク検査）",
             "",
             f"**生成日時 (UTC)**: {_now()}  ",
             f"**固定シード**: {results['seed']}  ",
@@ -619,7 +619,7 @@ class P6PilotRunner:
         ct = results["screenshot_probability"]["suggested_confidential_threshold"]
         lines += [
             "",
-            f"- Stage 1 較正候補: noise 閾値 {nt.get('threshold')}（separated={nt.get('separable')}、max_neg={nt.get('max_negative')} / min_pos={nt.get('min_positive')}）、confidential 閾値 {ct.get('threshold')}（separated={ct.get('separable')}、max_neg={ct.get('max_negative')} / min_pos={ct.get('min_positive')}）。",
+            f"- Stage 1 校正候補: noise 閾値 {nt.get('threshold')}（separated={nt.get('separable')}、max_neg={nt.get('max_negative')} / min_pos={nt.get('min_positive')}）、confidential 閾値 {ct.get('threshold')}（separated={ct.get('separable')}、max_neg={ct.get('max_negative')} / min_pos={ct.get('min_positive')}）。",
             "- 注意: プロンプト記載の「20 枚」は内訳合計（10+6+4+4+4=28）と整合しないため、全カテゴリを網羅する **28 枚**で実測した。",
             "",
             "## 4. 状態遷移ペア比較（8 組）",
@@ -634,7 +634,7 @@ class P6PilotRunner:
             "",
             f"- **動画直入力対応**: OpenCode Go decision2={g['video_direct_supported']['opencode_decision2']}、Google Direct decision2={g['video_direct_supported']['google_direct_decision2']}、Vertex 3.8-flash={g['video_direct_supported']['vertex_3_8_flash']}。",
             f"- **キーフレーム 2 段階推奨**: {g['keyframe_recommended']}（キーフレーム検出精度 {g['keyframe_triage_accuracy']}、平均 {g['keyframe_mean_input_tokens']} tokens vs 受理された動画直入力の最小 {g.get('min_accepted_video_input_tokens')} tokens。動画直入力の可否・tokens/秒・精度を Prop.2 の実測基礎として `docs/33` へ反映する）。",
-            f"- **Stage 1 閾値候補**: noise={g['suggested_noise_threshold']}、confidential={g['suggested_confidential_threshold']}（独立 dev で再較正）。",
+            f"- **Stage 1 閾値候補**: noise={g['suggested_noise_threshold']}、confidential={g['suggested_confidential_threshold']}（独立 dev で再校正）。",
             f"- **予算**: ${results['api_usage']['estimated_cost_usd']:.4f} / $0.20、API コール {results['api_usage']['api_calls']}、エラー {results['api_usage']['errors_count']}（全エラーを `experiments/p6_stage0_cumulative_audit.json` と results JSON に開示）。",
             "- **限界**: 合成 MP4 は短時間・単純シーンであり、実画面録画の圧縮歪み・可変フレームレート・音声は含まない。",
             "",

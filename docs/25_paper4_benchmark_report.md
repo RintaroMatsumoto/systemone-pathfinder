@@ -22,7 +22,7 @@
 - C2 Proposed vs OCR+Text（decision accuracy, McNemar 両側）: b=1.0, c=4.0, p=0.375
 - C3 Curated vs Naive RAG（false approval, McNemar 両側）: b=0.0, c=0.0, p=1.0
 
-### 較正・閾値
+### 校正・閾値
 
 - Cond4 Proposed threshold: `{'alpha': 0.05, 'threshold_lambda': 0.9499999999999998, 'n_calibration': 100, 'n_min': 19, 'empirical_calibration_risk': 0.03, 'coverage_calibration': 0.59, 'max_false_approvals': 4, 'valid': True}`
 - Cond1 OCR+Text threshold: `{'alpha': 0.05, 'threshold_lambda': 0.7939253607987531, 'n_calibration': 100, 'n_min': 19, 'empirical_calibration_risk': 0.04, 'coverage_calibration': 0.6, 'max_false_approvals': 4, 'valid': True}`
@@ -75,7 +75,7 @@
 - ローカル OCR は Tesseract 未導入のため RapidOCR-ONNXRuntime（CPU、既定中国語/英語モデル）を代替使用。日本語 OCR は誤認識が多く、OCR+Text 条件に不利に働く（実 OCR 制約として明記）。
 - e2b ローカルエンドポイント（LOCAL_E2B_URL）が未設定/不通のため、仕様どおり strict privacy は fail-closed（全件ローカル DEFER・機密外部送信 0）。診断用のローカルルールのみの結果は探索的参考値であり strict 合格条件ではない。
 - PDF は埋め込みテキスト付き合成 PDF（多ページ 35 件）で、スキャン画像化・歪みは PNG 側にのみ完全適用。レイテンシ反復プローブは層別（Decision2/Vertex/Embedding）で実施した。
-- 合成データの正解は manifest 生成規則に基づく。VLM Direct 等のベースラインは自己申告確信度から算出した生スコア閾値（較正集合で経験 FAR≤α）で運用し、Proposed は非対称 Conformal（有限サンプル補正付き）を用いた。
+- 合成データの正解は manifest 生成規則に基づく。VLM Direct 等のベースラインは自己申告確信度から算出した生スコア閾値（校正集合で経験 FAR≤α）で運用し、Proposed は非対称 Conformal（有限サンプル補正付き）を用いた。
 - 埋め込み単価は未確認のためコストは未取得。OpenCode Go は Go Plus 枠で請求 $0（参考 list-price は API 使用量に別記）。
 
 ## 9. 追加統計サマリー（Holm 補正・探索比較・API 使用量）
@@ -119,4 +119,4 @@
 - **再実行（有効）**: `User-Agent: systemone-pathfinder-p4-stage3/0.4.1` を追加し、ユーザー指定の OpenCode Go キー（実行時のみ一時ファイル経由・ログ非出力）で再実行。API 1,507 コール、0 エラー、概算 $0.8524、キャッシュヒット 382。その後レイテンシ反復の集計バグ（同一 case_id の 5 回が辞書で上書き）を修正し、LATENCY のみ 300 コール再実行（概算 $0.2542）。最終有効集計 = 1,807 コール、概算 list-price $1.1066（内訳: Decision2 946 コール $0.1767、Vertex 3.8-flash 400 コール $0.9300、embedding 401 コール単価未確認、Luna 60 コール $0）。
 - **累計（無効分含む）**: 試行 3,795 コール / Vertex 概算 $3.10（OpenCode Go は Go Plus 枠で $0 請求、embedding は未確認）。当初承認の worst-case 見積 $2.13 を約 $0.97 超過（ユーザーに再実行承認済み、最終報告で開示）。
 - **G2 diagnostic の注意**: `diagnostic_local_rules_only` は探索的机上評価であり、confidential_ood テスト案件の DEFER に manifest ラベルを補助的に使用している（本番運用では利用不可）。strict privacy の合否判定には使用していない。
-- **G4 高頻度シフト**: 固定 G1 閾値に合成スコア/ラベル分布を適用したストレス試験。区間 0（shift=0）でも FAR 0.40 となっており、シフト効果単独ではなく凍結閾値と非交換ストリームの不整合を示す境界デモである（G0 では交換可能較正からの崩壊を別途確認）。
+- **G4 高頻度シフト**: 固定 G1 閾値に合成スコア/ラベル分布を適用したストレス試験。区間 0（shift=0）でも FAR 0.40 となっており、シフト効果単独ではなく凍結閾値と非交換ストリームの不整合を示す境界デモである（G0 では交換可能校正からの崩壊を別途確認）。

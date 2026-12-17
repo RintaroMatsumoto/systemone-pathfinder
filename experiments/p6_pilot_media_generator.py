@@ -23,9 +23,18 @@ import re
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-import cv2  # type: ignore[import-not-found]
-import numpy as np  # type: ignore[import-not-found]
-from PIL import Image, ImageDraw, ImageFont
+try:
+    import cv2  # type: ignore[import-not-found]
+except Exception:  # pragma: no cover
+    cv2 = None  # type: ignore[assignment]
+try:
+    import numpy as np  # type: ignore[import-not-found]
+except Exception:  # pragma: no cover
+    np = None  # type: ignore[assignment]
+try:
+    from PIL import Image, ImageDraw, ImageFont
+except Exception:  # pragma: no cover
+    Image = ImageDraw = ImageFont = None  # type: ignore[assignment]
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_OUT_DIR = ROOT / "experiments" / "data" / "pilot_p6"

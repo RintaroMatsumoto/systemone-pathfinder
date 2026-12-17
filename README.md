@@ -1,4 +1,4 @@
-# System 1 Pathfinder (`v0.6.1`)
+# System 1 Pathfinder (`v0.7.0`)
 
 <!-- mcp-name: io.github.RintaroMatsumoto/systemone-pathfinder -->
 
@@ -11,15 +11,15 @@
 [![Glama MCP Server](https://glama.ai/mcp/servers/RintaroMatsumoto/systemone-pathfinder/badges/score.svg)](https://glama.ai/mcp/servers/RintaroMatsumoto/systemone-pathfinder)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-**Zero-dependency Python library, friendly CLI (`sys1`, `sys1-find`, `sys1-sort`, `sys1-triage`, `sys1-curate`, `sys1-memory`, `sys1-gate`), 4 harmonized Agent Skills, and a unified 17-tool MCP stdio gateway (`sys1 mcp`) for local & cloud native System 1 decision models (`Strands Decider v2`, `Jev`, `Laya`, Google `gemini-decision-1` / `gemini-decision-2`, `gpt-6-luna-decision`).**
+**Zero-dependency Python library, friendly CLI (`sys1`, `sys1-find`, `sys1-sort`, `sys1-triage`, `sys1-curate`, `sys1-memory`, `sys1-gate`), 4 harmonized Agent Skills, and a unified 18-tool MCP stdio gateway (`sys1 mcp`) for local & cloud native System 1 decision models (`Strands Decider v2`, `Jev`, `Laya`, Google `gemini-decision-1` / `gemini-decision-2`, `gpt-6-luna-decision`).**
 
-> [日本語 README](README_ja.md) | [日本語マニュアル・用語解説](docs/USER_MANUAL_ja.md) | [User Manual (EN)](docs/USER_MANUAL_en.md) | [Paper 1 (LaTeX)](paper/main.tex) | [Paper 2 (LaTeX)](paper/paper2_sort_filing_prerag.tex) | [Paper 3 (LaTeX)](paper/paper3_sleep_memory.tex) | [Paper 4 (LaTeX)](paper/paper4_multimodal_gatekeeper.tex) | [Paper 5 (LaTeX)](paper/paper5_visual_search_prerag.tex) | [Blog Articles (EN)](articles-en/)
+> [日本語 README](README_ja.md) | [日本語マニュアル・用語解説](docs/USER_MANUAL_ja.md) | [User Manual (EN)](docs/USER_MANUAL_en.md) | [Paper 1 (LaTeX)](paper/main.tex) | [Paper 2 (LaTeX)](paper/paper2_sort_filing_prerag.tex) | [Paper 3 (LaTeX)](paper/paper3_sleep_memory.tex) | [Paper 4 (LaTeX)](paper/paper4_multimodal_gatekeeper.tex) | [Paper 5 (LaTeX)](paper/paper5_visual_search_prerag.tex) | [Paper 6 (LaTeX)](paper/paper6_multimodal_sleep_memory.tex) | [Blog Articles (EN)](articles-en/)
 
 ---
 
 ## What It Does — Zero Indexes, Zero Rules, Zero External Dependencies
 
-Instead of asking a slow generative LLM (System 2) to write text, System 1 decision models return **calibrated probabilities with 0 output tokens**. `systemone-pathfinder v0.6.1` embeds those probabilities inside classical algorithms across the full document, memory, multimodal approval, and visual document search/filing/Pre-RAG lifecycle—with 4-quadrant (Decider × Caller LLM) capability routing so text-only and multimodal models never collide:
+Instead of asking a slow generative LLM (System 2) to write text, System 1 decision models return **calibrated probabilities with 0 output tokens**. `systemone-pathfinder v0.7.0` embeds those probabilities inside classical algorithms across the full document, multimodal sleep-time memory, multimodal approval, and visual document search/filing/Pre-RAG lifecycle—with 4-quadrant (Decider × Caller LLM) capability routing so text-only and multimodal models never collide:
 
 ```mermaid
 flowchart LR
@@ -37,7 +37,7 @@ flowchart LR
 | **2. Content-Based Decision Sorting** | `sys1-sort` (`--wizard`)<br>MCP: `sort_documents`, `suggest_criterion_questions` | Sorts date-free, messy-titled documents by body causality via Multi-Pivot + HodgeRank ($\tau = \mathbf{0.589}$ across 10 seeds vs `Extract-then-Sort` $0.229$ and LLM pairwise $0.447$, $p = 0.0059$, 0 output tokens). Interactive A-vs-B wizard identifies implicit criteria in $\le 3$ questions (**20/20 = 100%**). |
 | **3. Safe Open-Set File Triage + Undo** | `sys1-triage` / `sys1-find undo`<br>MCP: `triage_files`, `apply_triage_moves`, `undo_triage` | Two-layer routing + absolute `noul`/SPRT achieves **95.0% ID accuracy** with **0.0% OOD misfiling** (vs 55% TF-IDF / 90% Embedding, $p = 7.63\times 10^{-6}$). **Dry-run preview by default** + 1-command rollback via `.sys1_undo_log.json`. |
 | **4. Zero-Manifest Pre-RAG Curation** | `sys1-curate`<br>MCP: `curate_for_rag` | Non-destructive pre-ingestion cleaning: filters junk/confidential files, clusters revisions without metadata, and isolates the canonical latest version. Cuts stale RAG poisoning **65% $\to$ 5%**, boosts latest R@1 **35% $\to$ 95%** ($p = 2.84\times 10^{-10}$), shrinks DB size by **71.4%**, and cuts net embedding time by **74.8%**. |
-| **5. Sleep-Time Memory Curation** | `sys1-memory`<br>MCP: `curate_memory`, `memory_manifest`, `undo_memory` | Offline, reversible agent-memory hygiene with explicit deletion semantics (`derived_from` DAG). Preserves **0.882** latest evidence on LongMemEval (vs **0.412** cloud-only) and up to **0.980** on MemoryAgentBench (`sh_6k`), with **0 confidential cloud leaks** via local 2B screening. |
+| **5. Sleep-Time Memory Curation (v0.7.0)** | `sys1-memory`<br>MCP: `curate_memory`, `memory_manifest`, `undo_memory`, `purge_memory` | Offline, reversible agent-memory hygiene with explicit deletion semantics (`derived_from` DAG). Preserves **0.882** latest evidence on LongMemEval (vs **0.412** cloud-only) and up to **0.980** on MemoryAgentBench (`sh_6k`), with **0 confidential cloud leaks** via local 2B screening. v0.7.0 adds multimodal screenshot/PDF memory (`include_media="auto"\|"true"\|"false"`), byte/media dedupe and continuous-frame compression, arrangement-order metadata vs visual comparison, robust `transition` bisect (`reprobe_votes`, `symmetric_confirm`), and irreversible DAG `purge_memory` (dry-run default). |
 | **6. Calibrated Multimodal Gatekeeper** | `sys1-gate`<br>MCP: `gate_evaluate`, `gate_teach`, `gate_trust_report`, `gate_undo` | Four-layer multimodal approval gatekeeper (PNG/PDF/audio) with asymmetric Conformal FAR control ($\alpha = 0.05$), Trust Certificates, three-layer privacy boundary (fail-closed), and Beta-SPRT automatic demotion cutting post-drift false approvals **80 $\to$ 28** (Holm $p = 1.8\times 10^{-15}$). |
 | **7. Native Visual Document Search, Filing & Pre-RAG (v0.6.1)** | MCP: `search_tree`, `sort_documents`, `triage_files`, `curate_for_rag` with `include_media="auto"`<br>`sys1 doctor` | Modality-First visual leaf search, Open-Set visual filing, and visual revision curation (PNG ≥512 px / PDF direct) on `gemini-decision-2`; text-only deciders safely fall back with `skipped_media` / `skipped_low_resolution` reports (see `docs/30_paper5_benchmark_report.md`). |
 
@@ -86,9 +86,9 @@ sys1 mcp --profiles all
 | `gemini` | Google Gemini Decisions API (`v1beta/decisions`, `gemini-decision-1/2`) | `text` (v1) / `text,image,pdf,audio` (v2) | stdlib only |
 | `mock` | Offline deterministic mock for CI & testing | `text,image,pdf,audio` | stdlib only |
 
-### Unified MCP Gateway (17 Tools via `sys1 mcp`)
+### Unified MCP Gateway (18 Tools via `sys1 mcp`)
 
-Register **one** MCP server (`sys1 mcp`) in Claude Code, Cursor, OpenCode, or Antigravity to unlock `sys1_capabilities` (4-quadrant discovery) plus all `core` (9), `memory` (3), and `gate` (4) tools—or pass `--profiles core,gate` to keep your tool budget lean. Legacy individual servers (`sys1-find mcp`, `sys1-memory mcp`, `sys1-gate mcp`) remain 100% supported:
+Register **one** MCP server (`sys1 mcp`) in Claude Code, Cursor, OpenCode, or Antigravity to unlock `sys1_capabilities` (4-quadrant discovery) plus all `core` (9), `memory` (4), and `gate` (4) tools—or pass `--profiles core,gate` to keep your tool budget lean. Legacy individual servers (`sys1-find mcp`, `sys1-memory mcp`, `sys1-gate mcp`) remain 100% supported:
 
 ```json
 {
@@ -116,7 +116,7 @@ No global install? Use `uvx` instead of `sys1`:
 ### Agent Skills Included (`.agents/skills/`)
 - `ragless-tree-search`: Guidelines for zero-index tree search & commit bisect.
 - `decision-organizer`: Friendly UX guidelines for A-vs-B sorting, Dry-run/Undo triage, and Pre-RAG curation.
-- `memory-hygiene`: Offline, auditable sleep-time memory curation and rollback (`sys1-memory`).
+- `memory-hygiene`: Offline, auditable sleep-time memory curation, multimodal screenshot/PDF memory, and DAG purge with dry-run/undo (`sys1-memory`).
 - `decision-gatekeeper`: Multimodal approval gatekeeper with Conformal FAR control, Trust Certificates, and reversible teaching (`sys1-gate`).
 
 ---
@@ -129,5 +129,6 @@ No global install? Use `uvx` instead of `sys1`:
 - **Paper 3 (Sleep-Time Memory Curation)**: [paper/paper3_sleep_memory.tex](paper/paper3_sleep_memory.tex) | [Concept DOI: 10.5281/zenodo.25267409](https://doi.org/10.5281/zenodo.25267409) | [LongMemEval](docs/21_longmemeval_condition_comparison.md) | [MemoryAgentBench](docs/20_memoryagentbench_report.md)
 - **Paper 4 (Calibrated Multimodal Decision Gatekeeper)**: [paper/paper4_multimodal_gatekeeper.tex](paper/paper4_multimodal_gatekeeper.tex) | [PDF](paper/paper4_multimodal_gatekeeper.pdf) | [Concept DOI: 10.5281/zenodo.25314795](https://doi.org/10.5281/zenodo.25314795) ([v1.0: 25314796](https://doi.org/10.5281/zenodo.25314796)) | [Benchmark Report](docs/25_paper4_benchmark_report.md)
 - **Paper 5 (Vectorless Visual Document Search, Open-Set Visual Filing & Multimodal Pre-RAG Curation)**: [paper/paper5_visual_search_prerag.tex](paper/paper5_visual_search_prerag.tex) | [PDF](paper/paper5_visual_search_prerag.pdf) | [Concept DOI: 10.5281/zenodo.25317402](https://doi.org/10.5281/zenodo.25317402) ([v1.0: 25317403](https://doi.org/10.5281/zenodo.25317403)) | [Benchmark Report](docs/30_paper5_benchmark_report.md)
+- **Paper 6 (Multimodal Sleep-Time Memory Curation for Computer-Use Agents and Video Streams, v0.7.0)**: [paper/paper6_multimodal_sleep_memory.tex](paper/paper6_multimodal_sleep_memory.tex) | [PDF](paper/paper6_multimodal_sleep_memory.pdf) | [Benchmark Report](docs/35_paper6_benchmark_report.md)
 - **Unified UX / Capability Spec (v0.5.0)**: [docs/26_unified_ux_mcp_skills_spec.md](docs/26_unified_ux_mcp_skills_spec.md)
-- **Test Suite**: Run all 246 stdlib unit tests + 6 pytest tests via `py -m unittest discover -s experiments -p "test_*.py"` and `py -m pytest experiments/test_memoryagentbench_harness.py`.
+- **Test Suite**: Run all stdlib unit tests + 6 pytest tests via `py -m unittest discover -s experiments -p "test_*.py"` and `py -m pytest experiments/test_memoryagentbench_harness.py`.

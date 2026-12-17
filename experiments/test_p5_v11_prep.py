@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Paper 5 v1.1 準備テスト: 葉限定 SPRT・R2 語彙リーク 0・dev/test SHA-256 分離・較正補助。"""
+"""Paper 5 v1.1 準備テスト: 葉限定 SPRT・R2 語彙リーク 0・dev/test SHA-256 分離・校正補助。"""
 
 from __future__ import annotations
 
@@ -110,7 +110,7 @@ class TestV11LeafOnlySPRT(unittest.TestCase):
 
 
 class TestV11CalibrationHelpers(unittest.TestCase):
-    """R1 較正規則・R2 二項検定・R4 Luna 能力反映の純関数テスト。"""
+    """R1 校正規則・R2 二項検定・R4 Luna 能力反映の純関数テスト。"""
 
     def test_luna_capabilities_reflect_r4_diagnosis(self) -> None:
         from systemone_pathfinder.capabilities import infer_model_capabilities

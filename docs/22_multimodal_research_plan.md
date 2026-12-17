@@ -12,7 +12,7 @@
 
 ## 0. 背景と研究転換点
 
-非自己回帰・出力トークンゼロの較正済み判定モデル（System 1 Decision Model）に、**テキスト・画像・音声・動画・PDF の全 5 モダリティ対応（最大 256K コンテキスト、1 リクエスト最大 1,000 問の一括確率評価、出力トークン \$0）** を備えた `gemini-decision-2` が登場した。
+非自己回帰・出力トークンゼロの校正済み判定モデル（System 1 Decision Model）に、**テキスト・画像・音声・動画・PDF の全 5 モダリティ対応（最大 256K コンテキスト、1 リクエスト最大 1,000 問の一括確率評価、出力トークン \$0）** を備えた `gemini-decision-2` が登場した。
 
 従来のテキスト前提パイプラインでは、添付 PDF・領収書・設計図・UI スクリーンショット・音声録音・操作動画といった実務データに対し、外部 OCR や文字起こし（ASR）を挟む必要があり、レイアウト・図表・押印・視覚異常の情報が欠落していた。本計画では、**全 5 モダリティ対応の視覚・マルチモーダル System 1（`gemini-decision-2`）** と **同じく全 5 モダリティ対応の System 2（Vertex AI Gemini Flash 系）** を組み合わせ、同一の生メディア入力上で交絡のないハイブリッド構造と失敗境界を確立する。
 
@@ -24,9 +24,9 @@ Paper 2 の反省（「複数テーマの詰め込み過多」）を踏まえ、
 
 | 論文 | 主題（1 本＝1 貢献） | 役割・先行論文との接続 | 主な数理・実験の核 |
 | :--- | :--- | :--- | :--- |
-| **Paper 4（本計画の主軸・最優先）** | **Calibrated Multimodal Decision Gatekeeper**<br>（添付画像・PDF つき申請／設計変更審査ゲート） | Paper 1–3 の全資産（Pre-RAG・HodgeRank・Beta-SPRT・睡眠記憶）を統合しつつ、マルチモーダル System 1 → System 2 構造・視覚較正・解像度経済性を最初に確立する（ブルーオーシャン） | ① Progressive Resolution ブレイクイーブン（$\alpha_{\text{px}} > (1-q)^{-1}$）＋共有メディア $M$ 問一括効率<br>② 非対称 Conformal Risk Control（$\text{FAR} \le \alpha$ 有限サンプル保証）<br>③ 根拠クレンジングの因果効果＋Beta-SPRT 自動降格<br>④ 4 条件比較＋ローカル機密前段（3 層プライバシー境界） |
+| **Paper 4（本計画の主軸・最優先）** | **Calibrated Multimodal Decision Gatekeeper**<br>（添付画像・PDF つき申請／設計変更審査ゲート） | Paper 1–3 の全資産（Pre-RAG・HodgeRank・Beta-SPRT・睡眠記憶）を統合しつつ、マルチモーダル System 1 → System 2 構造・視覚校正・解像度経済性を最初に確立する（ブルーオーシャン） | ① Progressive Resolution ブレイクイーブン（$\alpha_{\text{px}} > (1-q)^{-1}$）＋共有メディア $M$ 問一括効率<br>② 非対称 Conformal Risk Control（$\text{FAR} \le \alpha$ 有限サンプル保証）<br>③ 根拠クレンジングの因果効果＋Beta-SPRT 自動降格<br>④ 4 条件比較＋ローカル機密前段（3 層プライバシー境界） |
 | **Paper 5（Paper 4 基盤を転用）** | **Vectorless Visual Document Search & Pre-RAG Curation**<br>（スキャン PDF・図表・スクショのインデックスレス探索・仕訳・視覚 Pre-RAG） | Paper 4 で確定したマルチモーダル `DecisionClient`・視覚 ECE・解像度/トークン曲線をそのまま転用し、Paper 1/2 の探索・Open-Set 仕訳・Pre-RAG を視覚領域へ拡張する | 視覚 `Pathfinder`・視覚 Beta-SPRT・視覚 Open-Set 仕訳・`gemini-embedding-2` 系マルチモーダル RAG との $Q^*_{\text{vis}}$ 比較 |
-| **Paper 6（時系列・動的メディア）** | **Multimodal Sleep-Time Memory for Computer-Use & Video Streams**<br>（PC 操作スクショ記憶整理・会議音声/動画キーフレームトリアージ） | Paper 4（視覚ゲート・較正）＋ Paper 5（視覚 Pre-RAG）の上に時系列・動画・音声ストリームの睡眠記憶整理を積む | 視覚重複除外・画面状態変化点の `transition` Bisect・会議区間トリアージ・削除伝播 |
+| **Paper 6（時系列・動的メディア）** | **Multimodal Sleep-Time Memory for Computer-Use & Video Streams**<br>（PC 操作スクショ記憶整理・会議音声/動画キーフレームトリアージ） | Paper 4（視覚ゲート・校正）＋ Paper 5（視覚 Pre-RAG）の上に時系列・動画・音声ストリームの睡眠記憶整理を積む | 視覚重複除外・画面状態変化点の `transition` Bisect・会議区間トリアージ・削除伝播 |
 
 ---
 
@@ -62,7 +62,7 @@ flowchart LR
 
 ### 3.1 Stage 0: 探索的パイロット（技術スパイク・半日〜1 日）
 
-**目的**: 本設計を凍結する前に、`gemini-decision-2` と Vertex Gemini のマルチモーダル物理特性（トークン課金曲線・バッチ効率・解像度限界・視覚較正・PDF/音声ペイロード形式）を実測し、推測を排除する。
+**目的**: 本設計を凍結する前に、`gemini-decision-2` と Vertex Gemini のマルチモーダル物理特性（トークン課金曲線・バッチ効率・解像度限界・視覚校正・PDF/音声ペイロード形式）を実測し、推測を排除する。
 
 **データ設計（パイロット専用・本実験へ流用禁止）**:
 - Python で決定論的に自動生成した **合成マルチモーダルデータ 24–30 件**（著作権・個人情報ゼロ、100% 再現可能）：
@@ -77,7 +77,7 @@ flowchart LR
 2. **共有メディアへの一括バッチ効率（$M$ 問スケーリング）**
    - 1 枚の添付資料に対して $M \in \{1, 10, 30, 50\}$ 問のチェック項目を `gemini-decision-2` へ 1 リクエスト一括送信 vs Vertex `gemini-3.5-flash-lite`（および `gemini-3.8-flash`）の構造化 JSON 出力で、**総入力/出力トークン・推定コスト（\$）・レイテンシ・正答率**を比較。
    - ここで「$M$ が何問以上なら Decision 2 が VLM 直接呼び出しをコスト・速度で上回るか（$M^*$ ブレイクイーブン）」を実測する。
-3. **視覚・PDF・音声の較正（ECE / Brier）と認識限界**
+3. **視覚・PDF・音声の校正（ECE / Brier）と認識限界**
    - `gemini-decision-2` の返却確率に対する ECE・Brier Score・信頼度ダイアグラムを算出し、テキスト版（Paper 1–3）と傾向を比較。
    - 日本語の小さな文字・数値の 1 桁違い・表の列ズレ・押印の有無など、Decision 2 単体で崩れる領域を特定（＝VLM へエスカレーションすべき境界の実測根拠）。
 4. **PDF / 音声ペイロード形式の確定**
@@ -89,7 +89,7 @@ flowchart LR
 - `docs/22b_multimodal_pilot_report.md`（Go / Pivot 判定と Stage 1 設計への反映事項）
 
 **Go / Pivot ゲート基準**:
-- **Go**: `gemini-decision-2` が画像・PDF の基本判別（種類・OOD・明確な不備）で高正答率かつ低コスト（共有メディアバッチで VLM 直接より高速/安価）を示し、確率出力が Conformal 較正の非適合度スコアとして機能する。
+- **Go**: `gemini-decision-2` が画像・PDF の基本判別（種類・OOD・明確な不備）で高正答率かつ低コスト（共有メディアバッチで VLM 直接より高速/安価）を示し、確率出力が Conformal 校正の非適合度スコアとして機能する。
 - **Pivot（境界特化）**: もし小文字・細部数値の正答率が低い場合でも失敗ではない。「粗いスクリーニング・OOD 棄却・ページ選択は Decision 2、細部照合・数値検証・理由生成は VLM」という **役割分担の最適境界** として Stage 1 仕様へ織り込む。
 
 ---
@@ -107,9 +107,9 @@ flowchart LR
      - Prop 5: Beta-Density SPRT による規程改定ドリフトの逐次検知と自動降格（Automatic Contraction）＋ `transition` Bisect による変化点特定
    - **4 層ハイブリッドアーキテクチャ ＋ プライバシー境界**:
      - Layer 1: 決定論ガード（絶対禁止ルール・形式不備・SHA-256 重複・ローカル機密タグ遮断、0 ms）
-     - Layer 1.5: 較正済みマルチモーダル System 1（`gemini-decision-2` による一括チェック・OOD 棄却・最新版根拠照合；プライバシー優先モード時はローカル 2B/OCR 前段を挟む）
+     - Layer 1.5: 校正済みマルチモーダル System 1（`gemini-decision-2` による一括チェック・OOD 棄却・最新版根拠照合；プライバシー優先モード時はローカル 2B/OCR 前段を挟む）
      - Layer 2: マルチモーダル System 2 熟考（Vertex Gemini Flash による細部照合・条件付き承認・一言理由 Rationale 生成；曖昧・高リスク・細部数値のみ）
-     - Layer 3: 非対称 Conformal 較正 ＋ 成熟度ゲート（`L0 → L1 Shadow → L2 限定自動決裁 → L3 境界内自律`、および抜き打ち監査での Beta-SPRT 自動降格）
+     - Layer 3: 非対称 Conformal 校正 ＋ 成熟度ゲート（`L0 → L1 Shadow → L2 限定自動決裁 → L3 境界内自律`、および抜き打ち監査での Beta-SPRT 自動降格）
      - 非同期睡眠層: Paper 3 `systemone_memory` 接続（人間の赤入れ理由 RART・規程改訂の双時間更新・`CurlRatio` 矛盾検知・Undo ジャーナル）
    - **クライアント拡張仕様**: `DecisionClient.decide(state, questions)` の `state` を `str | Sequence[ContentPart]` に後方互換拡張（既存 143 テスト 100% 維持、Layer 1 外部依存ゼロ）。
    - **パッケージ構成**: `src/systemone_gate/`（独立パッケージ、CLI `sys1-gate`、MCP 3–4 ツール、Git 管理可能な軽量バンドル JSON スキーマ）。
@@ -143,9 +143,9 @@ flowchart LR
 ### 3.4 Stage 3: 本実験（Exp G1–G4・リーク排除）
 
 パイロットとは別シード・別テンプレートで生成した **リーク排除評価データセット（添付 PDF/画像つき稟議・設計変更審査、目標 100–200 案件＋旧版規程/機密/OOD/途中規程改定）** で以下を実行：
-- **Exp G1（静的マルチモーダル審査）**: 4 比較条件の FAR / Coverage / コスト / レイテンシ / 較正比較
+- **Exp G1（静的マルチモーダル審査）**: 4 比較条件の FAR / Coverage / コスト / レイテンシ / 校正比較
 - **Exp G2（根拠クレンジング因果検証）**: Naive RAG 参照 vs Pre-RAG/Paper 3 キュレーション参照、およびローカル前段 3 層モードでの機密外部送信 0 検証
-- **Exp G3（動的ドリフトと Beta-SPRT 自動降格）**: 運用途中で承認規程を改定し、自動降格の発動遅延・誤承認抑制・`transition` Bisect 変化点特定・睡眠再較正を実測
+- **Exp G3（動的ドリフトと Beta-SPRT 自動降格）**: 運用途中で承認規程を改定し、自動降格の発動遅延・誤承認抑制・`transition` Bisect 変化点特定・睡眠再校正を実測
 - **Exp G4（破綻境界の定量化）**: 根拠不在案件・高頻度規程変更・極小キャリブレーション集合での限界挙動を正直に測定
 
 ---

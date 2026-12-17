@@ -32,7 +32,7 @@
 | テスト群 | 件数 | 主な検証内容 | 結果 |
 | :--- | :---: | :--- | :---: |
 | Phase 5 新規単体テスト | 6 | 完全推移グラフ (`CurlRatio < 1e-6`, $\tau = 1.0$)、3 要素循環 (`CurlRatio == 1.0`)、Multi-Pivot + Progressive Context + `to_dict()`、Open-Set 棄却・非破壊性、匿名化 View A/B、Akinator 収束 + Active Tie-Break | **PASS** |
-| 既存回帰テスト | 20 | 較正・SPRT・BinaryBayes・Akinator・Pathfinder・CLI/MCP | **PASS** |
+| 既存回帰テスト | 20 | 校正・SPRT・BinaryBayes・Akinator・Pathfinder・CLI/MCP | **PASS** |
 
 ---
 

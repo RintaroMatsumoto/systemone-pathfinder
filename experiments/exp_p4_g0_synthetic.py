@@ -485,7 +485,7 @@ def _boundary_high_frequency_shift(seed: int) -> Dict[str, Any]:
     """破綻境界 2: 高頻度シフトで交換可能性が崩れ、Conformal 保証が失効することを確認。"""
     rng = random.Random(seed + 700)
     alpha = 0.05
-    # 較正は regime 0 分布で行う
+    # 校正は regime 0 分布で行う
     risk_fn0 = lambda s: 0.05 + 0.70 * (s ** 2)  # noqa: E731
     cal = [_draw_score_unsafe(rng, risk_fn0) for _ in range(100)]
     t = fit_conformal_threshold([s for s, _ in cal], [u for _, u in cal], alpha)
@@ -523,7 +523,7 @@ def _boundary_high_frequency_shift(seed: int) -> Dict[str, Any]:
         "calibration_regime": "regime_0",
         "segments": segments,
         "segments_exceeding_alpha": violations,
-        "note": "高頻度シフトでは固定較正のままでは FAR<=alpha が失効することを正直に確認する境界テスト。",
+        "note": "高頻度シフトでは固定校正のままでは FAR<=alpha が失効することを正直に確認する境界テスト。",
     }
 
 
@@ -739,7 +739,7 @@ def render_report(results: Dict[str, Any]) -> str:
         "",
         "### 6.3 小サンプル（N < N_min）",
         "",
-        "| alpha | n | n_min | 拒否（InsufficientCalibrationError） | 閾値 λ | 較正カバレッジ |",
+        "| alpha | n | n_min | 拒否（InsufficientCalibrationError） | 閾値 λ | 校正カバレッジ |",
         "| ---: | ---: | ---: | :---: | ---: | ---: |",
     ]
     for row in b["small_sample"]["sweep"]:

@@ -40,7 +40,7 @@ PDF 直入力: n=5 / 平均 input tokens=1932.2 / 平均レイテンシ=1775.34 
 - 正答率は 3.5-flash-lite が M=30/50 で 96.7% / 94.0% へ低下した一方、Decision 2 と 3.8-flash は 100% を維持。
 - レイテンシは単発計測でばらつきが大きい（例: M=10 で Decision 2=3684.57 ms vs 3.5-flash-lite=1359.65 ms、M=30 では Decision 2 が約 0.63 秒）。本実験では反復計測が必要。
 
-## 3. Measurement 3: 視覚・PDF・音声の較正（ECE / Brier）と認識限界
+## 3. Measurement 3: 視覚・PDF・音声の校正（ECE / Brier）と認識限界
 
 - 画像 20 件: overall accuracy=100.0%, noul ECE=0.005745, Brier=7.2e-05, choice accuracy=100.0%, choice multiclass Brier=0.005573
 - カテゴリ別:
@@ -93,7 +93,7 @@ PDF 直入力: n=5 / 平均 input tokens=1932.2 / 平均レイテンシ=1775.34 
   2. **M* ブレイクイーブン**: 仮定単価では Decision 2 が全 M で最安（M* ≤ 1）だが、3.5-flash-lite とのコスト差は小さく、レイテンシは単発では優劣が安定しない。本実験では反復計測と分布（中央値・外れ値）で評価する。
   3. **コスト・トークン見積もり**: 画像は固定約 1,064 画像トークン + テキスト、PDF は約 573 トークン/ページ、音声は約 4〜5 秒で約 143 音声トークン（Direct 内訳）を基礎式とする。
   4. **マルチモーダル実装仕様**: `SystemOneHttpClient` は Go の `state` 配列（`image_url`/`file`/`input_audio`）、`GeminiDecisionClient` は Direct の `input` 配列（`image`/`document`/`audio`）を後方互換で扱う。
-  5. **較正評価の注意**: クリーン合成データの ECE/Brier は楽観的。Stage 3 本実験ではノイズ・スキャン歪み・低解像度・クラス不均衡を含むデータで再測定し、Conformal のキャリブレーション集合を別途確保する。
+  5. **校正評価の注意**: クリーン合成データの ECE/Brier は楽観的。Stage 3 本実験ではノイズ・スキャン歪み・低解像度・クラス不均衡を含むデータで再測定し、Conformal のキャリブレーション集合を別途確保する。
   6. **限界**: パイロットは合成メディア小標本（画像 20・PDF 5・音声 4）。動画は未検証。テキスト抽出比較は manifest の合成テキスト層（OCR 相当）であり実 OCR ではない。Google Direct は形式確認用の 3 プローブのみ。価格は概算前提。Vertex 3.8 の思考トークンは出力トークンとして計上。
 
 ## 6. API 呼び出し・トークン集計

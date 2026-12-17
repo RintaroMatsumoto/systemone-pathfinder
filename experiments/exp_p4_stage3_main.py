@@ -1013,7 +1013,7 @@ def run_g3(runner: Runner, g1: Dict[str, Any]) -> Dict[str, Any]:
     tau_star = int(drift.get("tau_star", 80))
     audit_rate = float(drift.get("audit_rate", 0.25))
     lam = float(g1["conditions"]["cond4_proposed"].get("threshold_lambda", 0.1))
-    # G1 proposed の較正スコアを conformal p 値用の参照分布に使う
+    # G1 proposed の校正スコアを conformal p 値用の参照分布に使う
     cal_scores = sorted(float(s) for s in g1["conditions"]["cond4_proposed"].get("cal_scores", []))
     if not cal_scores:
         cal_scores = sorted(float(s) for s in g1["per_case"]["cond4_scores"])
@@ -1174,7 +1174,7 @@ def run_g3(runner: Runner, g1: Dict[str, Any]) -> Dict[str, Any]:
         "audit_rate": audit_rate,
         "n_items": len(cases),
         "threshold_lambda_from_g1": lam,
-        "note_on_cal_reference": "G3 の conformal p 値は G1 proposed の較正 (cal 100) スコア分布を参照。",
+        "note_on_cal_reference": "G3 の conformal p 値は G1 proposed の校正 (cal 100) スコア分布を参照。",
         "with_demotion": {k: v for k, v in sim_with.items() if k != "post_false_approval_flags"},
         "without_demotion": {k: v for k, v in sim_without.items() if k != "post_false_approval_flags"},
         "paired_test_C4": c4,
@@ -1240,7 +1240,7 @@ def run_g4(runner: Runner, g1: Dict[str, Any]) -> Dict[str, Any]:
         segments.append({"segment": seg, "shift": round(shift, 3), "n": 20, "approved": approved,
                          "false_approvals": false_count, "empirical_far": round(far, 6),
                          "exceeds_alpha": bool(far > ALPHA_PRIMARY)})
-    # (c) 小サンプル掃引: G1 Proposed の較正スコア・ラベルを決定的順列（seed=20261219）で並べ替えたプレフィックスを使用
+    # (c) 小サンプル掃引: G1 Proposed の校正スコア・ラベルを決定的順列（seed=20261219）で並べ替えたプレフィックスを使用
     cal_scores_raw = list(g1["conditions"]["cond4_proposed"].get("cal_scores") or [])
     cal_unsafe_raw = list(g1["conditions"]["cond4_proposed"].get("cal_unsafe") or [])
     if len(cal_scores_raw) == 100 and len(cal_unsafe_raw) == 100 and any(cal_unsafe_raw):
@@ -1661,7 +1661,7 @@ def write_benchmark_report(g1: Dict[str, Any], g2: Dict[str, Any], g3: Dict[str,
     lines.append(f"- C3 Curated vs Naive RAG（false approval, McNemar 両側）: b={pt.get('C3_curated_vs_naive_false_approval', {}).get('a_only')}, c={pt.get('C3_curated_vs_naive_false_approval', {}).get('b_only')}, p={pt.get('C3_curated_vs_naive_false_approval', {}).get('p_value')}")
     lines += [
         "",
-        "### 較正・閾値",
+        "### 校正・閾値",
         "",
         f"- Cond4 Proposed threshold: `{g1.get('calibration', {}).get('cond4_threshold')}`",
         f"- Cond1 OCR+Text threshold: `{g1.get('calibration', {}).get('cond1_threshold')}`",
@@ -1714,7 +1714,7 @@ def write_benchmark_report(g1: Dict[str, Any], g2: Dict[str, Any], g3: Dict[str,
         "- ローカル OCR は Tesseract 未導入のため RapidOCR-ONNXRuntime（CPU、既定中国語/英語モデル）を代替使用。日本語 OCR は誤認識が多く、OCR+Text 条件に不利に働く（実 OCR 制約として明記）。",
         "- e2b ローカルエンドポイント（LOCAL_E2B_URL）が未設定/不通のため、仕様どおり strict privacy は fail-closed（全件ローカル DEFER・機密外部送信 0）。診断用のローカルルールのみの結果は探索的参考値であり strict 合格条件ではない。",
         "- PDF は埋め込みテキスト付き合成 PDF（多ページ 35 件）で、スキャン画像化・歪みは PNG 側にのみ完全適用。レイテンシ反復プローブは層別（Decision2/Vertex/Embedding）で実施した。",
-        "- 合成データの正解は manifest 生成規則に基づく。VLM Direct 等のベースラインは自己申告確信度から算出した生スコア閾値（較正集合で経験 FAR≤α）で運用し、Proposed は非対称 Conformal（有限サンプル補正付き）を用いた。",
+        "- 合成データの正解は manifest 生成規則に基づく。VLM Direct 等のベースラインは自己申告確信度から算出した生スコア閾値（校正集合で経験 FAR≤α）で運用し、Proposed は非対称 Conformal（有限サンプル補正付き）を用いた。",
         "- 埋め込み単価は未確認のためコストは未取得。OpenCode Go は Go Plus 枠で請求 $0（参考 list-price は API 使用量に別記）。",
     ]
     REPORT_MD.write_text("\n".join(lines) + "\n", encoding="utf-8")

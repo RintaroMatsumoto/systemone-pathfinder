@@ -131,7 +131,7 @@
 
 ### 9.1 共通規約・新シード・リークゼロ
 
-- **目的**: v1.0 で露呈した R1（V3 閾値未較正）・R2（Boundary 2 の OLD/NEW 語リーク）・R3（V1 検出力不足と SPRT 正例崩壊）・R4（Luna 視覚入力エラー未切り分け）を、独立データ・独立シードで再検証する。R5（`systemone_memory/curate.py` mypy 4 件）は製品パッチとして解消する。
+- **目的**: v1.0 で露呈した R1（V3 閾値未校正）・R2（Boundary 2 の OLD/NEW 語リーク）・R3（V1 検出力不足と SPRT 正例崩壊）・R4（Luna 視覚入力エラー未切り分け）を、独立データ・独立シードで再検証する。R5（`systemone_memory/curate.py` mypy 4 件）は製品パッチとして解消する。
 - **新シード（すべて `20261221` 系）**:
   - R1 dev: `20261221` / R1 expanded test: `20261222` / R2 B2': `20261223`
   - R3 V1-ext tree: `20261224` / R3 query assignment: `20261225` / R4 probe PNG: `20261226`
@@ -141,19 +141,19 @@
 - **モデル規約**: OpenCode Go `gemini-decision-2` / `gpt-6-luna-decision`（Go Plus 枠 $0、`User-Agent` 必須、画像/PDF は `input_tokens >= 1000` アサーション必須）、Vertex `gemini-embedding-2` / `gemini-3.8-flash` / `gemini-3.5-flash-lite` のみ（Pro 禁止）。埋め込みは直列化＋Retry-After バックオフ、エラーは API キー・プロジェクト ID をサニタイズする。
 - **コスト上限**: 実 API 実行前に `--dry-run` 見積（`experiments/p5_v11_estimate.json`）を提示しユーザー明示承認を得る。目安は Vertex 課金対象 **$1.00 以内**（本改訂の主要判定は OpenCode Go のため実際の Vertex 課金はほぼ $0、埋め込みは単価未確定で 0 計上）。
 
-### 9.2 R1: Exp V3-cal（独立 dev 較正 → 未見テスト 2 集合）
+### 9.2 R1: Exp V3-cal（独立 dev 校正 → 未見テスト 2 集合）
 
 - **dev セット（seed `20261221`・30 件）**: 既存 4 フォルダ（receipts / invoices / ui_screens / diagrams）に属する ID **20 件**（各 5 件）＋ OOD **10 件**（個人メモ風 3・ミーム風 3・機密スクショ 4）。
 - **生確率取得**: 各 dev アイテムについて `gemini-decision-2` へ 1 回のバッチ `noul` 質問（4 フォルダ分 `belongs_0..3`、フォルダ要約 4 件＋対象画像を添付）を行い、`p_member[item, folder]` を取得。`best_p = max_f p_member`、`best_folder = argmax_f p_member`（同値時は `receipts < invoices < ui_screens < diagrams` の順）。
 - **閾値決定規則（dev で凍結）**: 候補格子 `tau_accept ∈ {0.50, 0.55, ..., 0.95}`、`tau_reject ∈ {0.05, 0.10, ..., tau_accept - 0.05}`。判定規則は `assign`（`best_p >= tau_accept`、割当先は `best_folder`）、`reject_open_set`（`best_p < tau_reject`）、それ以外 `ambiguous`。dev 上の **OOD 誤配置率 0%** を制約とし、dev ID 正解数（`best_folder == target` かつ `assign`）を最大化する。同点は `tau_accept` が大きい方 → `tau_reject` が小さい方 → フォルダ順の辞書順で決定する。結果の `(tau_accept*, tau_reject*)` を結果 JSON に凍結記載し、テスト評価前に変更しない。
-- **未見テスト集合①（v1.0 同一 45 件）**: 既存 `p5_main/v3_inbox` の 45 件（ID 30 / OOD 15）。v1.0 の Embedding NN・OCR+Text・未較正 Visual の数値は凍結済み `p5_v3_filing_results.json` から再利用し、v1.1 較正 Visual は新規に 45 コールで生確率を取得して凍結閾値を適用する（レプリケーション評価）。
+- **未見テスト集合①（v1.0 同一 45 件）**: 既存 `p5_main/v3_inbox` の 45 件（ID 30 / OOD 15）。v1.0 の Embedding NN・OCR+Text・未校正 Visual の数値は凍結済み `p5_v3_filing_results.json` から再利用し、v1.1 校正 Visual は新規に 45 コールで生確率を取得して凍結閾値を適用する（レプリケーション評価）。
 - **未見テスト集合②（新規 expanded 60 件・seed `20261222`）**: ID **40 件**（receipts 10 / invoices 10 / ui_screens 10 / diagrams 10）＋ OOD **20 件**（個人メモ 7・ミーム 7・機密スクショ 6）。新規フォルダ見本 12 件（各 3）を用い、4 アームを新規評価する:
   1. **Embedding NN（Closed-Set）**: `gemini-embedding-2` で見本 12＋アイテム 60 を埋め込み、フォルダ重心 Cosine Top-1 へ常時割当。
   2. **OCR+Text DecisionFiler**: ローカル OCR テキスト＋`gemini-decision-2` テキスト、v0.6.0 と同じ `DecisionFiler(top_m=4, tau_accept=0.60, tau_reject=0.40)`。
-  3. **v1.0 未較正 Visual**: 画像添付の実 `DecisionFiler` を同既定閾値で実行。
-  4. **v1.1 較正 Visual**: 1 アイテム 1 バッチ（4 フォルダ `noul`）で `best_p` を取得し、凍結 `(tau_accept*, tau_reject*)` と上記決定規則を適用。
+  3. **v1.0 未校正 Visual**: 画像添付の実 `DecisionFiler` を同既定閾値で実行。
+  4. **v1.1 校正 Visual**: 1 アイテム 1 バッチ（4 フォルダ `noul`）で `best_p` を取得し、凍結 `(tau_accept*, tau_reject*)` と上記決定規則を適用。
 - **指標**: 正しい処理率 = (ID が正解フォルダへ `assign` または OOD が `reject_open_set`) / 全件。ID 正答率（ID 件数分母）・ID 割当被覆率・OOD 誤配置率（OOD 件数分母）・要確認件数を併記。
-- **確認的主検定 C3'**: expanded 60 件における **v1.1 較正 Visual vs Embedding NN の正しい処理率**（McNemar 両側）。v1.0 45 件での再現、v1.1 較正 vs v1.0 未較正の ID 正答率改善、較正 vs OCR+Text は探索的。
+- **確認的主検定 C3'**: expanded 60 件における **v1.1 校正 Visual vs Embedding NN の正しい処理率**（McNemar 両側）。v1.0 45 件での再現、v1.1 校正 vs v1.0 未校正の ID 正答率改善、校正 vs OCR+Text は探索的。
 
 ### 9.3 R2: Exp V4-B2'（語彙リークゼロ純粋 1 桁視覚差分・20 ペア）
 
@@ -165,7 +165,7 @@
 ### 9.4 R3: Exp V1-ext（視覚 n=36 拡張・改訂 SPRT・分離インデックス探索）
 
 - **木とクエリ（tree seed `20261224` / query seed `20261225`）**: 100 ファイル = テキスト 64（8 README ＋ 56 ノート、うち 24 がテキスト標的）＋ 視覚ターゲット 36（chart / flow / ui / scan 各 9、PNG と 2 頁 PDF の混在）。8 トピック × 2 サブトピックの 16 葉ディレクトリ、ID プレフィックス `p5v11_`。クエリは 76 問 = **視覚層 36 問**（9×4 種）＋ **クリーンテキスト層 24 問**＋ **負例 16 問**。探索設定は `top_k=1`、`max_leaf_checks=12`、`max_expansions=25`、`max_depth=5`、`stop_threshold=0.60` を全条件共通とする（R@1 を主指標とする）。
-- **改訂 SPRT（後方互換パラメータ）**: `Pathfinder` へ `sprt_leaf_only: bool = False`（既存互換既定、視覚探索では `True` 明示）と `sprt_min_observations: int = 4` を追加。v1.1 実験の改訂 SPRT は `SPRTMonitor(theta0=0.05, theta1=0.55, alpha=0.01, beta=0.05, mode="beta_density")` と `sprt_leaf_only=True, sprt_min_observations=4` を用いる（v1.0 の正例崩壊原因である 1 観測即 `ACCEPT_H0` を最小観測数 4 と低尾部較正で抑える設計）。
+- **改訂 SPRT（後方互換パラメータ）**: `Pathfinder` へ `sprt_leaf_only: bool = False`（既存互換既定、視覚探索では `True` 明示）と `sprt_min_observations: int = 4` を追加。v1.1 実験の改訂 SPRT は `SPRTMonitor(theta0=0.05, theta1=0.55, alpha=0.01, beta=0.05, mode="beta_density")` と `sprt_leaf_only=True, sprt_min_observations=4` を用いる（v1.0 の正例崩壊原因である 1 観測即 `ACCEPT_H0` を最小観測数 4 と低尾部校正で抑える設計）。
 - **比較アーム**:
   1. **Proposed Visual System 1（SPRT なし）**: Modality-First 2 段階＋`gemini-decision-2` 視覚葉（SPRT 不使用）。
   2. **Proposed + 改訂 SPRT**: 上記 SPRT を全 76 問に適用（正例 Recall 維持と負例コール削減の両立案）。

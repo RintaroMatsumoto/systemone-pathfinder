@@ -6,9 +6,9 @@ description: >-
   and reversible teaching/undo via `sys1-gate` CLI or the unified MCP server (`sys1 mcp` / `sys1-gate mcp`).
 ---
 
-# Decision Gatekeeper — 較正済みマルチモーダル承認ゲートスキル
+# Decision Gatekeeper — 校正済みマルチモーダル承認ゲートスキル
 
-添付画像（PNG）・PDF・音声（WAV）を含む申請・見積・設計変更を、決定論ガード → 較正済み System 1 → 必要時の上位精査 → 非対称誤承認率ガードの 4 層で判定し、平易な判定要約（`ux_summary`）と監査用 Trust Certificate を返すスキルです。
+添付画像（PNG）・PDF・音声（WAV）を含む申請・見積・設計変更を、決定論ガード → 校正済み System 1 → 必要時の上位精査 → 非対称誤承認率ガードの 4 層で判定し、平易な判定要約（`ux_summary`）と監査用 Trust Certificate を返すスキルです。
 
 ## 対応モダリティ・4 象限ルーティング（最初に `sys1_capabilities` を確認）
 
@@ -33,7 +33,7 @@ description: >-
 2. **既定は dry-run ＋ Undo 必須**
    - `shadow` / `sleep` / `teach`（MCP: `gate_teach`）は既定 dry-run（書き込みなし）。ユーザー承認後に `--apply`（MCP: `dry_run=false`）で適用し、必ず `sys1-gate undo`（MCP: `gate_undo`）で巻き戻せる旨を案内する。
 3. **fail-closed と機密境界を厳守**
-   - 根拠不足（`evidence_support_count <= 0`）、較正不足、未対応モダリティ、`strict_privacy` 下でのクラウド Decider 接続はいずれも自動承認せず `DEFER` で止める。
+   - 根拠不足（`evidence_support_count <= 0`）、校正不足、未対応モダリティ、`strict_privacy` 下でのクラウド Decider 接続はいずれも自動承認せず `DEFER` で止める。
    - 秘密情報（API キー・トークン・内部パス）は bundle / request / teach テキストへ絶対に入れない。
 
 ## 1. 統合 MCP サーバー（推奨）
@@ -45,7 +45,7 @@ description: >-
 | 現在の能力・4 象限を確認 | `sys1_capabilities` | 実行前に Decider 能力と推奨 `escalation_mode` を取得（統合サーバー） |
 | 1 案件を審査 | `gate_evaluate` | 実モデル審査は `live=true`＋`escalation_mode="caller"\|"internal"\|"none"`。`ux_summary` と `caller_handoff` を返却 |
 | 赤入れ（一言理由）を記録 | `gate_teach` | 既定 `dry_run=true`。`dry_run=false` で記憶ストアへ記録・Undo 可能 |
-| 信頼状態を確認 | `gate_trust_report` | 較正・成熟度・ルール/根拠サマリ（読み取り専用） |
+| 信頼状態を確認 | `gate_trust_report` | 校正・成熟度・ルール/根拠サマリ（読み取り専用） |
 | 直近書込みを巻き戻す | `gate_undo` | shadow 追記または記憶マニフェスト適用を原状回復 |
 
 ## 2. CLI（`sys1` / `sys1-gate`）

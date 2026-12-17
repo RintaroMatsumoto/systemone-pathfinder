@@ -1,0 +1,38 @@
+{
+  "schema_version": "p6-main-leak-check-1.0",
+  "seeds": {
+    "m1_dev": 20261224,
+    "m1_test": 20261225,
+    "m2_dev": 20261226,
+    "m2_test": 20261227,
+    "m3": 20261228,
+    "m4": 20261229,
+    "latency": 20261230
+  },
+  "own_media_sha256_count": 844,
+  "own_unique_sha256_count": 814,
+  "prior_media_sha256_count": 960,
+  "sha256_overlap_with_prior_count": 0,
+  "sha256_overlap_count": 0,
+  "overlap_hashes": [],
+  "dev_sha256_count": 54,
+  "test_sha256_count": 240,
+  "dev_vs_test_overlap_count": 0,
+  "passed": true,
+  "stimulus_leak_violation_count": 0,
+  "stimulus_leak_violations": [],
+  "stimulus_leak_passed": true,
+  "counts": {
+    "m1_dev": 30,
+    "m1_test": 150,
+    "m1_qa": 30,
+    "m2_dev": 4,
+    "m2_test": 20,
+    "m2_qa": 40,
+    "m3_streams": 24,
+    "m4_boundary1": 20,
+    "m4_boundary2": 20,
+    "m4_boundary3_streams": 20,
+    "m4_dag_fixtures": 20
+  }
+}

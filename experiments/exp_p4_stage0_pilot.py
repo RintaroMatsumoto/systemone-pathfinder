@@ -8,7 +8,7 @@ OpenCode Go ``/inference/go/systemone/v1/systemone`` 経由の ``gemini-decision
 必須測定:
   1. 解像度 vs 画像トークン曲線（64/256/512/1024/1536 px + PDF 直入力）
   2. 共有メディア M 問一括バッチ効率（M = 1/10/30/50）とブレイクイーブン M*
-  3. 視覚・PDF・音声の較正（ECE / Brier）と認識限界 + テキスト抽出→テキスト Decision 比較
+  3. 視覚・PDF・音声の校正（ECE / Brier）と認識限界 + テキスト抽出→テキスト Decision 比較
   4. OpenCode Go / Google Direct の PDF・音声ペイロード形式確定
 
 使い方:
@@ -1129,7 +1129,7 @@ def run_measurement_3(
     data_dir: Path,
     m1_results: Dict[str, Any],
 ) -> Dict[str, Any]:
-    """Measurement 3: 視覚・PDF・音声の較正と認識限界 + テキスト抽出比較。"""
+    """Measurement 3: 視覚・PDF・音声の校正と認識限界 + テキスト抽出比較。"""
     items_by_id = {it["id"]: it for it in manifest["items"]}
     variant_bases = set(manifest.get("variants", {}).keys())
     image_items = [it for it in manifest["items"] if it["kind"] == "image"]
@@ -1649,7 +1649,7 @@ def write_report(results: Dict[str, Any], manifest: Dict[str, Any]) -> None:
         )
     lines.append("")
 
-    lines.append("## 3. Measurement 3: 視覚・PDF・音声の較正（ECE / Brier）と認識限界")
+    lines.append("## 3. Measurement 3: 視覚・PDF・音声の校正（ECE / Brier）と認識限界")
     lines.append("")
     im = m3.get("image_metrics", {})
     lines.append(
@@ -1775,7 +1775,7 @@ def write_report(results: Dict[str, Any], manifest: Dict[str, Any]) -> None:
         "  4. **マルチモーダル実装仕様**: `SystemOneHttpClient` は Go の `state` 配列（`image_url`/`file`/`input_audio`）、`GeminiDecisionClient` は Direct の `input` 配列（`image`/`document`/`audio`）を後方互換で扱う。"
     )
     lines.append(
-        "  5. **較正評価の注意**: クリーン合成データの ECE/Brier は楽観的。Stage 3 本実験ではノイズ・スキャン歪み・低解像度・クラス不均衡を含むデータで再測定し、Conformal のキャリブレーション集合を別途確保する。"
+        "  5. **校正評価の注意**: クリーン合成データの ECE/Brier は楽観的。Stage 3 本実験ではノイズ・スキャン歪み・低解像度・クラス不均衡を含むデータで再測定し、Conformal のキャリブレーション集合を別途確保する。"
     )
     lines.append(
         "  6. **限界**: パイロットは合成メディア小標本（画像 20・PDF 5・音声 4）。動画は未検証。テキスト抽出比較は manifest の合成テキスト層（OCR 相当）であり実 OCR ではない。"

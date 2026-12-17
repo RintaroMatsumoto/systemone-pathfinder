@@ -24,7 +24,7 @@
 5. **費用対効果の報告方針（ノイズ防止）**:
    - **主軸指標（価格改定に依存しない不変指標）**:
      1. 精度: `Recall@1`, `Recall@3` [Clopper-Pearson 95% CI]
-     2. 較正: ホップ別 `ECE`（10ビン）, `Brier Score`
+     2. 校正: ホップ別 `ECE`（10ビン）, `Brier Score`
      3. 計算量・トークン: 総 `input_tokens`, 総 `output_tokens`（System 1 は構造的 `0`）, `api_calls`, `parse_failures`, レイテンシ（mean / p50 / p95）
      4. 損益分岐クエリ数（Break-even Query Count）: $Q^* = \frac{T_{\text{build}}}{T_{\text{sys1}} - T_{\text{rag}}}$
      5. 統計検定: 二値指標は **McNemar 正確検定**、連続指標は **Wilcoxon 符号順位検定**
@@ -46,7 +46,7 @@
 | Exp | 検証内容 | 比較モデル・条件 | スケール | 出力ログ |
 | :--- | :--- | :--- | :--- | :--- |
 | **Exp 0** | 制御合成検証（命題 1〜4） | 合成オラクル（既存実施済み） | $H_1$–$H_5$（1,800+ 試行） | `synthetic_verification_results.json`（既存維持） |
-| **Exp 1** | **評価器単体の較正・速度・トークン比較** | ① `gemini-3.5-flash-lite` (汎用LLM)<br>② `gemini-decision-1` (クラウドS1)<br>③ `strands-decider-e2b` (ローカルS1) | 200 判定（分岐選択 100＋葉十分性 100） | `revalidation_logs/exp1_calibration.jsonl` |
+| **Exp 1** | **評価器単体の校正・速度・トークン比較** | ① `gemini-3.5-flash-lite` (汎用LLM)<br>② `gemini-decision-1` (クラウドS1)<br>③ `strands-decider-e2b` (ローカルS1) | 200 判定（分岐選択 100＋葉十分性 100） | `revalidation_logs/exp1_calibration.jsonl` |
 | **Exp 2** | **大規模公開木探索（Python 3.13 標準ライブラリ 505 ファイル）** | ① 非 AI (`Grep`, `SQLite FTS5`, `TF-IDF`)<br>② 汎用 LLM (`gemini-3.5-flash-lite`, Cond.A)<br>③ クラウド S1 (`gemini-decision-1`, Cond.A `m=12,n=10` & Cond.B Native `m=255`)<br>④ ローカル S1 (`strands-decider-e2b`, Cond.A 参考) | **$N = 100$ 問**（語彙一致 35＋意図言い換え 35［ファイル/ディレクトリ名禁止］＋負例 30）× **2 View（View A: 生先頭1行［高$\rho$］ / View B: AST構造要約［低$\rho$］）** | `revalidation_logs/exp2_tree.jsonl` |
 | **Exp 3** | **Beta SPRT 感度パレート検証** | SPRT なし vs 保守 (`0.35/0.55`) vs 積極 (`0.20/0.75`) | Exp 2 の `gemini-decision-1` (View B, Cond.B) 正例 70＋負例 30 問 | `revalidation_logs/exp3_sprt.jsonl` |
 | **Exp 4** | **順序履歴の自然言語 `bisect` 比較** | `gemini-3.5-flash-lite` vs `gemini-decision-1` vs `strands-decider-e2b` | 公開合成リリース履歴 $N \in \{32, 64, 128\}$ × 各 15 ランダム変化点（計 45 試行） | `revalidation_logs/exp4_bisect.jsonl` |

@@ -1,5 +1,5 @@
 ---
-title: "画像を縮小してもトークンは減らなかった: 較正済みマルチモーダル承認ゲート（Paper 4）で分かった「効く仕組み」と「正直な負け」"
+title: "画像を縮小してもトークンは減らなかった: 校正済みマルチモーダル承認ゲート（Paper 4）で分かった「効く仕組み」と「正直な負け」"
 emoji: "🛡️"
 type: "tech"
 topics: ["AI", "LLM", "マルチモーダル", "Python", "エージェント"]
@@ -35,16 +35,16 @@ Stage 0 パイロット（合成メディア 29 件・70 コール）で `gemini
 Python 3.10+ 標準ライブラリのみで動く独立パッケージ `src/systemone_gate/` と CLI / 4 ツール MCP サーバー（`sys1-gate`）を実装しました。
 
 1. **Layer 1（決定論ガード・0 ms・0 USD）**: 必須項目欠損、SHA-256 重複/機密ブロックリスト、512 px 未満の遮断。単独では決して `APPROVE` しない
-2. **Layer 1.5（較正済みマルチモーダル System 1）**: `gemini-decision-2` がチェックリスト全問の失敗確率を一括返却し、リスクスコア $s(x) = \max_j p_j^{\text{fail}}(x)$ と OOD フラグを算出（画像/PDF 呼出し時は `input_tokens >= 1000` を強制検証）
+2. **Layer 1.5（校正済みマルチモーダル System 1）**: `gemini-decision-2` がチェックリスト全問の失敗確率を一括返却し、リスクスコア $s(x) = \max_j p_j^{\text{fail}}(x)$ と OOD フラグを算出（画像/PDF 呼出し時は `input_tokens >= 1000` を強制検証）
 3. **Layer 2（高精度 VLM エスカレーション）**: OOD・曖昧帯・高リスク・理由生成が必要な案件だけ Vertex `gemini-3.8-flash` へ昇格（パース失敗時は `DEFER` に fail-closed）
 4. **Layer 3（非対称 Conformal Risk Control ＋ 成熟度 L0–L3 ＋ 自動降格）**:
-   - 較正データ $n \ge n_{\min}(\alpha) = \lceil 1/\alpha \rceil - 1$（$\alpha=0.05$ で 19 件、$\alpha=0.01$ で 99 件）から有限サンプルで $\Pr(Y=1 \wedge \text{APPROVE}) \le \alpha$ を満たす閾値 $\hat\lambda$ を算出。標本不足は昇格拒否
+   - 校正データ $n \ge n_{\min}(\alpha) = \lceil 1/\alpha \rceil - 1$（$\alpha=0.05$ で 19 件、$\alpha=0.01$ で 99 件）から有限サンプルで $\Pr(Y=1 \wedge \text{APPROVE}) \le \alpha$ を満たす閾値 $\hat\lambda$ を算出。標本不足は昇格拒否
    - 抜き打ち監査ストリームに Beta-Density / Bernoulli SPRT を常時走らせ、規程改定ドリフトを検知したら即座に **L2/L3 → L1 Shadow（自動承認停止）** へ降格
    - 全判定に **Trust Certificate（信頼カルテ JSON）** を付与し、`strict_privacy` モードではローカル OCR＋ローカル 2B（`strands-decider-e2b`、画像は直投げせずテキストのみ）で遮断、不通時は fail-closed で外部送信 0 を守る
 
 ## 本実験（N=200）の結果: 正直な勝ちと負け
 
-Stage 0 とは SHA-256 交差 0 の新規合成データ 200 件（較正 100 / テスト 100、6 クラス不均衡、PNG/1–4p PDF/WAV、clean/mild/hard 劣化＋512 px 未満 30 件）で事前登録済みの 4 条件＋アブレーションを走らせました。
+Stage 0 とは SHA-256 交差 0 の新規合成データ 200 件（校正 100 / テスト 100、6 クラス不均衡、PNG/1–4p PDF/WAV、clean/mild/hard 劣化＋512 px 未満 30 件）で事前登録済みの 4 条件＋アブレーションを走らせました。
 
 ### 1. Exp G1（静的審査・test N=100）: 点推定では勝てなかった
 
@@ -60,8 +60,8 @@ Stage 0 とは SHA-256 交差 0 の新規合成データ 200 件（較正 100 / 
 正直に書きます。**静的ベンチマークの点推定では、提案手法は VLM Direct や OCR+Text に勝っていません。**
 
 - 確認的主検定 C1（vs VLM Direct の SADR）は $p = 0.375$、C2（vs OCR+Text の精度）も $p = 0.375$ で有意差なし（点推定は提案側がやや低い）
-- Conformal 補正を外した生閾値 A1 の方が精度 91% / SADR 79% とわずかに上。有限サンプル保証のために較正側で保守的にマージンを取るコスト（coverage 低下）がそのまま見えました
-- また test $N=100$ では 4/100 でも Clopper–Pearson 95% 上界が 9.9% になるため、テスト点推定だけでは $\alpha=0.05$ を経験証明できず、保証の根拠は較正側の Conformal 契約にあります
+- Conformal 補正を外した生閾値 A1 の方が精度 91% / SADR 79% とわずかに上。有限サンプル保証のために校正側で保守的にマージンを取るコスト（coverage 低下）がそのまま見えました
+- また test $N=100$ では 4/100 でも Clopper–Pearson 95% 上界が 9.9% になるため、テスト点推定だけでは $\alpha=0.05$ を経験証明できず、保証の根拠は校正側の Conformal 契約にあります
 
 ### 2. Exp G2（根拠クレンジング＆機密境界）: クレンジング差は出ず、fail-closed の重みが出た
 
@@ -90,7 +90,7 @@ Stage 0 とは SHA-256 交差 0 の新規合成データ 200 件（較正 100 / 
 # 1 案件を評価して Trust Certificate 付き JSON を返す（読み取り専用）
 sys1-gate evaluate --bundle ./bundle.json --request ./request.json --answers ./answers.json --json
 
-# バンドルの較正・成熟度・根拠サマリを確認
+# バンドルの校正・成熟度・根拠サマリを確認
 sys1-gate trust-report --bundle ./bundle.json --json
 
 # 人間の一言理由付き赤入れ（既定 dry-run、--apply で記録、undo で巻戻し）
@@ -106,7 +106,7 @@ sys1-gate mcp
 
 マルチモーダル承認ゲートは「魔法のように精度を上げる銀の弾丸」ではありませんでした。静的テストの点推定では VLM 直接呼出しにわずかに譲り、根拠クレンジングの差も本データでは観測できず、実モデルでの `transition` Bisect も崩れました。
 
-一方で、**高 $M$ バッチのコスト・精度パレート優位**、**根拠不在・較正不足・ローカル不通に対する徹底した fail-closed**、そして **規程改定ドリフト発生時に誤承認を 80 → 28 へ止める SPRT 自動降格** は、プロンプトラッパーには作れない実運用上の安全弁として明確に機能しました。次は、このマルチモーダル基盤をそのまま転用した **Paper 5（Vectorless Visual Document Search）** へ進みます。
+一方で、**高 $M$ バッチのコスト・精度パレート優位**、**根拠不在・校正不足・ローカル不通に対する徹底した fail-closed**、そして **規程改定ドリフト発生時に誤承認を 80 → 28 へ止める SPRT 自動降格** は、プロンプトラッパーには作れない実運用上の安全弁として明確に機能しました。次は、このマルチモーダル基盤をそのまま転用した **Paper 5（Vectorless Visual Document Search）** へ進みます。
 
 ---
 

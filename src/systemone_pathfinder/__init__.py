@@ -1,4 +1,4 @@
-"""System 1 Pathfinder v0.6.1: Zero-index search, content-based sort, Open-Set filing, Pre-RAG curation, native visual search, and capability routing."""
+"""System 1 Pathfinder v0.7.0: Zero-index search, content-based sort, Open-Set filing, Pre-RAG curation, native visual search, multimodal sleep-time memory hygiene with DAG purge, robust transition bisect, and capability routing."""
 
 from .akinator import AkinatorResult, AkinatorSearcher, Hypothesis
 from .binary_bayes import BinarySearchResult, ProbabilisticBinarySearch
@@ -70,7 +70,7 @@ from .ux_ops import (
     undo_last_transaction,
 )
 
-__version__ = "0.6.1"
+__version__ = "0.7.0"
 
 __all__ = [
     "__version__",

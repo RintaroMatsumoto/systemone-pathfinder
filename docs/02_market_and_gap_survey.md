@@ -8,10 +8,10 @@
 
 ## 1. 調査サマリー
 
-2026年9月の **Jev**（TypeSafe AI）、同年11月の **Strands Decider v2**（AWS / Strands Labs）、および **Laya**（Convai Innovations）の登場により、文章を生成せず状態と選択肢から較正済み確率を返す **System 1 デシジョンモデル** が実用フェーズに入った。
+2026年9月の **Jev**（TypeSafe AI）、同年11月の **Strands Decider v2**（AWS / Strands Labs）、および **Laya**（Convai Innovations）の登場により、文章を生成せず状態と選択肢から校正済み確率を返す **System 1 デシジョンモデル** が実用フェーズに入った。
 
 しかし、国内外（GitHub, Hugging Face, Zenn, Qiita, arXiv 等）の先行事例を調査した結果、現在の実装・活用は **「単発の分類・ルーティング・ガードレール・Eval」** および **「RAG における1段リランク／足切り・検索エージェントの1ホップ判定（SearchJev 等）」** に集中している。  
-一方で、デシジョンモデルが返す「較正済み確率 $p$」を対数コスト $-\log(p)$ や情報利得・逐次統計量へ変換し、**古典的な探索・制御アルゴリズム（$A^*$ / ダイクストラ法 / 二分探索 / SPRT 等）の累積評価関数として多段統合する応用と、その多段累積時の較正誤差（Calibration Drift）の実証は依然として空白地帯** となっている。
+一方で、デシジョンモデルが返す「校正済み確率 $p$」を対数コスト $-\log(p)$ や情報利得・逐次統計量へ変換し、**古典的な探索・制御アルゴリズム（$A^*$ / ダイクストラ法 / 二分探索 / SPRT 等）の累積評価関数として多段統合する応用と、その多段累積時の校正誤差（Calibration Drift）の実証は依然として空白地帯** となっている。
 
 ---
 
@@ -21,10 +21,10 @@
 
 | モデル / プロジェクト | 開発元 | 主な特徴・アーキテクチャ | レイテンシ / コスト / 要件 | 対応モダリティ・長所 / 制約 |
 | :--- | :--- | :--- | :--- | :--- |
-| **Jev** | TypeSafe AI（元 OpenAI 研究者ら） | 非自己回帰型の商用 System 1 モデル。RLCD（Proper Scoring Rule 最適化）により確率較正を学習。`/v1/systemone` 仕様を提唱。 | 公式: 70〜500ms / 実測 p50: 350〜400ms（通信込）。入力 \$0.042/1M tokens、出力無料。 | テキストのみ（32k〜64k context）。CoT がないため複雑推論・日本語ニュアンスや判断根拠の説明性に制約。 |
+| **Jev** | TypeSafe AI（元 OpenAI 研究者ら） | 非自己回帰型の商用 System 1 モデル。RLCD（Proper Scoring Rule 最適化）により確率校正を学習。`/v1/systemone` 仕様を提唱。 | 公式: 70〜500ms / 実測 p50: 350〜400ms（通信込）。入力 \$0.042/1M tokens、出力無料。 | テキストのみ（32k〜64k context）。CoT がないため複雑推論・日本語ニュアンスや判断根拠の説明性に制約。 |
 | **Strands Decider v2** | AWS (Strands Labs) | Apache-2.0 OSS。v1 から **Gemma 4** instruction-tuned ベースへ移行し、専用トークンリードアウト（ポインタヘッド）を採用。 | `E2B` (bf16 実測 ~9.8GB VRAM、RTX 3060 12GB 等で稼働可) 〜 `31B` (~80GB VRAM)。`12B` は H100 で約 80ms。 | 32,768 context。**画像を含むマルチモーダル入力に対応**。`strands-decider serve` で `/v1/systemone` 互換のローカル配信が可能。 |
 | **Laya** | Convai Innovations | Apache/OSS 系超軽量モデル。ModernBERT-large（約 421M パラメータ）＋デシジョンヘッド。RLCD 学習。 | 1回のフォワードパスで約 33ms。 | ローカル・エッジ環境での超低遅延判定に特化。 |
-| **RLCD-lite / 周辺実装** | OSS コミュニティ | GRPO + 並列制約デコーディング + Proper Scoring Rule による RLCD の軽量再現。Ollama / vLLM Semantic Router 等も System One 互換対応を推進。 | ベースモデル依存 | 標準的な因果 LM から較正済み判定器を再現する試み。 |
+| **RLCD-lite / 周辺実装** | OSS コミュニティ | GRPO + 並列制約デコーディング + Proper Scoring Rule による RLCD の軽量再現。Ollama / vLLM Semantic Router 等も System One 互換対応を推進。 | ベースモデル依存 | 標準的な因果 LM から校正済み判定器を再現する試み。 |
 
 ### 2.2 `/v1/systemone` プロトコルと3つの基本プリミティブ
 
@@ -60,7 +60,7 @@
 
 独立したベンチマークや開発者の実測評価（Jev の "Jaggedness" 報告含む）から、以下の技術的課題が確認されている。
 
-- **較正精度の「部分的信頼性」**: Out-of-the-box の確率較正は、ランキングや単発の閾値分岐には十分機能する一方、ドメイン外の入力やエッジケースにおいて「絶対的な統計的保証」としてそのまま使うには不十分なケースがある。
+- **校正精度の「部分的信頼性」**: Out-of-the-box の確率校正は、ランキングや単発の閾値分岐には十分機能する一方、ドメイン外の入力やエッジケースにおいて「絶対的な統計的保証」としてそのまま使うには不十分なケースがある。
 - **CoT（思考の連鎖）の欠如**: 1パスで結論を出す構造上、多段の論理展開・複雑な文脈統合・微妙な言語的ニュアンス（日本語のビジネス文脈や俗語等）を要求する判定では精度が落ちやすい。
 - **説明可能性（Explainability）の制約**: 判断理由のテキストを生成しないため、「なぜその確率を返したか」を後から監査・デバッグしにくい。
 - **速度優位性の前提条件**: ネットワーク経由の API（p50 350〜400ms）では、ローカルの軽量専用分類器と比較した際の純粋な速度差は縮まる。真価を発揮するのは「ローカル実行（数十 ms）× ゼロショット汎用性 × 並列多肢評価」の組み合わせである。
@@ -69,18 +69,18 @@
 
 ## 5. 空白地帯（まだ誰もやっていない／手が回っていない応用領域）
 
-研究分野（AlphaGo や検索型推論における MCTS の PRM/ORM、Step-level Beam Search 等）では「System 1 的な価値・方策モデルで System 2 の探索をガイドする」枠組みが論じられているものの、**汎用 `/v1/systemone` 較正済みデシジョンモデル（Jev / Strands Decider v2 / Laya）を用いた具体的な探索・制御実装は、以下の領域が未開拓（空白地帯）** となっている。
+研究分野（AlphaGo や検索型推論における MCTS の PRM/ORM、Step-level Beam Search 等）では「System 1 的な価値・方策モデルで System 2 の探索をガイドする」枠組みが論じられているものの、**汎用 `/v1/systemone` 校正済みデシジョンモデル（Jev / Strands Decider v2 / Laya）を用いた具体的な探索・制御実装は、以下の領域が未開拓（空白地帯）** となっている。
 
 ### ギャップ 1：汎用 LLM 木探索（LATTICE / PageIndex）の「System 1 デシジョンモデル置換」と前処理レス検証
 - **先行研究（汎用 LLM ベース・既出）**:
-  - **LATTICE**（UT Austin / UCLA / Google, arXiv:2510.13217）: コーパスを階層セマンティック木にし、LLM のノイズある評価値をパス間で事後較正・集約（Calibrated Path-Aggregated Scoring）しながら $O(\log N)$ で木探索する手法。
+  - **LATTICE**（UT Austin / UCLA / Google, arXiv:2510.13217）: コーパスを階層セマンティック木にし、LLM のノイズある評価値をパス間で事後校正・集約（Calibrated Path-Aggregated Scoring）しながら $O(\log N)$ で木探索する手法。
   - **PageIndex**（VectifyAI）: 文書を目次ツリー化し、ステップ確率の幾何平均（$-\sum \log p$ と等価）を用いた Beam Search や Value-based Tree Search を行う Vectorless RAG。
   - **DocFS / STAIR / BookRAG / PropRAG / ETS**: ファイルシステムや目次木の上で Beam Search / MCTS を行うエージェント探索。
 - **System 1 モデル側の現状**: Reranking RAG（1段の足切り）、SearchJev（1ホップの分岐＋曖昧時は System 2 へエスカレーション）、静的な決定木の並列評価（Speculative Fan-Out）は存在する。
-- **真の空白地帯**: 「木探索＋確率累積」という枠組み自体は世界初ではない。しかし、**LATTICE / PageIndex 型の多段経路探索（ダイクストラ / $A^*$ / Beam Search / 時系列二分探索）の評価関数を、汎用 LLM ではなく RLCD 較正済み System 1 デシジョンモデル（Strands Decider v2 / Jev / Laya）に置き換えた実装・ベンチマーク** は未検証である。特に、オフラインの要約木構築を省いた「生の社内ディレクトリ・見出し木」に対し、汎用 LLM なしで速度・精度・コストがどこまで成立するかが本研究の核心となる。
+- **真の空白地帯**: 「木探索＋確率累積」という枠組み自体は世界初ではない。しかし、**LATTICE / PageIndex 型の多段経路探索（ダイクストラ / $A^*$ / Beam Search / 時系列二分探索）の評価関数を、汎用 LLM ではなく RLCD 校正済み System 1 デシジョンモデル（Strands Decider v2 / Jev / Laya）に置き換えた実装・ベンチマーク** は未検証である。特に、オフラインの要約木構築を省いた「生の社内ディレクトリ・見出し木」に対し、汎用 LLM なしで速度・精度・コストがどこまで成立するかが本研究の核心となる。
 
-### ギャップ 2：多段ホップにおける「較正誤差の累積（Calibration Drift）」の実測と補正
-- **現状**: 単発タスクでの較正精度（ECE / Brier Score）の議論はあるが、3〜10 段の探索経路で確率を乗算（対数コストを加算 $-\sum \log p_i$）した際の挙動検証が見当たらない。
+### ギャップ 2：多段ホップにおける「校正誤差の累積（Calibration Drift）」の実測と補正
+- **現状**: 単発タスクでの校正精度（ECE / Brier Score）の議論はあるが、3〜10 段の探索経路で確率を乗算（対数コストを加算 $-\sum \log p_i$）した際の挙動検証が見当たらない。
 - **空白**: 確率の過信・過小評価が多段探索で経路選択をどう歪めるか、また温度スケーリング（Temperature Scaling）や事前分布補正でどこまで改善できるかの定量的知見が欠如している。
 
 ### ギャップ 3：情報理論に基づく「アキネーター型・能動意図特定」
@@ -108,4 +108,4 @@
 
 ### 将来の拡張計画
 - テキスト単体での PoC 収束後、Strands Decider v2 の画像入力機能を活用したマルチモーダル木探索（例：長大 PDF の視覚的二分探索や UI 操作経路探索）への展開。
-- 多段累積時の較正誤差を補正する軽量キャリブレーション層（Temperature Scaling / Platt Scaling ラッパー）のモジュール化。
+- 多段累積時の校正誤差を補正する軽量キャリブレーション層（Temperature Scaling / Platt Scaling ラッパー）のモジュール化。

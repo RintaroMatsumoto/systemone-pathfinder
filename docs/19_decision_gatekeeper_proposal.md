@@ -72,7 +72,7 @@ EU AI Act 第 14 条（意味のある人間監視）や OWASP LLM06（Excessive
    - **Layer 1（数理・アルゴリズム検証層）**: Python 3.10+ 標準ライブラリ中心、外部依存ゼロ。仮想オラクル `oracle_fn` 注入により固定シードで 100% 再現可能とし、副作用を持たせない。
    - **Layer 2（実務運用・UX 層）**: Shadow 運用、信頼カルテ（Trust Certificate）出力、Blast Radius と迷い根拠の要約提示、一言理由つき赤入れ UI/CLI、Dry-run / Undo ジャーナル、MCP ツール公開。
 3. **LLM の自己申告自信度を信用しない**:
-   「自信度 0.9」といった生成モデルの自己申告値は棄却判定に使わず、決定論ルール、較正済み System 1 確率、複数評価間の不一致度、および過去の人間突合データ（Calibration Set）に基づく **非対称 Conformal Prediction**（誤承認 False Approval に極めて重いペナルティを課す適合予測）でリスクを制御します。
+   「自信度 0.9」といった生成モデルの自己申告値は棄却判定に使わず、決定論ルール、校正済み System 1 確率、複数評価間の不一致度、および過去の人間突合データ（Calibration Set）に基づく **非対称 Conformal Prediction**（誤承認 False Approval に極めて重いペナルティを課す適合予測）でリスクを制御します。
 4. **双方向の成熟度管理（昇格と自動降格）**:
    成熟度ステージ（`L0 初期検証` → `L1 Shadow 運用` → `L2 限定自動承認` → `L3 境界内自律`）は一方通行にしません。実績により `FAR <= alpha` かつ一致率（Cohen's Kappa）を満たした領域だけ昇格を許可し、逆に抜き打ち監査での重大誤承認や分布変化を Beta-SPRT が検知した瞬間に人手を待たず `L1/L2` へ **自動降格（Automatic Contraction）** します。
 5. **軽量・監査可能な個体バンドル**:
@@ -95,7 +95,7 @@ flowchart TD
         L15 -- "高確信 ID" --> L3
         L2 --> L3
 
-        L3{"Layer 3: 非対称 Conformal 較正<br/>+ 成熟度ゲート (L0〜L3)"}
+        L3{"Layer 3: 非対称 Conformal 校正<br/>+ 成熟度ゲート (L0〜L3)"}
         L3 -- "FAR <= alpha 保証<br/>かつ許可範囲" --> Auto["自動決裁: APPROVE / REJECT"]
         L3 -- "保証不能 / 権限外" --> Defer["人間へ DEFER<br/>(Blast Radius + 根拠 + 迷い点)"]
     end
@@ -120,7 +120,7 @@ flowchart TD
 Paper 3（`M-00`）と同様に、スコープ膨張を防ぐため Rev.1 の境界を明確に区切ります。
 
 - **Step 1（MVP / 静的ゲートキーパー）**:
-  判定テーマと対象を受け取り、`PreRAGCurator` / `Pathfinder` で社内資料から最新根拠を収集 → Layer 1 / 1.5 / 2 のハイブリッド判定 ＋ 非対称 Conformal 較正による `APPROVE / REJECT / DEFER` と根拠・信頼度数値の出力。
+  判定テーマと対象を受け取り、`PreRAGCurator` / `Pathfinder` で社内資料から最新根拠を収集 → Layer 1 / 1.5 / 2 のハイブリッド判定 ＋ 非対称 Conformal 校正による `APPROVE / REJECT / DEFER` と根拠・信頼度数値の出力。
 - **Step 2（Paper 4 本丸 / 動的信頼校正）**:
   Shadow 突合エンジン、信頼カルテ（Trust Certificate）生成、理由つき赤入れ（RART）の Paper 3 睡眠記憶キュレーション連携、定型地雷の L1 蒸留、および Beta-SPRT による自動降格（Automatic Contraction）。
 - **Out-of-Scope（Rev.1 から意図的に外すもの）**:
@@ -162,7 +162,7 @@ Paper 1・2 および Paper 3 事前登録（[18_sleep_memory_eval_prereg.md](18
      2. `Naive RAG + LLM Judge`: 未整理の生コーパス RAG を参照する生成 LLM 判定器
      3. `Small Local LLM JSON`: ローカル小型 LLM（3B〜8B 級）の構造化 JSON 判定（System 1 との精度・速度・コスト正面比較）
      4. `Label-only Gatekeeper`: 赤入れの OK/NG ラベルのみ反映（RART・睡眠キュレーション・L1 蒸留なし）
-     5. `Proposed (Calibrated Decision Gatekeeper)`: 提案手法（Pre-RAG 根拠収集 ＋ 4 層ハイブリッド ＋ 非対称 Conformal 較正 ＋ 睡眠記憶更新 ＋ Beta-SPRT 自動降格）
+     5. `Proposed (Calibrated Decision Gatekeeper)`: 提案手法（Pre-RAG 根拠収集 ＋ 4 層ハイブリッド ＋ 非対称 Conformal 校正 ＋ 睡眠記憶更新 ＋ Beta-SPRT 自動降格）
    - **事前登録する主要評価指標**:
      - 安全性: **False Approval Rate (FAR)**、**Regret per Defect**（誤承認 1 件あたりに重み付けした期待損害）、**機密外部送信件数**
      - 効率性: **Autonomous Coverage**（自動決裁できた割合）、**Human Query Count**（目標到達までの必要赤入れ数）、レイテンシ、出力トークン数、推定 API コスト
@@ -176,7 +176,7 @@ Paper 1・2 および Paper 3 事前登録（[18_sleep_memory_eval_prereg.md](18
 本研究でも「万能」を主張せず、以下の破綻境界を意図的に実験系へ組み込んで定量化します。
 
 1. **根拠不在領域（Unwritten Policy）**: 社内資料のどこにも判断基準が書かれていない暗黙の政治的・例外判断では自動承認できない。この領域で「無理に承認せず確実に `DEFER` へ落とせるか」が限界線となる。
-2. **高頻度な基準変動（Exchangeability 崩壊）**: Conformal Prediction の誤差保証はデータの交換可能性（あるいは緩やかなシフト）に依存する。承認基準が数件おきに激変する現場では較正集合が追従できず、カバー率が低下する下限を明示する。
+2. **高頻度な基準変動（Exchangeability 崩壊）**: Conformal Prediction の誤差保証はデータの交換可能性（あるいは緩やかなシフト）に依存する。承認基準が数件おきに激変する現場では校正集合が追従できず、カバー率が低下する下限を明示する。
 3. **極小サンプル領域（$N < N_{\min}$）**: 統計的に $\text{FAR} \le \alpha$ を証明するには最小限の Shadow 突合サンプル数 $N_{\min}$（例: $\alpha = 0.05$ なら最低数十件規模の無事故実績）が必要になる。年間数件しか発生しない稀少決裁は自動昇格の対象外であることを数理的に明記する。
 
 ---

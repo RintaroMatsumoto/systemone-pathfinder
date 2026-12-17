@@ -1,0 +1,3072 @@
+{
+  "schema_version": "p6-m2-results-1.0",
+  "generated_at_utc": "2026-12-17T13:57:14.830232+00:00",
+  "seed_dev": 20261226,
+  "seed_test": 20261227,
+  "dev_calibration": {
+    "rows": [
+      {
+        "clip_id": "m2_dev_00",
+        "has_event": true,
+        "p_video": 0.9971,
+        "p_kf_max": 0.9987,
+        "kf_probs": [
+          0.0019,
+          0.0013,
+          0.0021,
+          0.9987,
+          0.0027
+        ],
+        "video_input_tokens": 447,
+        "kf_input_tokens": 5690
+      },
+      {
+        "clip_id": "m2_dev_01",
+        "has_event": true,
+        "p_video": 0.9966,
+        "p_kf_max": 0.9982,
+        "kf_probs": [
+          0.0017,
+          0.0014,
+          0.0037,
+          0.9982,
+          0.0022
+        ],
+        "video_input_tokens": 581,
+        "kf_input_tokens": 5690
+      },
+      {
+        "clip_id": "m2_dev_02",
+        "has_event": false,
+        "p_video": 0.0095,
+        "p_kf_max": 0.0057,
+        "kf_probs": [
+          0.0053,
+          0.0055,
+          0.0042,
+          0.0047,
+          0.0057
+        ],
+        "video_input_tokens": 715,
+        "kf_input_tokens": 5690
+      },
+      {
+        "clip_id": "m2_dev_03",
+        "has_event": true,
+        "p_video": 0.9972,
+        "p_kf_max": 0.9981,
+        "kf_probs": [
+          0.0034,
+          0.0019,
+          0.0085,
+          0.9981,
+          0.0031
+        ],
+        "video_input_tokens": 849,
+        "kf_input_tokens": 5690
+      }
+    ],
+    "tau_video": 0.5,
+    "tau_keyframe": 0.5,
+    "video_calibration": {
+      "threshold": 0.5,
+      "j": 1.0,
+      "tpr": 1.0,
+      "fpr": 0.0,
+      "separable": true
+    },
+    "keyframe_calibration": {
+      "threshold": 0.5,
+      "j": 1.0,
+      "tpr": 1.0,
+      "fpr": 0.0,
+      "separable": true
+    }
+  },
+  "conditions": {
+    "video_direct": {
+      "n": 40,
+      "hits": 32,
+      "accuracy": 0.8,
+      "accuracy_ci95": [
+        0.643522,
+        0.909478
+      ],
+      "vertex_input_tokens": 14200,
+      "vertex_output_tokens": 5216,
+      "arm_input_tokens": 14200,
+      "arm_list_cost_usd": 0.03021,
+      "mean_latency_ms": 16715.28,
+      "parse_failures": 5
+    },
+    "uniform_frames": {
+      "n": 40,
+      "hits": 27,
+      "accuracy": 0.675,
+      "accuracy_ci95": [
+        0.508705,
+        0.814271
+      ],
+      "vertex_input_tokens": 109380,
+      "vertex_output_tokens": 6595,
+      "arm_input_tokens": 109380,
+      "arm_list_cost_usd": 0.106766,
+      "mean_latency_ms": 18224.56,
+      "parse_failures": 8
+    },
+    "proposed_keyframe_triage": {
+      "n": 40,
+      "hits": 17,
+      "accuracy": 0.425,
+      "accuracy_ci95": [
+        0.270429,
+        0.591099
+      ],
+      "vertex_input_tokens": 20196,
+      "vertex_output_tokens": 6337,
+      "arm_input_tokens": 133996,
+      "arm_list_cost_usd": 0.050291,
+      "mean_latency_ms": 19885.63,
+      "parse_failures": 7
+    }
+  },
+  "event_detection": {
+    "thresholds": {
+      "tau_video": 0.5,
+      "tau_keyframe": 0.5,
+      "video_calibration": {
+        "threshold": 0.5,
+        "j": 1.0,
+        "tpr": 1.0,
+        "fpr": 0.0,
+        "separable": true
+      },
+      "keyframe_calibration": {
+        "threshold": 0.5,
+        "j": 1.0,
+        "tpr": 1.0,
+        "fpr": 0.0,
+        "separable": true
+      }
+    },
+    "video_direct_decision2": {
+      "tp": 16,
+      "fp": 0,
+      "fn": 0,
+      "tn": 4,
+      "recall": 1.0,
+      "recall_ci95": [
+        0.794093,
+        1.0
+      ],
+      "precision": 1.0,
+      "f1": 1.0
+    },
+    "proposed_keyframe_triage": {
+      "tp": 16,
+      "fp": 0,
+      "fn": 0,
+      "tn": 4,
+      "recall": 1.0,
+      "recall_ci95": [
+        0.794093,
+        1.0
+      ],
+      "precision": 1.0,
+      "f1": 1.0
+    },
+    "proposed_event_keyframe_recall": 0.0
+  },
+  "clip_rows": [
+    {
+      "clip_id": "clip_00",
+      "duration_sec": 5,
+      "has_event": true,
+      "events": [
+        {
+          "event_id": "clip_00_e0",
+          "type": "decision",
+          "value": "APPROVE 42,000 JPY",
+          "start_sec": 2.5,
+          "end_sec": 4.5
+        }
+      ],
+      "video_direct_oc_p": 0.9965,
+      "video_direct_oc_pred": true,
+      "video_direct_oc_input_tokens": 447,
+      "video_direct_oc_cost_usd": 4.47e-05,
+      "keyframe_probs": [
+        0.0017,
+        0.0015,
+        0.0019,
+        0.9984,
+        0.0022
+      ],
+      "keyframe_accepted_indices": [
+        3
+      ],
+      "keyframe_pred_has_event": true,
+      "keyframe_event_accept": false,
+      "keyframe_oc_input_tokens": 5690,
+      "keyframe_oc_output_tokens": 0,
+      "keyframe_oc_cost_usd": 0.000569,
+      "arms": {
+        "video_direct": {
+          "vertex_input_tokens": 456,
+          "vertex_output_tokens": 377,
+          "vertex_cost_usd": 0.00175575,
+          "latency_ms": 10137.25,
+          "arm_input_tokens": 456,
+          "arm_list_cost_usd": 0.00175575,
+          "accepted_keyframes": 0
+        },
+        "uniform_frames": {
+          "vertex_input_tokens": 5491,
+          "vertex_output_tokens": 375,
+          "vertex_cost_usd": 0.0055245,
+          "latency_ms": 9692.7,
+          "arm_input_tokens": 5491,
+          "arm_list_cost_usd": 0.0055245,
+          "accepted_keyframes": 5
+        },
+        "proposed_keyframe_triage": {
+          "vertex_input_tokens": 1245,
+          "vertex_output_tokens": 380,
+          "vertex_cost_usd": 0.00235875,
+          "latency_ms": 12604.77,
+          "arm_input_tokens": 6935,
+          "arm_list_cost_usd": 0.00292775,
+          "accepted_keyframes": 1
+        }
+      }
+    },
+    {
+      "clip_id": "clip_01",
+      "duration_sec": 6,
+      "has_event": true,
+      "events": [
+        {
+          "event_id": "clip_01_e0",
+          "type": "error",
+          "value": "Error 500",
+          "start_sec": 1.4,
+          "end_sec": 3.4
+        }
+      ],
+      "video_direct_oc_p": 0.9955,
+      "video_direct_oc_pred": true,
+      "video_direct_oc_input_tokens": 514,
+      "video_direct_oc_cost_usd": 5.14e-05,
+      "keyframe_probs": [
+        0.0018,
+        0.0016,
+        0.0048,
+        0.9984,
+        0.0026
+      ],
+      "keyframe_accepted_indices": [
+        3
+      ],
+      "keyframe_pred_has_event": true,
+      "keyframe_event_accept": false,
+      "keyframe_oc_input_tokens": 5690,
+      "keyframe_oc_output_tokens": 0,
+      "keyframe_oc_cost_usd": 0.000569,
+      "arms": {
+        "video_direct": {
+          "vertex_input_tokens": 489,
+          "vertex_output_tokens": 376,
+          "vertex_cost_usd": 0.00177675,
+          "latency_ms": 7346.02,
+          "arm_input_tokens": 489,
+          "arm_list_cost_usd": 0.00177675,
+          "accepted_keyframes": 0
+        },
+        "uniform_frames": {
+          "vertex_input_tokens": 5464,
+          "vertex_output_tokens": 377,
+          "vertex_cost_usd": 0.00551175,
+          "latency_ms": 11970.97,
+          "arm_input_tokens": 5464,
+          "arm_list_cost_usd": 0.00551175,
+          "accepted_keyframes": 5
+        },
+        "proposed_keyframe_triage": {
+          "vertex_input_tokens": 1218,
+          "vertex_output_tokens": 377,
+          "vertex_cost_usd": 0.00232725,
+          "latency_ms": 8596.04,
+          "arm_input_tokens": 6908,
+          "arm_list_cost_usd": 0.00289625,
+          "accepted_keyframes": 1
+        }
+      }
+    },
+    {
+      "clip_id": "clip_02",
+      "duration_sec": 7,
+      "has_event": true,
+      "events": [
+        {
+          "event_id": "clip_02_e0",
+          "type": "confidential",
+          "value": "API key exposed",
+          "start_sec": 3.5,
+          "end_sec": 5.5
+        }
+      ],
+      "video_direct_oc_p": 0.9971,
+      "video_direct_oc_pred": true,
+      "video_direct_oc_input_tokens": 581,
+      "video_direct_oc_cost_usd": 5.81e-05,
+      "keyframe_probs": [
+        0.0023,
+        0.0016,
+        0.0036,
+        0.9976,
+        0.0031
+      ],
+      "keyframe_accepted_indices": [
+        3
+      ],
+      "keyframe_pred_has_event": true,
+      "keyframe_event_accept": false,
+      "keyframe_oc_input_tokens": 5690,
+      "keyframe_oc_output_tokens": 0,
+      "keyframe_oc_cost_usd": 0.000569,
+      "arms": {
+        "video_direct": {
+          "vertex_input_tokens": 542,
+          "vertex_output_tokens": 342,
+          "vertex_cost_usd": 0.001689,
+          "latency_ms": 25290.2,
+          "arm_input_tokens": 542,
+          "arm_list_cost_usd": 0.001689,
+          "accepted_keyframes": 0
+        },
+        "uniform_frames": {
+          "vertex_input_tokens": 5457,
+          "vertex_output_tokens": 377,
+          "vertex_cost_usd": 0.0055065,
+          "latency_ms": 16067.41,
+          "arm_input_tokens": 5457,
+          "arm_list_cost_usd": 0.0055065,
+          "accepted_keyframes": 5
+        },
+        "proposed_keyframe_triage": {
+          "vertex_input_tokens": 1211,
+          "vertex_output_tokens": 376,
+          "vertex_cost_usd": 0.00231825,
+          "latency_ms": 8695.76,
+          "arm_input_tokens": 6901,
+          "arm_list_cost_usd": 0.00288725,
+          "accepted_keyframes": 1
+        }
+      }
+    },
+    {
+      "clip_id": "clip_03",
+      "duration_sec": 8,
+      "has_event": true,
+      "events": [
+        {
+          "event_id": "clip_03_e0",
+          "type": "decision",
+          "value": "REJECT 18,500 JPY",
+          "start_sec": 5.1,
+          "end_sec": 7.1
+        }
+      ],
+      "video_direct_oc_p": 0.9974,
+      "video_direct_oc_pred": true,
+      "video_direct_oc_input_tokens": 648,
+      "video_direct_oc_cost_usd": 6.48e-05,
+      "keyframe_probs": [
+        0.0023,
+        0.0009,
+        0.0019,
+        0.9989,
+        0.0014
+      ],
+      "keyframe_accepted_indices": [
+        3
+      ],
+      "keyframe_pred_has_event": true,
+      "keyframe_event_accept": false,
+      "keyframe_oc_input_tokens": 5690,
+      "keyframe_oc_output_tokens": 0,
+      "keyframe_oc_cost_usd": 0.000569,
+      "arms": {
+        "video_direct": {
+          "vertex_input_tokens": 636,
+          "vertex_output_tokens": 202,
+          "vertex_cost_usd": 0.0012345,
+          "latency_ms": 6446.9,
+          "arm_input_tokens": 636,
+          "arm_list_cost_usd": 0.0012345,
+          "accepted_keyframes": 0
+        },
+        "uniform_frames": {
+          "vertex_input_tokens": 5491,
+          "vertex_output_tokens": 376,
+          "vertex_cost_usd": 0.00552825,
+          "latency_ms": 13304.6,
+          "arm_input_tokens": 5491,
+          "arm_list_cost_usd": 0.00552825,
+          "accepted_keyframes": 5
+        },
+        "proposed_keyframe_triage": {
+          "vertex_input_tokens": 1245,
+          "vertex_output_tokens": 377,
+          "vertex_cost_usd": 0.0023475,
+          "latency_ms": 15341.53,
+          "arm_input_tokens": 6935,
+          "arm_list_cost_usd": 0.0029165,
+          "accepted_keyframes": 1
+        }
+      }
+    },
+    {
+      "clip_id": "clip_04",
+      "duration_sec": 9,
+      "has_event": false,
+      "events": [],
+      "video_direct_oc_p": 0.0078,
+      "video_direct_oc_pred": false,
+      "video_direct_oc_input_tokens": 715,
+      "video_direct_oc_cost_usd": 7.15e-05,
+      "keyframe_probs": [
+        0.0043,
+        0.0035,
+        0.0028,
+        0.0028,
+        0.0038
+      ],
+      "keyframe_accepted_indices": [],
+      "keyframe_pred_has_event": false,
+      "keyframe_event_accept": null,
+      "keyframe_oc_input_tokens": 5690,
+      "keyframe_oc_output_tokens": 0,
+      "keyframe_oc_cost_usd": 0.000569,
+      "arms": {
+        "video_direct": {
+          "vertex_input_tokens": 662,
+          "vertex_output_tokens": 111,
+          "vertex_cost_usd": 0.00091275,
+          "latency_ms": 2665.19,
+          "arm_input_tokens": 662,
+          "arm_list_cost_usd": 0.00091275,
+          "accepted_keyframes": 0
+        },
+        "uniform_frames": {
+          "vertex_input_tokens": 5457,
+          "vertex_output_tokens": 184,
+          "vertex_cost_usd": 0.00478275,
+          "latency_ms": 3057.93,
+          "arm_input_tokens": 5457,
+          "arm_list_cost_usd": 0.00478275,
+          "accepted_keyframes": 5
+        },
+        "proposed_keyframe_triage": {
+          "vertex_input_tokens": 145,
+          "vertex_output_tokens": 87,
+          "vertex_cost_usd": 0.000435,
+          "latency_ms": 13099.13,
+          "arm_input_tokens": 5835,
+          "arm_list_cost_usd": 0.001004,
+          "accepted_keyframes": 0
+        }
+      }
+    },
+    {
+      "clip_id": "clip_05",
+      "duration_sec": 10,
+      "has_event": true,
+      "events": [
+        {
+          "event_id": "clip_05_e0",
+          "type": "confidential",
+          "value": "Customer PII toast",
+          "start_sec": 5.7,
+          "end_sec": 7.7
+        }
+      ],
+      "video_direct_oc_p": 0.9971,
+      "video_direct_oc_pred": true,
+      "video_direct_oc_input_tokens": 782,
+      "video_direct_oc_cost_usd": 7.82e-05,
+      "keyframe_probs": [
+        0.0015,
+        0.0013,
+        0.0031,
+        0.9984,
+        0.0023
+      ],
+      "keyframe_accepted_indices": [
+        3
+      ],
+      "keyframe_pred_has_event": true,
+      "keyframe_event_accept": false,
+      "keyframe_oc_input_tokens": 5690,
+      "keyframe_oc_output_tokens": 0,
+      "keyframe_oc_cost_usd": 0.000569,
+      "arms": {
+        "video_direct": {
+          "vertex_input_tokens": 723,
+          "vertex_output_tokens": 230,
+          "vertex_cost_usd": 0.00140475,
+          "latency_ms": 10544.72,
+          "arm_input_tokens": 723,
+          "arm_list_cost_usd": 0.00140475,
+          "accepted_keyframes": 0
+        },
+        "uniform_frames": {
+          "vertex_input_tokens": 5458,
+          "vertex_output_tokens": 375,
+          "vertex_cost_usd": 0.00549975,
+          "latency_ms": 50987.64,
+          "arm_input_tokens": 5458,
+          "arm_list_cost_usd": 0.00549975,
+          "accepted_keyframes": 5
+        },
+        "proposed_keyframe_triage": {
+          "vertex_input_tokens": 1212,
+          "vertex_output_tokens": 377,
+          "vertex_cost_usd": 0.00232275,
+          "latency_ms": 4500.68,
+          "arm_input_tokens": 6902,
+          "arm_list_cost_usd": 0.00289175,
+          "accepted_keyframes": 1
+        }
+      }
+    },
+    {
+      "clip_id": "clip_06",
+      "duration_sec": 11,
+      "has_event": true,
+      "events": [
+        {
+          "event_id": "clip_06_e0",
+          "type": "decision",
+          "value": "APPROVE 18,500 JPY",
+          "start_sec": 8.0,
+          "end_sec": 10.0
+        }
+      ],
+      "video_direct_oc_p": 0.9979,
+      "video_direct_oc_pred": true,
+      "video_direct_oc_input_tokens": 849,
+      "video_direct_oc_cost_usd": 8.49e-05,
+      "keyframe_probs": [
+        0.0017,
+        0.0013,
+        0.0035,
+        0.9987,
+        0.0023
+      ],
+      "keyframe_accepted_indices": [
+        3
+      ],
+      "keyframe_pred_has_event": true,
+      "keyframe_event_accept": false,
+      "keyframe_oc_input_tokens": 5690,
+      "keyframe_oc_output_tokens": 0,
+      "keyframe_oc_cost_usd": 0.000569,
+      "arms": {
+        "video_direct": {
+          "vertex_input_tokens": 816,
+          "vertex_output_tokens": 325,
+          "vertex_cost_usd": 0.00183075,
+          "latency_ms": 13887.66,
+          "arm_input_tokens": 816,
+          "arm_list_cost_usd": 0.00183075,
+          "accepted_keyframes": 0
+        },
+        "uniform_frames": {
+          "vertex_input_tokens": 5491,
+          "vertex_output_tokens": 377,
+          "vertex_cost_usd": 0.005532,
+          "latency_ms": 32109.2,
+          "arm_input_tokens": 5491,
+          "arm_list_cost_usd": 0.005532,
+          "accepted_keyframes": 5
+        },
+        "proposed_keyframe_triage": {
+          "vertex_input_tokens": 1245,
+          "vertex_output_tokens": 11,
+          "vertex_cost_usd": 0.000975,
+          "latency_ms": 30575.8,
+          "arm_input_tokens": 6935,
+          "arm_list_cost_usd": 0.001544,
+          "accepted_keyframes": 1
+        }
+      }
+    },
+    {
+      "clip_id": "clip_07",
+      "duration_sec": 12,
+      "has_event": true,
+      "events": [
+        {
+          "event_id": "clip_07_e0",
+          "type": "error",
+          "value": "Timeout 408",
+          "start_sec": 1.0,
+          "end_sec": 3.0
+        }
+      ],
+      "video_direct_oc_p": 0.9958,
+      "video_direct_oc_pred": true,
+      "video_direct_oc_input_tokens": 916,
+      "video_direct_oc_cost_usd": 9.16e-05,
+      "keyframe_probs": [
+        0.0013,
+        0.0012,
+        0.0031,
+        0.9986,
+        0.0019
+      ],
+      "keyframe_accepted_indices": [
+        3
+      ],
+      "keyframe_pred_has_event": true,
+      "keyframe_event_accept": false,
+      "keyframe_oc_input_tokens": 5690,
+      "keyframe_oc_output_tokens": 0,
+      "keyframe_oc_cost_usd": 0.000569,
+      "arms": {
+        "video_direct": {
+          "vertex_input_tokens": 849,
+          "vertex_output_tokens": 143,
+          "vertex_cost_usd": 0.001173,
+          "latency_ms": 32216.99,
+          "arm_input_tokens": 849,
+          "arm_list_cost_usd": 0.001173,
+          "accepted_keyframes": 0
+        },
+        "uniform_frames": {
+          "vertex_input_tokens": 5464,
+          "vertex_output_tokens": 377,
+          "vertex_cost_usd": 0.00551175,
+          "latency_ms": 10846.95,
+          "arm_input_tokens": 5464,
+          "arm_list_cost_usd": 0.00551175,
+          "accepted_keyframes": 5
+        },
+        "proposed_keyframe_triage": {
+          "vertex_input_tokens": 1218,
+          "vertex_output_tokens": 377,
+          "vertex_cost_usd": 0.00232725,
+          "latency_ms": 12290.6,
+          "arm_input_tokens": 6908,
+          "arm_list_cost_usd": 0.00289625,
+          "accepted_keyframes": 1
+        }
+      }
+    },
+    {
+      "clip_id": "clip_08",
+      "duration_sec": 13,
+      "has_event": true,
+      "events": [
+        {
+          "event_id": "clip_08_e0",
+          "type": "confidential",
+          "value": "Token leak warning",
+          "start_sec": 1.8,
+          "end_sec": 3.8
+        }
+      ],
+      "video_direct_oc_p": 0.9968,
+      "video_direct_oc_pred": true,
+      "video_direct_oc_input_tokens": 983,
+      "video_direct_oc_cost_usd": 9.83e-05,
+      "keyframe_probs": [
+        0.0017,
+        0.0014,
+        0.0025,
+        0.9987,
+        0.0026
+      ],
+      "keyframe_accepted_indices": [
+        3
+      ],
+      "keyframe_pred_has_event": true,
+      "keyframe_event_accept": false,
+      "keyframe_oc_input_tokens": 5690,
+      "keyframe_oc_output_tokens": 0,
+      "keyframe_oc_cost_usd": 0.000569,
+      "arms": {
+        "video_direct": {
+          "vertex_input_tokens": 902,
+          "vertex_output_tokens": 377,
+          "vertex_cost_usd": 0.00209025,
+          "latency_ms": 13385.49,
+          "arm_input_tokens": 902,
+          "arm_list_cost_usd": 0.00209025,
+          "accepted_keyframes": 0
+        },
+        "uniform_frames": {
+          "vertex_input_tokens": 5457,
+          "vertex_output_tokens": 377,
+          "vertex_cost_usd": 0.0055065,
+          "latency_ms": 8992.87,
+          "arm_input_tokens": 5457,
+          "arm_list_cost_usd": 0.0055065,
+          "accepted_keyframes": 5
+        },
+        "proposed_keyframe_triage": {
+          "vertex_input_tokens": 1211,
+          "vertex_output_tokens": 376,
+          "vertex_cost_usd": 0.00231825,
+          "latency_ms": 62773.09,
+          "arm_input_tokens": 6901,
+          "arm_list_cost_usd": 0.00288725,
+          "accepted_keyframes": 1
+        }
+      }
+    },
+    {
+      "clip_id": "clip_09",
+      "duration_sec": 15,
+      "has_event": false,
+      "events": [],
+      "video_direct_oc_p": 0.0085,
+      "video_direct_oc_pred": false,
+      "video_direct_oc_input_tokens": 1117,
+      "video_direct_oc_cost_usd": 0.0001117,
+      "keyframe_probs": [
+        0.0039,
+        0.0029,
+        0.0029,
+        0.0041,
+        0.0042
+      ],
+      "keyframe_accepted_indices": [],
+      "keyframe_pred_has_event": false,
+      "keyframe_event_accept": null,
+      "keyframe_oc_input_tokens": 5690,
+      "keyframe_oc_output_tokens": 0,
+      "keyframe_oc_cost_usd": 0.000569,
+      "arms": {
+        "video_direct": {
+          "vertex_input_tokens": 1022,
+          "vertex_output_tokens": 86,
+          "vertex_cost_usd": 0.001089,
+          "latency_ms": 1667.08,
+          "arm_input_tokens": 1022,
+          "arm_list_cost_usd": 0.001089,
+          "accepted_keyframes": 0
+        },
+        "uniform_frames": {
+          "vertex_input_tokens": 5457,
+          "vertex_output_tokens": 11,
+          "vertex_cost_usd": 0.004134,
+          "latency_ms": 44825.72,
+          "arm_input_tokens": 5457,
+          "arm_list_cost_usd": 0.004134,
+          "accepted_keyframes": 5
+        },
+        "proposed_keyframe_triage": {
+          "vertex_input_tokens": 145,
+          "vertex_output_tokens": 201,
+          "vertex_cost_usd": 0.0008625,
+          "latency_ms": 2464.04,
+          "arm_input_tokens": 5835,
+          "arm_list_cost_usd": 0.0014315,
+          "accepted_keyframes": 0
+        }
+      }
+    },
+    {
+      "clip_id": "clip_10",
+      "duration_sec": 5,
+      "has_event": true,
+      "events": [
+        {
+          "event_id": "clip_10_e0",
+          "type": "error",
+          "value": "Error 500",
+          "start_sec": 2.0,
+          "end_sec": 4.0
+        }
+      ],
+      "video_direct_oc_p": 0.9962,
+      "video_direct_oc_pred": true,
+      "video_direct_oc_input_tokens": 447,
+      "video_direct_oc_cost_usd": 4.47e-05,
+      "keyframe_probs": [
+        0.0015,
+        0.001,
+        0.0029,
+        0.9987,
+        0.0015
+      ],
+      "keyframe_accepted_indices": [
+        3
+      ],
+      "keyframe_pred_has_event": true,
+      "keyframe_event_accept": false,
+      "keyframe_oc_input_tokens": 5690,
+      "keyframe_oc_output_tokens": 0,
+      "keyframe_oc_cost_usd": 0.000569,
+      "arms": {
+        "video_direct": {
+          "vertex_input_tokens": 429,
+          "vertex_output_tokens": 377,
+          "vertex_cost_usd": 0.0017355,
+          "latency_ms": 28689.87,
+          "arm_input_tokens": 429,
+          "arm_list_cost_usd": 0.0017355,
+          "accepted_keyframes": 0
+        },
+        "uniform_frames": {
+          "vertex_input_tokens": 5464,
+          "vertex_output_tokens": 375,
+          "vertex_cost_usd": 0.00550425,
+          "latency_ms": 13408.62,
+          "arm_input_tokens": 5464,
+          "arm_list_cost_usd": 0.00550425,
+          "accepted_keyframes": 5
+        },
+        "proposed_keyframe_triage": {
+          "vertex_input_tokens": 1218,
+          "vertex_output_tokens": 377,
+          "vertex_cost_usd": 0.00232725,
+          "latency_ms": 3786.21,
+          "arm_input_tokens": 6908,
+          "arm_list_cost_usd": 0.00289625,
+          "accepted_keyframes": 1
+        }
+      }
+    },
+    {
+      "clip_id": "clip_11",
+      "duration_sec": 7,
+      "has_event": true,
+      "events": [
+        {
+          "event_id": "clip_11_e0",
+          "type": "confidential",
+          "value": "API key exposed",
+          "start_sec": 4.4,
+          "end_sec": 6.4
+        }
+      ],
+      "video_direct_oc_p": 0.9974,
+      "video_direct_oc_pred": true,
+      "video_direct_oc_input_tokens": 581,
+      "video_direct_oc_cost_usd": 5.81e-05,
+      "keyframe_probs": [
+        0.0016,
+        0.0012,
+        0.0026,
+        0.9983,
+        0.0019
+      ],
+      "keyframe_accepted_indices": [
+        3
+      ],
+      "keyframe_pred_has_event": true,
+      "keyframe_event_accept": false,
+      "keyframe_oc_input_tokens": 5690,
+      "keyframe_oc_output_tokens": 0,
+      "keyframe_oc_cost_usd": 0.000569,
+      "arms": {
+        "video_direct": {
+          "vertex_input_tokens": 542,
+          "vertex_output_tokens": 254,
+          "vertex_cost_usd": 0.001359,
+          "latency_ms": 24934.33,
+          "arm_input_tokens": 542,
+          "arm_list_cost_usd": 0.001359,
+          "accepted_keyframes": 0
+        },
+        "uniform_frames": {
+          "vertex_input_tokens": 5457,
+          "vertex_output_tokens": 377,
+          "vertex_cost_usd": 0.0055065,
+          "latency_ms": 26001.03,
+          "arm_input_tokens": 5457,
+          "arm_list_cost_usd": 0.0055065,
+          "accepted_keyframes": 5
+        },
+        "proposed_keyframe_triage": {
+          "vertex_input_tokens": 1211,
+          "vertex_output_tokens": 375,
+          "vertex_cost_usd": 0.0023145,
+          "latency_ms": 11439.72,
+          "arm_input_tokens": 6901,
+          "arm_list_cost_usd": 0.0028835,
+          "accepted_keyframes": 1
+        }
+      }
+    },
+    {
+      "clip_id": "clip_12",
+      "duration_sec": 9,
+      "has_event": true,
+      "events": [
+        {
+          "event_id": "clip_12_e0",
+          "type": "decision",
+          "value": "REJECT 18,500 JPY",
+          "start_sec": 6.2,
+          "end_sec": 8.2
+        }
+      ],
+      "video_direct_oc_p": 0.9977,
+      "video_direct_oc_pred": true,
+      "video_direct_oc_input_tokens": 715,
+      "video_direct_oc_cost_usd": 7.15e-05,
+      "keyframe_probs": [
+        0.0014,
+        0.0008,
+        0.0019,
+        0.9988,
+        0.002
+      ],
+      "keyframe_accepted_indices": [
+        3
+      ],
+      "keyframe_pred_has_event": true,
+      "keyframe_event_accept": false,
+      "keyframe_oc_input_tokens": 5690,
+      "keyframe_oc_output_tokens": 0,
+      "keyframe_oc_cost_usd": 0.000569,
+      "arms": {
+        "video_direct": {
+          "vertex_input_tokens": 696,
+          "vertex_output_tokens": 377,
+          "vertex_cost_usd": 0.00193575,
+          "latency_ms": 20736.78,
+          "arm_input_tokens": 696,
+          "arm_list_cost_usd": 0.00193575,
+          "accepted_keyframes": 0
+        },
+        "uniform_frames": {
+          "vertex_input_tokens": 5491,
+          "vertex_output_tokens": 377,
+          "vertex_cost_usd": 0.005532,
+          "latency_ms": 9550.76,
+          "arm_input_tokens": 5491,
+          "arm_list_cost_usd": 0.005532,
+          "accepted_keyframes": 5
+        },
+        "proposed_keyframe_triage": {
+          "vertex_input_tokens": 1245,
+          "vertex_output_tokens": 376,
+          "vertex_cost_usd": 0.00234375,
+          "latency_ms": 82940.07,
+          "arm_input_tokens": 6935,
+          "arm_list_cost_usd": 0.00291275,
+          "accepted_keyframes": 1
+        }
+      }
+    },
+    {
+      "clip_id": "clip_13",
+      "duration_sec": 11,
+      "has_event": true,
+      "events": [
+        {
+          "event_id": "clip_13_e0",
+          "type": "error",
+          "value": "Error 503",
+          "start_sec": 6.0,
+          "end_sec": 8.0
+        }
+      ],
+      "video_direct_oc_p": 0.997,
+      "video_direct_oc_pred": true,
+      "video_direct_oc_input_tokens": 849,
+      "video_direct_oc_cost_usd": 8.49e-05,
+      "keyframe_probs": [
+        0.0016,
+        0.0015,
+        0.0047,
+        0.9984,
+        0.002
+      ],
+      "keyframe_accepted_indices": [
+        3
+      ],
+      "keyframe_pred_has_event": true,
+      "keyframe_event_accept": false,
+      "keyframe_oc_input_tokens": 5690,
+      "keyframe_oc_output_tokens": 0,
+      "keyframe_oc_cost_usd": 0.000569,
+      "arms": {
+        "video_direct": {
+          "vertex_input_tokens": 789,
+          "vertex_output_tokens": 177,
+          "vertex_cost_usd": 0.0012555,
+          "latency_ms": 22928.3,
+          "arm_input_tokens": 789,
+          "arm_list_cost_usd": 0.0012555,
+          "accepted_keyframes": 0
+        },
+        "uniform_frames": {
+          "vertex_input_tokens": 5464,
+          "vertex_output_tokens": 377,
+          "vertex_cost_usd": 0.00551175,
+          "latency_ms": 4831.74,
+          "arm_input_tokens": 5464,
+          "arm_list_cost_usd": 0.00551175,
+          "accepted_keyframes": 5
+        },
+        "proposed_keyframe_triage": {
+          "vertex_input_tokens": 1218,
+          "vertex_output_tokens": 379,
+          "vertex_cost_usd": 0.00233475,
+          "latency_ms": 15423.08,
+          "arm_input_tokens": 6908,
+          "arm_list_cost_usd": 0.00290375,
+          "accepted_keyframes": 1
+        }
+      }
+    },
+    {
+      "clip_id": "clip_14",
+      "duration_sec": 13,
+      "has_event": false,
+      "events": [],
+      "video_direct_oc_p": 0.01,
+      "video_direct_oc_pred": false,
+      "video_direct_oc_input_tokens": 983,
+      "video_direct_oc_cost_usd": 9.83e-05,
+      "keyframe_probs": [
+        0.0056,
+        0.0037,
+        0.0034,
+        0.0035,
+        0.0046
+      ],
+      "keyframe_accepted_indices": [],
+      "keyframe_pred_has_event": false,
+      "keyframe_event_accept": null,
+      "keyframe_oc_input_tokens": 5690,
+      "keyframe_oc_output_tokens": 0,
+      "keyframe_oc_cost_usd": 0.000569,
+      "arms": {
+        "video_direct": {
+          "vertex_input_tokens": 902,
+          "vertex_output_tokens": 377,
+          "vertex_cost_usd": 0.00209025,
+          "latency_ms": 20988.85,
+          "arm_input_tokens": 902,
+          "arm_list_cost_usd": 0.00209025,
+          "accepted_keyframes": 0
+        },
+        "uniform_frames": {
+          "vertex_input_tokens": 5457,
+          "vertex_output_tokens": 243,
+          "vertex_cost_usd": 0.005004,
+          "latency_ms": 4908.45,
+          "arm_input_tokens": 5457,
+          "arm_list_cost_usd": 0.005004,
+          "accepted_keyframes": 5
+        },
+        "proposed_keyframe_triage": {
+          "vertex_input_tokens": 145,
+          "vertex_output_tokens": 227,
+          "vertex_cost_usd": 0.00096,
+          "latency_ms": 26312.54,
+          "arm_input_tokens": 5835,
+          "arm_list_cost_usd": 0.001529,
+          "accepted_keyframes": 0
+        }
+      }
+    },
+    {
+      "clip_id": "clip_15",
+      "duration_sec": 15,
+      "has_event": true,
+      "events": [
+        {
+          "event_id": "clip_15_e0",
+          "type": "decision",
+          "value": "APPROVE 18,500 JPY",
+          "start_sec": 7.3,
+          "end_sec": 9.3
+        }
+      ],
+      "video_direct_oc_p": 0.9977,
+      "video_direct_oc_pred": true,
+      "video_direct_oc_input_tokens": 1117,
+      "video_direct_oc_cost_usd": 0.0001117,
+      "keyframe_probs": [
+        0.0015,
+        0.001,
+        0.0022,
+        0.9983,
+        0.0015
+      ],
+      "keyframe_accepted_indices": [
+        3
+      ],
+      "keyframe_pred_has_event": true,
+      "keyframe_event_accept": false,
+      "keyframe_oc_input_tokens": 5690,
+      "keyframe_oc_output_tokens": 0,
+      "keyframe_oc_cost_usd": 0.000569,
+      "arms": {
+        "video_direct": {
+          "vertex_input_tokens": 1056,
+          "vertex_output_tokens": 377,
+          "vertex_cost_usd": 0.00220575,
+          "latency_ms": 18121.02,
+          "arm_input_tokens": 1056,
+          "arm_list_cost_usd": 0.00220575,
+          "accepted_keyframes": 0
+        },
+        "uniform_frames": {
+          "vertex_input_tokens": 5491,
+          "vertex_output_tokens": 375,
+          "vertex_cost_usd": 0.0055245,
+          "latency_ms": 24157.74,
+          "arm_input_tokens": 5491,
+          "arm_list_cost_usd": 0.0055245,
+          "accepted_keyframes": 5
+        },
+        "proposed_keyframe_triage": {
+          "vertex_input_tokens": 1245,
+          "vertex_output_tokens": 377,
+          "vertex_cost_usd": 0.0023475,
+          "latency_ms": 27877.75,
+          "arm_input_tokens": 6935,
+          "arm_list_cost_usd": 0.0029165,
+          "accepted_keyframes": 1
+        }
+      }
+    },
+    {
+      "clip_id": "clip_16",
+      "duration_sec": 6,
+      "has_event": true,
+      "events": [
+        {
+          "event_id": "clip_16_e0",
+          "type": "error",
+          "value": "Timeout 408",
+          "start_sec": 2.4,
+          "end_sec": 4.4
+        }
+      ],
+      "video_direct_oc_p": 0.9958,
+      "video_direct_oc_pred": true,
+      "video_direct_oc_input_tokens": 514,
+      "video_direct_oc_cost_usd": 5.14e-05,
+      "keyframe_probs": [
+        0.0018,
+        0.0017,
+        0.0043,
+        0.9983,
+        0.0017
+      ],
+      "keyframe_accepted_indices": [
+        3
+      ],
+      "keyframe_pred_has_event": true,
+      "keyframe_event_accept": false,
+      "keyframe_oc_input_tokens": 5690,
+      "keyframe_oc_output_tokens": 0,
+      "keyframe_oc_cost_usd": 0.000569,
+      "arms": {
+        "video_direct": {
+          "vertex_input_tokens": 489,
+          "vertex_output_tokens": 226,
+          "vertex_cost_usd": 0.00121425,
+          "latency_ms": 12889.46,
+          "arm_input_tokens": 489,
+          "arm_list_cost_usd": 0.00121425,
+          "accepted_keyframes": 0
+        },
+        "uniform_frames": {
+          "vertex_input_tokens": 5464,
+          "vertex_output_tokens": 376,
+          "vertex_cost_usd": 0.005508,
+          "latency_ms": 3473.81,
+          "arm_input_tokens": 5464,
+          "arm_list_cost_usd": 0.005508,
+          "accepted_keyframes": 5
+        },
+        "proposed_keyframe_triage": {
+          "vertex_input_tokens": 1218,
+          "vertex_output_tokens": 376,
+          "vertex_cost_usd": 0.0023235,
+          "latency_ms": 11873.47,
+          "arm_input_tokens": 6908,
+          "arm_list_cost_usd": 0.0028925,
+          "accepted_keyframes": 1
+        }
+      }
+    },
+    {
+      "clip_id": "clip_17",
+      "duration_sec": 8,
+      "has_event": true,
+      "events": [
+        {
+          "event_id": "clip_17_e0",
+          "type": "confidential",
+          "value": "Token leak warning",
+          "start_sec": 3.9,
+          "end_sec": 5.9
+        }
+      ],
+      "video_direct_oc_p": 0.9965,
+      "video_direct_oc_pred": true,
+      "video_direct_oc_input_tokens": 648,
+      "video_direct_oc_cost_usd": 6.48e-05,
+      "keyframe_probs": [
+        0.0015,
+        0.0018,
+        0.0048,
+        0.9985,
+        0.0033
+      ],
+      "keyframe_accepted_indices": [
+        3
+      ],
+      "keyframe_pred_has_event": true,
+      "keyframe_event_accept": false,
+      "keyframe_oc_input_tokens": 5690,
+      "keyframe_oc_output_tokens": 0,
+      "keyframe_oc_cost_usd": 0.000569,
+      "arms": {
+        "video_direct": {
+          "vertex_input_tokens": 602,
+          "vertex_output_tokens": 135,
+          "vertex_cost_usd": 0.00095775,
+          "latency_ms": 34237.2,
+          "arm_input_tokens": 602,
+          "arm_list_cost_usd": 0.00095775,
+          "accepted_keyframes": 0
+        },
+        "uniform_frames": {
+          "vertex_input_tokens": 5457,
+          "vertex_output_tokens": 376,
+          "vertex_cost_usd": 0.00550275,
+          "latency_ms": 33284.06,
+          "arm_input_tokens": 5457,
+          "arm_list_cost_usd": 0.00550275,
+          "accepted_keyframes": 5
+        },
+        "proposed_keyframe_triage": {
+          "vertex_input_tokens": 1211,
+          "vertex_output_tokens": 379,
+          "vertex_cost_usd": 0.0023295,
+          "latency_ms": 23641.83,
+          "arm_input_tokens": 6901,
+          "arm_list_cost_usd": 0.0028985,
+          "accepted_keyframes": 1
+        }
+      }
+    },
+    {
+      "clip_id": "clip_18",
+      "duration_sec": 10,
+      "has_event": true,
+      "events": [
+        {
+          "event_id": "clip_18_e0",
+          "type": "decision",
+          "value": "APPROVE 42,000 JPY",
+          "start_sec": 6.1,
+          "end_sec": 8.1
+        }
+      ],
+      "video_direct_oc_p": 0.9975,
+      "video_direct_oc_pred": true,
+      "video_direct_oc_input_tokens": 782,
+      "video_direct_oc_cost_usd": 7.82e-05,
+      "keyframe_probs": [
+        0.0017,
+        0.0013,
+        0.0024,
+        0.9986,
+        0.0016
+      ],
+      "keyframe_accepted_indices": [
+        3
+      ],
+      "keyframe_pred_has_event": true,
+      "keyframe_event_accept": false,
+      "keyframe_oc_input_tokens": 5690,
+      "keyframe_oc_output_tokens": 0,
+      "keyframe_oc_cost_usd": 0.000569,
+      "arms": {
+        "video_direct": {
+          "vertex_input_tokens": 756,
+          "vertex_output_tokens": 199,
+          "vertex_cost_usd": 0.00131325,
+          "latency_ms": 12590.83,
+          "arm_input_tokens": 756,
+          "arm_list_cost_usd": 0.00131325,
+          "accepted_keyframes": 0
+        },
+        "uniform_frames": {
+          "vertex_input_tokens": 5491,
+          "vertex_output_tokens": 377,
+          "vertex_cost_usd": 0.005532,
+          "latency_ms": 18424.9,
+          "arm_input_tokens": 5491,
+          "arm_list_cost_usd": 0.005532,
+          "accepted_keyframes": 5
+        },
+        "proposed_keyframe_triage": {
+          "vertex_input_tokens": 1245,
+          "vertex_output_tokens": 379,
+          "vertex_cost_usd": 0.002355,
+          "latency_ms": 21330.43,
+          "arm_input_tokens": 6935,
+          "arm_list_cost_usd": 0.002924,
+          "accepted_keyframes": 1
+        }
+      }
+    },
+    {
+      "clip_id": "clip_19",
+      "duration_sec": 12,
+      "has_event": false,
+      "events": [],
+      "video_direct_oc_p": 0.0081,
+      "video_direct_oc_pred": false,
+      "video_direct_oc_input_tokens": 916,
+      "video_direct_oc_cost_usd": 9.16e-05,
+      "keyframe_probs": [
+        0.0044,
+        0.0035,
+        0.0036,
+        0.0039,
+        0.0052
+      ],
+      "keyframe_accepted_indices": [],
+      "keyframe_pred_has_event": false,
+      "keyframe_event_accept": null,
+      "keyframe_oc_input_tokens": 5690,
+      "keyframe_oc_output_tokens": 0,
+      "keyframe_oc_cost_usd": 0.000569,
+      "arms": {
+        "video_direct": {
+          "vertex_input_tokens": 842,
+          "vertex_output_tokens": 148,
+          "vertex_cost_usd": 0.0011865,
+          "latency_ms": 14601.41,
+          "arm_input_tokens": 842,
+          "arm_list_cost_usd": 0.0011865,
+          "accepted_keyframes": 0
+        },
+        "uniform_frames": {
+          "vertex_input_tokens": 5457,
+          "vertex_output_tokens": 136,
+          "vertex_cost_usd": 0.00460275,
+          "latency_ms": 24594.13,
+          "arm_input_tokens": 5457,
+          "arm_list_cost_usd": 0.00460275,
+          "accepted_keyframes": 5
+        },
+        "proposed_keyframe_triage": {
+          "vertex_input_tokens": 145,
+          "vertex_output_tokens": 153,
+          "vertex_cost_usd": 0.0006825,
+          "latency_ms": 2146.08,
+          "arm_input_tokens": 5835,
+          "arm_list_cost_usd": 0.0012515,
+          "accepted_keyframes": 0
+        }
+      }
+    }
+  ],
+  "qa_rows": [
+    {
+      "condition": "video_direct",
+      "clip_id": "clip_00",
+      "qa_id": "clip_00_q1",
+      "kind": "event_content",
+      "expected": "D",
+      "predicted": "D",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 456,
+      "output_tokens": 377,
+      "estimated_cost_usd": 0.00175575,
+      "latency_ms": 10137.25
+    },
+    {
+      "condition": "video_direct",
+      "clip_id": "clip_00",
+      "qa_id": "clip_00_q2",
+      "kind": "event_interval",
+      "expected": "A",
+      "predicted": "",
+      "parse_ok": false,
+      "correct": false,
+      "input_tokens": 456,
+      "output_tokens": 377,
+      "estimated_cost_usd": 0.00175575,
+      "latency_ms": 10137.25
+    },
+    {
+      "condition": "uniform_frames",
+      "clip_id": "clip_00",
+      "qa_id": "clip_00_q1",
+      "kind": "event_content",
+      "expected": "D",
+      "predicted": "D",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 5491,
+      "output_tokens": 375,
+      "estimated_cost_usd": 0.0055245,
+      "latency_ms": 9692.7
+    },
+    {
+      "condition": "uniform_frames",
+      "clip_id": "clip_00",
+      "qa_id": "clip_00_q2",
+      "kind": "event_interval",
+      "expected": "A",
+      "predicted": "B",
+      "parse_ok": true,
+      "correct": false,
+      "input_tokens": 5491,
+      "output_tokens": 375,
+      "estimated_cost_usd": 0.0055245,
+      "latency_ms": 9692.7
+    },
+    {
+      "condition": "proposed_keyframe_triage",
+      "clip_id": "clip_00",
+      "qa_id": "clip_00_q1",
+      "kind": "event_content",
+      "expected": "D",
+      "predicted": "A",
+      "parse_ok": true,
+      "correct": false,
+      "input_tokens": 1245,
+      "output_tokens": 380,
+      "estimated_cost_usd": 0.00235875,
+      "latency_ms": 12604.77
+    },
+    {
+      "condition": "proposed_keyframe_triage",
+      "clip_id": "clip_00",
+      "qa_id": "clip_00_q2",
+      "kind": "event_interval",
+      "expected": "A",
+      "predicted": "",
+      "parse_ok": false,
+      "correct": false,
+      "input_tokens": 1245,
+      "output_tokens": 380,
+      "estimated_cost_usd": 0.00235875,
+      "latency_ms": 12604.77
+    },
+    {
+      "condition": "video_direct",
+      "clip_id": "clip_01",
+      "qa_id": "clip_01_q1",
+      "kind": "event_content",
+      "expected": "D",
+      "predicted": "D",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 489,
+      "output_tokens": 376,
+      "estimated_cost_usd": 0.00177675,
+      "latency_ms": 7346.02
+    },
+    {
+      "condition": "video_direct",
+      "clip_id": "clip_01",
+      "qa_id": "clip_01_q2",
+      "kind": "event_interval",
+      "expected": "B",
+      "predicted": "C",
+      "parse_ok": true,
+      "correct": false,
+      "input_tokens": 489,
+      "output_tokens": 376,
+      "estimated_cost_usd": 0.00177675,
+      "latency_ms": 7346.02
+    },
+    {
+      "condition": "uniform_frames",
+      "clip_id": "clip_01",
+      "qa_id": "clip_01_q1",
+      "kind": "event_content",
+      "expected": "D",
+      "predicted": "D",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 5464,
+      "output_tokens": 377,
+      "estimated_cost_usd": 0.00551175,
+      "latency_ms": 11970.97
+    },
+    {
+      "condition": "uniform_frames",
+      "clip_id": "clip_01",
+      "qa_id": "clip_01_q2",
+      "kind": "event_interval",
+      "expected": "B",
+      "predicted": "C",
+      "parse_ok": true,
+      "correct": false,
+      "input_tokens": 5464,
+      "output_tokens": 377,
+      "estimated_cost_usd": 0.00551175,
+      "latency_ms": 11970.97
+    },
+    {
+      "condition": "proposed_keyframe_triage",
+      "clip_id": "clip_01",
+      "qa_id": "clip_01_q1",
+      "kind": "event_content",
+      "expected": "D",
+      "predicted": "A",
+      "parse_ok": true,
+      "correct": false,
+      "input_tokens": 1218,
+      "output_tokens": 377,
+      "estimated_cost_usd": 0.00232725,
+      "latency_ms": 8596.04
+    },
+    {
+      "condition": "proposed_keyframe_triage",
+      "clip_id": "clip_01",
+      "qa_id": "clip_01_q2",
+      "kind": "event_interval",
+      "expected": "B",
+      "predicted": "",
+      "parse_ok": false,
+      "correct": false,
+      "input_tokens": 1218,
+      "output_tokens": 377,
+      "estimated_cost_usd": 0.00232725,
+      "latency_ms": 8596.04
+    },
+    {
+      "condition": "video_direct",
+      "clip_id": "clip_02",
+      "qa_id": "clip_02_q1",
+      "kind": "event_content",
+      "expected": "B",
+      "predicted": "B",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 542,
+      "output_tokens": 342,
+      "estimated_cost_usd": 0.001689,
+      "latency_ms": 25290.2
+    },
+    {
+      "condition": "video_direct",
+      "clip_id": "clip_02",
+      "qa_id": "clip_02_q2",
+      "kind": "event_interval",
+      "expected": "A",
+      "predicted": "A",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 542,
+      "output_tokens": 342,
+      "estimated_cost_usd": 0.001689,
+      "latency_ms": 25290.2
+    },
+    {
+      "condition": "uniform_frames",
+      "clip_id": "clip_02",
+      "qa_id": "clip_02_q1",
+      "kind": "event_content",
+      "expected": "B",
+      "predicted": "B",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 5457,
+      "output_tokens": 377,
+      "estimated_cost_usd": 0.0055065,
+      "latency_ms": 16067.41
+    },
+    {
+      "condition": "uniform_frames",
+      "clip_id": "clip_02",
+      "qa_id": "clip_02_q2",
+      "kind": "event_interval",
+      "expected": "A",
+      "predicted": "",
+      "parse_ok": false,
+      "correct": false,
+      "input_tokens": 5457,
+      "output_tokens": 377,
+      "estimated_cost_usd": 0.0055065,
+      "latency_ms": 16067.41
+    },
+    {
+      "condition": "proposed_keyframe_triage",
+      "clip_id": "clip_02",
+      "qa_id": "clip_02_q1",
+      "kind": "event_content",
+      "expected": "B",
+      "predicted": "A",
+      "parse_ok": true,
+      "correct": false,
+      "input_tokens": 1211,
+      "output_tokens": 376,
+      "estimated_cost_usd": 0.00231825,
+      "latency_ms": 8695.76
+    },
+    {
+      "condition": "proposed_keyframe_triage",
+      "clip_id": "clip_02",
+      "qa_id": "clip_02_q2",
+      "kind": "event_interval",
+      "expected": "A",
+      "predicted": "B",
+      "parse_ok": true,
+      "correct": false,
+      "input_tokens": 1211,
+      "output_tokens": 376,
+      "estimated_cost_usd": 0.00231825,
+      "latency_ms": 8695.76
+    },
+    {
+      "condition": "video_direct",
+      "clip_id": "clip_03",
+      "qa_id": "clip_03_q1",
+      "kind": "event_content",
+      "expected": "D",
+      "predicted": "D",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 636,
+      "output_tokens": 202,
+      "estimated_cost_usd": 0.0012345,
+      "latency_ms": 6446.9
+    },
+    {
+      "condition": "video_direct",
+      "clip_id": "clip_03",
+      "qa_id": "clip_03_q2",
+      "kind": "event_interval",
+      "expected": "B",
+      "predicted": "B",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 636,
+      "output_tokens": 202,
+      "estimated_cost_usd": 0.0012345,
+      "latency_ms": 6446.9
+    },
+    {
+      "condition": "uniform_frames",
+      "clip_id": "clip_03",
+      "qa_id": "clip_03_q1",
+      "kind": "event_content",
+      "expected": "D",
+      "predicted": "D",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 5491,
+      "output_tokens": 376,
+      "estimated_cost_usd": 0.00552825,
+      "latency_ms": 13304.6
+    },
+    {
+      "condition": "uniform_frames",
+      "clip_id": "clip_03",
+      "qa_id": "clip_03_q2",
+      "kind": "event_interval",
+      "expected": "B",
+      "predicted": "",
+      "parse_ok": false,
+      "correct": false,
+      "input_tokens": 5491,
+      "output_tokens": 376,
+      "estimated_cost_usd": 0.00552825,
+      "latency_ms": 13304.6
+    },
+    {
+      "condition": "proposed_keyframe_triage",
+      "clip_id": "clip_03",
+      "qa_id": "clip_03_q1",
+      "kind": "event_content",
+      "expected": "D",
+      "predicted": "A",
+      "parse_ok": true,
+      "correct": false,
+      "input_tokens": 1245,
+      "output_tokens": 377,
+      "estimated_cost_usd": 0.0023475,
+      "latency_ms": 15341.53
+    },
+    {
+      "condition": "proposed_keyframe_triage",
+      "clip_id": "clip_03",
+      "qa_id": "clip_03_q2",
+      "kind": "event_interval",
+      "expected": "B",
+      "predicted": "",
+      "parse_ok": false,
+      "correct": false,
+      "input_tokens": 1245,
+      "output_tokens": 377,
+      "estimated_cost_usd": 0.0023475,
+      "latency_ms": 15341.53
+    },
+    {
+      "condition": "video_direct",
+      "clip_id": "clip_04",
+      "qa_id": "clip_04_q1",
+      "kind": "event_content",
+      "expected": "D",
+      "predicted": "D",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 662,
+      "output_tokens": 111,
+      "estimated_cost_usd": 0.00091275,
+      "latency_ms": 2665.19
+    },
+    {
+      "condition": "video_direct",
+      "clip_id": "clip_04",
+      "qa_id": "clip_04_q2",
+      "kind": "event_interval",
+      "expected": "B",
+      "predicted": "B",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 662,
+      "output_tokens": 111,
+      "estimated_cost_usd": 0.00091275,
+      "latency_ms": 2665.19
+    },
+    {
+      "condition": "uniform_frames",
+      "clip_id": "clip_04",
+      "qa_id": "clip_04_q1",
+      "kind": "event_content",
+      "expected": "D",
+      "predicted": "D",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 5457,
+      "output_tokens": 184,
+      "estimated_cost_usd": 0.00478275,
+      "latency_ms": 3057.93
+    },
+    {
+      "condition": "uniform_frames",
+      "clip_id": "clip_04",
+      "qa_id": "clip_04_q2",
+      "kind": "event_interval",
+      "expected": "B",
+      "predicted": "B",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 5457,
+      "output_tokens": 184,
+      "estimated_cost_usd": 0.00478275,
+      "latency_ms": 3057.93
+    },
+    {
+      "condition": "proposed_keyframe_triage",
+      "clip_id": "clip_04",
+      "qa_id": "clip_04_q1",
+      "kind": "event_content",
+      "expected": "D",
+      "predicted": "D",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 145,
+      "output_tokens": 87,
+      "estimated_cost_usd": 0.000435,
+      "latency_ms": 13099.13
+    },
+    {
+      "condition": "proposed_keyframe_triage",
+      "clip_id": "clip_04",
+      "qa_id": "clip_04_q2",
+      "kind": "event_interval",
+      "expected": "B",
+      "predicted": "B",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 145,
+      "output_tokens": 87,
+      "estimated_cost_usd": 0.000435,
+      "latency_ms": 13099.13
+    },
+    {
+      "condition": "video_direct",
+      "clip_id": "clip_05",
+      "qa_id": "clip_05_q1",
+      "kind": "event_content",
+      "expected": "D",
+      "predicted": "D",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 723,
+      "output_tokens": 230,
+      "estimated_cost_usd": 0.00140475,
+      "latency_ms": 10544.72
+    },
+    {
+      "condition": "video_direct",
+      "clip_id": "clip_05",
+      "qa_id": "clip_05_q2",
+      "kind": "event_interval",
+      "expected": "D",
+      "predicted": "D",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 723,
+      "output_tokens": 230,
+      "estimated_cost_usd": 0.00140475,
+      "latency_ms": 10544.72
+    },
+    {
+      "condition": "uniform_frames",
+      "clip_id": "clip_05",
+      "qa_id": "clip_05_q1",
+      "kind": "event_content",
+      "expected": "D",
+      "predicted": "D",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 5458,
+      "output_tokens": 375,
+      "estimated_cost_usd": 0.00549975,
+      "latency_ms": 50987.64
+    },
+    {
+      "condition": "uniform_frames",
+      "clip_id": "clip_05",
+      "qa_id": "clip_05_q2",
+      "kind": "event_interval",
+      "expected": "D",
+      "predicted": "B",
+      "parse_ok": true,
+      "correct": false,
+      "input_tokens": 5458,
+      "output_tokens": 375,
+      "estimated_cost_usd": 0.00549975,
+      "latency_ms": 50987.64
+    },
+    {
+      "condition": "proposed_keyframe_triage",
+      "clip_id": "clip_05",
+      "qa_id": "clip_05_q1",
+      "kind": "event_content",
+      "expected": "D",
+      "predicted": "D",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 1212,
+      "output_tokens": 377,
+      "estimated_cost_usd": 0.00232275,
+      "latency_ms": 4500.68
+    },
+    {
+      "condition": "proposed_keyframe_triage",
+      "clip_id": "clip_05",
+      "qa_id": "clip_05_q2",
+      "kind": "event_interval",
+      "expected": "D",
+      "predicted": "",
+      "parse_ok": false,
+      "correct": false,
+      "input_tokens": 1212,
+      "output_tokens": 377,
+      "estimated_cost_usd": 0.00232275,
+      "latency_ms": 4500.68
+    },
+    {
+      "condition": "video_direct",
+      "clip_id": "clip_06",
+      "qa_id": "clip_06_q1",
+      "kind": "event_content",
+      "expected": "A",
+      "predicted": "A",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 816,
+      "output_tokens": 325,
+      "estimated_cost_usd": 0.00183075,
+      "latency_ms": 13887.66
+    },
+    {
+      "condition": "video_direct",
+      "clip_id": "clip_06",
+      "qa_id": "clip_06_q2",
+      "kind": "event_interval",
+      "expected": "D",
+      "predicted": "B",
+      "parse_ok": true,
+      "correct": false,
+      "input_tokens": 816,
+      "output_tokens": 325,
+      "estimated_cost_usd": 0.00183075,
+      "latency_ms": 13887.66
+    },
+    {
+      "condition": "uniform_frames",
+      "clip_id": "clip_06",
+      "qa_id": "clip_06_q1",
+      "kind": "event_content",
+      "expected": "A",
+      "predicted": "A",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 5491,
+      "output_tokens": 377,
+      "estimated_cost_usd": 0.005532,
+      "latency_ms": 32109.2
+    },
+    {
+      "condition": "uniform_frames",
+      "clip_id": "clip_06",
+      "qa_id": "clip_06_q2",
+      "kind": "event_interval",
+      "expected": "D",
+      "predicted": "",
+      "parse_ok": false,
+      "correct": false,
+      "input_tokens": 5491,
+      "output_tokens": 377,
+      "estimated_cost_usd": 0.005532,
+      "latency_ms": 32109.2
+    },
+    {
+      "condition": "proposed_keyframe_triage",
+      "clip_id": "clip_06",
+      "qa_id": "clip_06_q1",
+      "kind": "event_content",
+      "expected": "A",
+      "predicted": "A",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 1245,
+      "output_tokens": 11,
+      "estimated_cost_usd": 0.000975,
+      "latency_ms": 30575.8
+    },
+    {
+      "condition": "proposed_keyframe_triage",
+      "clip_id": "clip_06",
+      "qa_id": "clip_06_q2",
+      "kind": "event_interval",
+      "expected": "D",
+      "predicted": "C",
+      "parse_ok": true,
+      "correct": false,
+      "input_tokens": 1245,
+      "output_tokens": 11,
+      "estimated_cost_usd": 0.000975,
+      "latency_ms": 30575.8
+    },
+    {
+      "condition": "video_direct",
+      "clip_id": "clip_07",
+      "qa_id": "clip_07_q1",
+      "kind": "event_content",
+      "expected": "D",
+      "predicted": "D",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 849,
+      "output_tokens": 143,
+      "estimated_cost_usd": 0.001173,
+      "latency_ms": 32216.99
+    },
+    {
+      "condition": "video_direct",
+      "clip_id": "clip_07",
+      "qa_id": "clip_07_q2",
+      "kind": "event_interval",
+      "expected": "D",
+      "predicted": "D",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 849,
+      "output_tokens": 143,
+      "estimated_cost_usd": 0.001173,
+      "latency_ms": 32216.99
+    },
+    {
+      "condition": "uniform_frames",
+      "clip_id": "clip_07",
+      "qa_id": "clip_07_q1",
+      "kind": "event_content",
+      "expected": "D",
+      "predicted": "D",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 5464,
+      "output_tokens": 377,
+      "estimated_cost_usd": 0.00551175,
+      "latency_ms": 10846.95
+    },
+    {
+      "condition": "uniform_frames",
+      "clip_id": "clip_07",
+      "qa_id": "clip_07_q2",
+      "kind": "event_interval",
+      "expected": "D",
+      "predicted": "A",
+      "parse_ok": true,
+      "correct": false,
+      "input_tokens": 5464,
+      "output_tokens": 377,
+      "estimated_cost_usd": 0.00551175,
+      "latency_ms": 10846.95
+    },
+    {
+      "condition": "proposed_keyframe_triage",
+      "clip_id": "clip_07",
+      "qa_id": "clip_07_q1",
+      "kind": "event_content",
+      "expected": "D",
+      "predicted": "C",
+      "parse_ok": true,
+      "correct": false,
+      "input_tokens": 1218,
+      "output_tokens": 377,
+      "estimated_cost_usd": 0.00232725,
+      "latency_ms": 12290.6
+    },
+    {
+      "condition": "proposed_keyframe_triage",
+      "clip_id": "clip_07",
+      "qa_id": "clip_07_q2",
+      "kind": "event_interval",
+      "expected": "D",
+      "predicted": "A",
+      "parse_ok": true,
+      "correct": false,
+      "input_tokens": 1218,
+      "output_tokens": 377,
+      "estimated_cost_usd": 0.00232725,
+      "latency_ms": 12290.6
+    },
+    {
+      "condition": "video_direct",
+      "clip_id": "clip_08",
+      "qa_id": "clip_08_q1",
+      "kind": "event_content",
+      "expected": "A",
+      "predicted": "A",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 902,
+      "output_tokens": 377,
+      "estimated_cost_usd": 0.00209025,
+      "latency_ms": 13385.49
+    },
+    {
+      "condition": "video_direct",
+      "clip_id": "clip_08",
+      "qa_id": "clip_08_q2",
+      "kind": "event_interval",
+      "expected": "A",
+      "predicted": "",
+      "parse_ok": false,
+      "correct": false,
+      "input_tokens": 902,
+      "output_tokens": 377,
+      "estimated_cost_usd": 0.00209025,
+      "latency_ms": 13385.49
+    },
+    {
+      "condition": "uniform_frames",
+      "clip_id": "clip_08",
+      "qa_id": "clip_08_q1",
+      "kind": "event_content",
+      "expected": "A",
+      "predicted": "A",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 5457,
+      "output_tokens": 377,
+      "estimated_cost_usd": 0.0055065,
+      "latency_ms": 8992.87
+    },
+    {
+      "condition": "uniform_frames",
+      "clip_id": "clip_08",
+      "qa_id": "clip_08_q2",
+      "kind": "event_interval",
+      "expected": "A",
+      "predicted": "",
+      "parse_ok": false,
+      "correct": false,
+      "input_tokens": 5457,
+      "output_tokens": 377,
+      "estimated_cost_usd": 0.0055065,
+      "latency_ms": 8992.87
+    },
+    {
+      "condition": "proposed_keyframe_triage",
+      "clip_id": "clip_08",
+      "qa_id": "clip_08_q1",
+      "kind": "event_content",
+      "expected": "A",
+      "predicted": "A",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 1211,
+      "output_tokens": 376,
+      "estimated_cost_usd": 0.00231825,
+      "latency_ms": 62773.09
+    },
+    {
+      "condition": "proposed_keyframe_triage",
+      "clip_id": "clip_08",
+      "qa_id": "clip_08_q2",
+      "kind": "event_interval",
+      "expected": "A",
+      "predicted": "",
+      "parse_ok": false,
+      "correct": false,
+      "input_tokens": 1211,
+      "output_tokens": 376,
+      "estimated_cost_usd": 0.00231825,
+      "latency_ms": 62773.09
+    },
+    {
+      "condition": "video_direct",
+      "clip_id": "clip_09",
+      "qa_id": "clip_09_q1",
+      "kind": "event_content",
+      "expected": "A",
+      "predicted": "A",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 1022,
+      "output_tokens": 86,
+      "estimated_cost_usd": 0.001089,
+      "latency_ms": 1667.08
+    },
+    {
+      "condition": "video_direct",
+      "clip_id": "clip_09",
+      "qa_id": "clip_09_q2",
+      "kind": "event_interval",
+      "expected": "D",
+      "predicted": "D",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 1022,
+      "output_tokens": 86,
+      "estimated_cost_usd": 0.001089,
+      "latency_ms": 1667.08
+    },
+    {
+      "condition": "uniform_frames",
+      "clip_id": "clip_09",
+      "qa_id": "clip_09_q1",
+      "kind": "event_content",
+      "expected": "A",
+      "predicted": "A",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 5457,
+      "output_tokens": 11,
+      "estimated_cost_usd": 0.004134,
+      "latency_ms": 44825.72
+    },
+    {
+      "condition": "uniform_frames",
+      "clip_id": "clip_09",
+      "qa_id": "clip_09_q2",
+      "kind": "event_interval",
+      "expected": "D",
+      "predicted": "D",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 5457,
+      "output_tokens": 11,
+      "estimated_cost_usd": 0.004134,
+      "latency_ms": 44825.72
+    },
+    {
+      "condition": "proposed_keyframe_triage",
+      "clip_id": "clip_09",
+      "qa_id": "clip_09_q1",
+      "kind": "event_content",
+      "expected": "A",
+      "predicted": "A",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 145,
+      "output_tokens": 201,
+      "estimated_cost_usd": 0.0008625,
+      "latency_ms": 2464.04
+    },
+    {
+      "condition": "proposed_keyframe_triage",
+      "clip_id": "clip_09",
+      "qa_id": "clip_09_q2",
+      "kind": "event_interval",
+      "expected": "D",
+      "predicted": "D",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 145,
+      "output_tokens": 201,
+      "estimated_cost_usd": 0.0008625,
+      "latency_ms": 2464.04
+    },
+    {
+      "condition": "video_direct",
+      "clip_id": "clip_10",
+      "qa_id": "clip_10_q1",
+      "kind": "event_content",
+      "expected": "C",
+      "predicted": "C",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 429,
+      "output_tokens": 377,
+      "estimated_cost_usd": 0.0017355,
+      "latency_ms": 28689.87
+    },
+    {
+      "condition": "video_direct",
+      "clip_id": "clip_10",
+      "qa_id": "clip_10_q2",
+      "kind": "event_interval",
+      "expected": "C",
+      "predicted": "",
+      "parse_ok": false,
+      "correct": false,
+      "input_tokens": 429,
+      "output_tokens": 377,
+      "estimated_cost_usd": 0.0017355,
+      "latency_ms": 28689.87
+    },
+    {
+      "condition": "uniform_frames",
+      "clip_id": "clip_10",
+      "qa_id": "clip_10_q1",
+      "kind": "event_content",
+      "expected": "C",
+      "predicted": "C",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 5464,
+      "output_tokens": 375,
+      "estimated_cost_usd": 0.00550425,
+      "latency_ms": 13408.62
+    },
+    {
+      "condition": "uniform_frames",
+      "clip_id": "clip_10",
+      "qa_id": "clip_10_q2",
+      "kind": "event_interval",
+      "expected": "C",
+      "predicted": "C",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 5464,
+      "output_tokens": 375,
+      "estimated_cost_usd": 0.00550425,
+      "latency_ms": 13408.62
+    },
+    {
+      "condition": "proposed_keyframe_triage",
+      "clip_id": "clip_10",
+      "qa_id": "clip_10_q1",
+      "kind": "event_content",
+      "expected": "C",
+      "predicted": "C",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 1218,
+      "output_tokens": 377,
+      "estimated_cost_usd": 0.00232725,
+      "latency_ms": 3786.21
+    },
+    {
+      "condition": "proposed_keyframe_triage",
+      "clip_id": "clip_10",
+      "qa_id": "clip_10_q2",
+      "kind": "event_interval",
+      "expected": "C",
+      "predicted": "",
+      "parse_ok": false,
+      "correct": false,
+      "input_tokens": 1218,
+      "output_tokens": 377,
+      "estimated_cost_usd": 0.00232725,
+      "latency_ms": 3786.21
+    },
+    {
+      "condition": "video_direct",
+      "clip_id": "clip_11",
+      "qa_id": "clip_11_q1",
+      "kind": "event_content",
+      "expected": "B",
+      "predicted": "B",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 542,
+      "output_tokens": 254,
+      "estimated_cost_usd": 0.001359,
+      "latency_ms": 24934.33
+    },
+    {
+      "condition": "video_direct",
+      "clip_id": "clip_11",
+      "qa_id": "clip_11_q2",
+      "kind": "event_interval",
+      "expected": "B",
+      "predicted": "B",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 542,
+      "output_tokens": 254,
+      "estimated_cost_usd": 0.001359,
+      "latency_ms": 24934.33
+    },
+    {
+      "condition": "uniform_frames",
+      "clip_id": "clip_11",
+      "qa_id": "clip_11_q1",
+      "kind": "event_content",
+      "expected": "B",
+      "predicted": "B",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 5457,
+      "output_tokens": 377,
+      "estimated_cost_usd": 0.0055065,
+      "latency_ms": 26001.03
+    },
+    {
+      "condition": "uniform_frames",
+      "clip_id": "clip_11",
+      "qa_id": "clip_11_q2",
+      "kind": "event_interval",
+      "expected": "B",
+      "predicted": "",
+      "parse_ok": false,
+      "correct": false,
+      "input_tokens": 5457,
+      "output_tokens": 377,
+      "estimated_cost_usd": 0.0055065,
+      "latency_ms": 26001.03
+    },
+    {
+      "condition": "proposed_keyframe_triage",
+      "clip_id": "clip_11",
+      "qa_id": "clip_11_q1",
+      "kind": "event_content",
+      "expected": "B",
+      "predicted": "B",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 1211,
+      "output_tokens": 375,
+      "estimated_cost_usd": 0.0023145,
+      "latency_ms": 11439.72
+    },
+    {
+      "condition": "proposed_keyframe_triage",
+      "clip_id": "clip_11",
+      "qa_id": "clip_11_q2",
+      "kind": "event_interval",
+      "expected": "B",
+      "predicted": "A",
+      "parse_ok": true,
+      "correct": false,
+      "input_tokens": 1211,
+      "output_tokens": 375,
+      "estimated_cost_usd": 0.0023145,
+      "latency_ms": 11439.72
+    },
+    {
+      "condition": "video_direct",
+      "clip_id": "clip_12",
+      "qa_id": "clip_12_q1",
+      "kind": "event_content",
+      "expected": "D",
+      "predicted": "D",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 696,
+      "output_tokens": 377,
+      "estimated_cost_usd": 0.00193575,
+      "latency_ms": 20736.78
+    },
+    {
+      "condition": "video_direct",
+      "clip_id": "clip_12",
+      "qa_id": "clip_12_q2",
+      "kind": "event_interval",
+      "expected": "A",
+      "predicted": "",
+      "parse_ok": false,
+      "correct": false,
+      "input_tokens": 696,
+      "output_tokens": 377,
+      "estimated_cost_usd": 0.00193575,
+      "latency_ms": 20736.78
+    },
+    {
+      "condition": "uniform_frames",
+      "clip_id": "clip_12",
+      "qa_id": "clip_12_q1",
+      "kind": "event_content",
+      "expected": "D",
+      "predicted": "D",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 5491,
+      "output_tokens": 377,
+      "estimated_cost_usd": 0.005532,
+      "latency_ms": 9550.76
+    },
+    {
+      "condition": "uniform_frames",
+      "clip_id": "clip_12",
+      "qa_id": "clip_12_q2",
+      "kind": "event_interval",
+      "expected": "A",
+      "predicted": "C",
+      "parse_ok": true,
+      "correct": false,
+      "input_tokens": 5491,
+      "output_tokens": 377,
+      "estimated_cost_usd": 0.005532,
+      "latency_ms": 9550.76
+    },
+    {
+      "condition": "proposed_keyframe_triage",
+      "clip_id": "clip_12",
+      "qa_id": "clip_12_q1",
+      "kind": "event_content",
+      "expected": "D",
+      "predicted": "A",
+      "parse_ok": true,
+      "correct": false,
+      "input_tokens": 1245,
+      "output_tokens": 376,
+      "estimated_cost_usd": 0.00234375,
+      "latency_ms": 82940.07
+    },
+    {
+      "condition": "proposed_keyframe_triage",
+      "clip_id": "clip_12",
+      "qa_id": "clip_12_q2",
+      "kind": "event_interval",
+      "expected": "A",
+      "predicted": "A",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 1245,
+      "output_tokens": 376,
+      "estimated_cost_usd": 0.00234375,
+      "latency_ms": 82940.07
+    },
+    {
+      "condition": "video_direct",
+      "clip_id": "clip_13",
+      "qa_id": "clip_13_q1",
+      "kind": "event_content",
+      "expected": "A",
+      "predicted": "A",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 789,
+      "output_tokens": 177,
+      "estimated_cost_usd": 0.0012555,
+      "latency_ms": 22928.3
+    },
+    {
+      "condition": "video_direct",
+      "clip_id": "clip_13",
+      "qa_id": "clip_13_q2",
+      "kind": "event_interval",
+      "expected": "B",
+      "predicted": "B",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 789,
+      "output_tokens": 177,
+      "estimated_cost_usd": 0.0012555,
+      "latency_ms": 22928.3
+    },
+    {
+      "condition": "uniform_frames",
+      "clip_id": "clip_13",
+      "qa_id": "clip_13_q1",
+      "kind": "event_content",
+      "expected": "A",
+      "predicted": "A",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 5464,
+      "output_tokens": 377,
+      "estimated_cost_usd": 0.00551175,
+      "latency_ms": 4831.74
+    },
+    {
+      "condition": "uniform_frames",
+      "clip_id": "clip_13",
+      "qa_id": "clip_13_q2",
+      "kind": "event_interval",
+      "expected": "B",
+      "predicted": "B",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 5464,
+      "output_tokens": 377,
+      "estimated_cost_usd": 0.00551175,
+      "latency_ms": 4831.74
+    },
+    {
+      "condition": "proposed_keyframe_triage",
+      "clip_id": "clip_13",
+      "qa_id": "clip_13_q1",
+      "kind": "event_content",
+      "expected": "A",
+      "predicted": "C",
+      "parse_ok": true,
+      "correct": false,
+      "input_tokens": 1218,
+      "output_tokens": 379,
+      "estimated_cost_usd": 0.00233475,
+      "latency_ms": 15423.08
+    },
+    {
+      "condition": "proposed_keyframe_triage",
+      "clip_id": "clip_13",
+      "qa_id": "clip_13_q2",
+      "kind": "event_interval",
+      "expected": "B",
+      "predicted": "B",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 1218,
+      "output_tokens": 379,
+      "estimated_cost_usd": 0.00233475,
+      "latency_ms": 15423.08
+    },
+    {
+      "condition": "video_direct",
+      "clip_id": "clip_14",
+      "qa_id": "clip_14_q1",
+      "kind": "event_content",
+      "expected": "B",
+      "predicted": "B",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 902,
+      "output_tokens": 377,
+      "estimated_cost_usd": 0.00209025,
+      "latency_ms": 20988.85
+    },
+    {
+      "condition": "video_direct",
+      "clip_id": "clip_14",
+      "qa_id": "clip_14_q2",
+      "kind": "event_interval",
+      "expected": "C",
+      "predicted": "",
+      "parse_ok": false,
+      "correct": false,
+      "input_tokens": 902,
+      "output_tokens": 377,
+      "estimated_cost_usd": 0.00209025,
+      "latency_ms": 20988.85
+    },
+    {
+      "condition": "uniform_frames",
+      "clip_id": "clip_14",
+      "qa_id": "clip_14_q1",
+      "kind": "event_content",
+      "expected": "B",
+      "predicted": "B",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 5457,
+      "output_tokens": 243,
+      "estimated_cost_usd": 0.005004,
+      "latency_ms": 4908.45
+    },
+    {
+      "condition": "uniform_frames",
+      "clip_id": "clip_14",
+      "qa_id": "clip_14_q2",
+      "kind": "event_interval",
+      "expected": "C",
+      "predicted": "C",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 5457,
+      "output_tokens": 243,
+      "estimated_cost_usd": 0.005004,
+      "latency_ms": 4908.45
+    },
+    {
+      "condition": "proposed_keyframe_triage",
+      "clip_id": "clip_14",
+      "qa_id": "clip_14_q1",
+      "kind": "event_content",
+      "expected": "B",
+      "predicted": "B",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 145,
+      "output_tokens": 227,
+      "estimated_cost_usd": 0.00096,
+      "latency_ms": 26312.54
+    },
+    {
+      "condition": "proposed_keyframe_triage",
+      "clip_id": "clip_14",
+      "qa_id": "clip_14_q2",
+      "kind": "event_interval",
+      "expected": "C",
+      "predicted": "C",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 145,
+      "output_tokens": 227,
+      "estimated_cost_usd": 0.00096,
+      "latency_ms": 26312.54
+    },
+    {
+      "condition": "video_direct",
+      "clip_id": "clip_15",
+      "qa_id": "clip_15_q1",
+      "kind": "event_content",
+      "expected": "B",
+      "predicted": "B",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 1056,
+      "output_tokens": 377,
+      "estimated_cost_usd": 0.00220575,
+      "latency_ms": 18121.02
+    },
+    {
+      "condition": "video_direct",
+      "clip_id": "clip_15",
+      "qa_id": "clip_15_q2",
+      "kind": "event_interval",
+      "expected": "C",
+      "predicted": "C",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 1056,
+      "output_tokens": 377,
+      "estimated_cost_usd": 0.00220575,
+      "latency_ms": 18121.02
+    },
+    {
+      "condition": "uniform_frames",
+      "clip_id": "clip_15",
+      "qa_id": "clip_15_q1",
+      "kind": "event_content",
+      "expected": "B",
+      "predicted": "B",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 5491,
+      "output_tokens": 375,
+      "estimated_cost_usd": 0.0055245,
+      "latency_ms": 24157.74
+    },
+    {
+      "condition": "uniform_frames",
+      "clip_id": "clip_15",
+      "qa_id": "clip_15_q2",
+      "kind": "event_interval",
+      "expected": "C",
+      "predicted": "C",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 5491,
+      "output_tokens": 375,
+      "estimated_cost_usd": 0.0055245,
+      "latency_ms": 24157.74
+    },
+    {
+      "condition": "proposed_keyframe_triage",
+      "clip_id": "clip_15",
+      "qa_id": "clip_15_q1",
+      "kind": "event_content",
+      "expected": "B",
+      "predicted": "C",
+      "parse_ok": true,
+      "correct": false,
+      "input_tokens": 1245,
+      "output_tokens": 377,
+      "estimated_cost_usd": 0.0023475,
+      "latency_ms": 27877.75
+    },
+    {
+      "condition": "proposed_keyframe_triage",
+      "clip_id": "clip_15",
+      "qa_id": "clip_15_q2",
+      "kind": "event_interval",
+      "expected": "C",
+      "predicted": "",
+      "parse_ok": false,
+      "correct": false,
+      "input_tokens": 1245,
+      "output_tokens": 377,
+      "estimated_cost_usd": 0.0023475,
+      "latency_ms": 27877.75
+    },
+    {
+      "condition": "video_direct",
+      "clip_id": "clip_16",
+      "qa_id": "clip_16_q1",
+      "kind": "event_content",
+      "expected": "B",
+      "predicted": "B",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 489,
+      "output_tokens": 226,
+      "estimated_cost_usd": 0.00121425,
+      "latency_ms": 12889.46
+    },
+    {
+      "condition": "video_direct",
+      "clip_id": "clip_16",
+      "qa_id": "clip_16_q2",
+      "kind": "event_interval",
+      "expected": "B",
+      "predicted": "B",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 489,
+      "output_tokens": 226,
+      "estimated_cost_usd": 0.00121425,
+      "latency_ms": 12889.46
+    },
+    {
+      "condition": "uniform_frames",
+      "clip_id": "clip_16",
+      "qa_id": "clip_16_q1",
+      "kind": "event_content",
+      "expected": "B",
+      "predicted": "B",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 5464,
+      "output_tokens": 376,
+      "estimated_cost_usd": 0.005508,
+      "latency_ms": 3473.81
+    },
+    {
+      "condition": "uniform_frames",
+      "clip_id": "clip_16",
+      "qa_id": "clip_16_q2",
+      "kind": "event_interval",
+      "expected": "B",
+      "predicted": "",
+      "parse_ok": false,
+      "correct": false,
+      "input_tokens": 5464,
+      "output_tokens": 376,
+      "estimated_cost_usd": 0.005508,
+      "latency_ms": 3473.81
+    },
+    {
+      "condition": "proposed_keyframe_triage",
+      "clip_id": "clip_16",
+      "qa_id": "clip_16_q1",
+      "kind": "event_content",
+      "expected": "B",
+      "predicted": "A",
+      "parse_ok": true,
+      "correct": false,
+      "input_tokens": 1218,
+      "output_tokens": 376,
+      "estimated_cost_usd": 0.0023235,
+      "latency_ms": 11873.47
+    },
+    {
+      "condition": "proposed_keyframe_triage",
+      "clip_id": "clip_16",
+      "qa_id": "clip_16_q2",
+      "kind": "event_interval",
+      "expected": "B",
+      "predicted": "B",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 1218,
+      "output_tokens": 376,
+      "estimated_cost_usd": 0.0023235,
+      "latency_ms": 11873.47
+    },
+    {
+      "condition": "video_direct",
+      "clip_id": "clip_17",
+      "qa_id": "clip_17_q1",
+      "kind": "event_content",
+      "expected": "D",
+      "predicted": "D",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 602,
+      "output_tokens": 135,
+      "estimated_cost_usd": 0.00095775,
+      "latency_ms": 34237.2
+    },
+    {
+      "condition": "video_direct",
+      "clip_id": "clip_17",
+      "qa_id": "clip_17_q2",
+      "kind": "event_interval",
+      "expected": "B",
+      "predicted": "C",
+      "parse_ok": true,
+      "correct": false,
+      "input_tokens": 602,
+      "output_tokens": 135,
+      "estimated_cost_usd": 0.00095775,
+      "latency_ms": 34237.2
+    },
+    {
+      "condition": "uniform_frames",
+      "clip_id": "clip_17",
+      "qa_id": "clip_17_q1",
+      "kind": "event_content",
+      "expected": "D",
+      "predicted": "D",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 5457,
+      "output_tokens": 376,
+      "estimated_cost_usd": 0.00550275,
+      "latency_ms": 33284.06
+    },
+    {
+      "condition": "uniform_frames",
+      "clip_id": "clip_17",
+      "qa_id": "clip_17_q2",
+      "kind": "event_interval",
+      "expected": "B",
+      "predicted": "",
+      "parse_ok": false,
+      "correct": false,
+      "input_tokens": 5457,
+      "output_tokens": 376,
+      "estimated_cost_usd": 0.00550275,
+      "latency_ms": 33284.06
+    },
+    {
+      "condition": "proposed_keyframe_triage",
+      "clip_id": "clip_17",
+      "qa_id": "clip_17_q1",
+      "kind": "event_content",
+      "expected": "D",
+      "predicted": "A",
+      "parse_ok": true,
+      "correct": false,
+      "input_tokens": 1211,
+      "output_tokens": 379,
+      "estimated_cost_usd": 0.0023295,
+      "latency_ms": 23641.83
+    },
+    {
+      "condition": "proposed_keyframe_triage",
+      "clip_id": "clip_17",
+      "qa_id": "clip_17_q2",
+      "kind": "event_interval",
+      "expected": "B",
+      "predicted": "B",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 1211,
+      "output_tokens": 379,
+      "estimated_cost_usd": 0.0023295,
+      "latency_ms": 23641.83
+    },
+    {
+      "condition": "video_direct",
+      "clip_id": "clip_18",
+      "qa_id": "clip_18_q1",
+      "kind": "event_content",
+      "expected": "C",
+      "predicted": "C",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 756,
+      "output_tokens": 199,
+      "estimated_cost_usd": 0.00131325,
+      "latency_ms": 12590.83
+    },
+    {
+      "condition": "video_direct",
+      "clip_id": "clip_18",
+      "qa_id": "clip_18_q2",
+      "kind": "event_interval",
+      "expected": "B",
+      "predicted": "B",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 756,
+      "output_tokens": 199,
+      "estimated_cost_usd": 0.00131325,
+      "latency_ms": 12590.83
+    },
+    {
+      "condition": "uniform_frames",
+      "clip_id": "clip_18",
+      "qa_id": "clip_18_q1",
+      "kind": "event_content",
+      "expected": "C",
+      "predicted": "C",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 5491,
+      "output_tokens": 377,
+      "estimated_cost_usd": 0.005532,
+      "latency_ms": 18424.9
+    },
+    {
+      "condition": "uniform_frames",
+      "clip_id": "clip_18",
+      "qa_id": "clip_18_q2",
+      "kind": "event_interval",
+      "expected": "B",
+      "predicted": "",
+      "parse_ok": false,
+      "correct": false,
+      "input_tokens": 5491,
+      "output_tokens": 377,
+      "estimated_cost_usd": 0.005532,
+      "latency_ms": 18424.9
+    },
+    {
+      "condition": "proposed_keyframe_triage",
+      "clip_id": "clip_18",
+      "qa_id": "clip_18_q1",
+      "kind": "event_content",
+      "expected": "C",
+      "predicted": "B",
+      "parse_ok": true,
+      "correct": false,
+      "input_tokens": 1245,
+      "output_tokens": 379,
+      "estimated_cost_usd": 0.002355,
+      "latency_ms": 21330.43
+    },
+    {
+      "condition": "proposed_keyframe_triage",
+      "clip_id": "clip_18",
+      "qa_id": "clip_18_q2",
+      "kind": "event_interval",
+      "expected": "B",
+      "predicted": "A",
+      "parse_ok": true,
+      "correct": false,
+      "input_tokens": 1245,
+      "output_tokens": 379,
+      "estimated_cost_usd": 0.002355,
+      "latency_ms": 21330.43
+    },
+    {
+      "condition": "video_direct",
+      "clip_id": "clip_19",
+      "qa_id": "clip_19_q1",
+      "kind": "event_content",
+      "expected": "B",
+      "predicted": "B",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 842,
+      "output_tokens": 148,
+      "estimated_cost_usd": 0.0011865,
+      "latency_ms": 14601.41
+    },
+    {
+      "condition": "video_direct",
+      "clip_id": "clip_19",
+      "qa_id": "clip_19_q2",
+      "kind": "event_interval",
+      "expected": "B",
+      "predicted": "B",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 842,
+      "output_tokens": 148,
+      "estimated_cost_usd": 0.0011865,
+      "latency_ms": 14601.41
+    },
+    {
+      "condition": "uniform_frames",
+      "clip_id": "clip_19",
+      "qa_id": "clip_19_q1",
+      "kind": "event_content",
+      "expected": "B",
+      "predicted": "B",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 5457,
+      "output_tokens": 136,
+      "estimated_cost_usd": 0.00460275,
+      "latency_ms": 24594.13
+    },
+    {
+      "condition": "uniform_frames",
+      "clip_id": "clip_19",
+      "qa_id": "clip_19_q2",
+      "kind": "event_interval",
+      "expected": "B",
+      "predicted": "B",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 5457,
+      "output_tokens": 136,
+      "estimated_cost_usd": 0.00460275,
+      "latency_ms": 24594.13
+    },
+    {
+      "condition": "proposed_keyframe_triage",
+      "clip_id": "clip_19",
+      "qa_id": "clip_19_q1",
+      "kind": "event_content",
+      "expected": "B",
+      "predicted": "B",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 145,
+      "output_tokens": 153,
+      "estimated_cost_usd": 0.0006825,
+      "latency_ms": 2146.08
+    },
+    {
+      "condition": "proposed_keyframe_triage",
+      "clip_id": "clip_19",
+      "qa_id": "clip_19_q2",
+      "kind": "event_interval",
+      "expected": "B",
+      "predicted": "B",
+      "parse_ok": true,
+      "correct": true,
+      "input_tokens": 145,
+      "output_tokens": 153,
+      "estimated_cost_usd": 0.0006825,
+      "latency_ms": 2146.08
+    }
+  ],
+  "api_usage_delta": {
+    "api_calls": 109,
+    "cache_hits": 0,
+    "input_tokens": 298032,
+    "output_tokens": 18148,
+    "estimated_cost_usd": 0.191313,
+    "errors_count": 1
+  }
+}

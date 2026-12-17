@@ -66,7 +66,10 @@ class TestP6PilotData(unittest.TestCase):
         self.assertEqual(leak["sha256_overlap_count"], 0)
 
     def test_videos_and_decision_keyframes(self) -> None:
-        import cv2
+        try:
+            import cv2
+        except Exception:
+            self.skipTest("OpenCV not installed (optional media dependency)")
 
         for v in self.manifest["videos"]:
             path = DEFAULT_OUT_DIR / "videos" / v["id"]

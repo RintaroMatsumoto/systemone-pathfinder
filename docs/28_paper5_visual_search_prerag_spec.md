@@ -68,9 +68,9 @@ q_{\text{esc}} < 1 - \frac{C_{\text{txt}} C_{\text{all,unit}}{}^{-1}}{\text{(per
 
 ### Prop. 4: Open-Set 視覚仕訳の OOD 棄却保証
 
-既存フォルダ候補集合 $\mathcal{F}$ に対し、Layer A（相対ルーティング）で上位 $M$ 候補を選び、Layer B（較正済み絶対 `noul` 確率 $p_{\text{member}}$ ＋ 閾値 $\tau_{\text{accept}},\tau_{\text{reject}}$ ＋ Beta-Density SPRT）で帰属検証する。OOD 画像の混入率 $\pi_{\text{ood}}$、OOD 棄却率 $R_{\text{rej}}$ に対し、閉集合 Top-1 割当（常に最も近いフォルダへ配置）の OOD 誤配置率は $\pi_{\text{ood}}$ であるのに対し、Open-Set 視覚仕訳は
+既存フォルダ候補集合 $\mathcal{F}$ に対し、Layer A（相対ルーティング）で上位 $M$ 候補を選び、Layer B（校正済み絶対 `noul` 確率 $p_{\text{member}}$ ＋ 閾値 $\tau_{\text{accept}},\tau_{\text{reject}}$ ＋ Beta-Density SPRT）で帰属検証する。OOD 画像の混入率 $\pi_{\text{ood}}$、OOD 棄却率 $R_{\text{rej}}$ に対し、閉集合 Top-1 割当（常に最も近いフォルダへ配置）の OOD 誤配置率は $\pi_{\text{ood}}$ であるのに対し、Open-Set 視覚仕訳は
 $$P_{\text{mis,ood}}^{\text{open}} = \pi_{\text{ood}}(1 - R_{\text{rej}}) \le \alpha_{\text{file}},$$
-を満たすよう較正する。ID 正答率は $\mathrm{Acc}_{\text{ID}} = \Pr(\text{assign}\wedge\text{target}=f^*\mid x\in\text{ID})$ で測り、`ambiguous`（要確認）は自動配置せず人間確認へ回す。
+を満たすよう校正する。ID 正答率は $\mathrm{Acc}_{\text{ID}} = \Pr(\text{assign}\wedge\text{target}=f^*\mid x\in\text{ID})$ で測り、`ambiguous`（要確認）は自動配置せず人間確認へ回す。
 
 ---
 
@@ -96,7 +96,7 @@ $$P_{\text{mis,ood}}^{\text{open}} = \pi_{\text{ood}}(1 - R_{\text{rej}}) \le \a
 ### 3.3 Open-Set 視覚仕訳（`decision_filing.py`）
 
 - Layer A は既存 `FolderTreeAdapter` + `Pathfinder`（`normalized`）。
-- Layer B の `_verify_membership` / `_verify_memberships_batched` は `SortItem.content_parts` を state へ添付し、較正済み帰属確率＋Beta-Density SPRT で `assign` / `ambiguous` / `reject_open_set` を決める。
+- Layer B の `_verify_membership` / `_verify_memberships_batched` は `SortItem.content_parts` を state へ添付し、校正済み帰属確率＋Beta-Density SPRT で `assign` / `ambiguous` / `reject_open_set` を決める。
 - `apply_filing_plan` は従来どおり `assign` のみ移動し、`ambiguous` / `reject_open_set` は絶対に自動移動しない。
 
 ### 3.4 比較条件アーム

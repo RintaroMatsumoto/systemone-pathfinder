@@ -1,0 +1,189 @@
+\documentclass[11pt,twocolumn]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage[margin=0.72in]{geometry}
+\usepackage{microtype}
+
+\raggedbottom
+\sloppy
+\setlength{\emergencystretch}{3em}
+\hbadness=10000
+\vbadness=10000
+
+\newtheorem{proposition}{Proposition}
+
+\input{paper6_results.tex}
+
+\title{Multimodal Sleep-Time Memory Curation for\\ Computer-Use Agents and Video Streams}
+\author{
+  Rintaro Matsumoto \\
+  Independent Researcher, Tokyo, Japan \\
+  \texttt{systemone-pathfinder v0.7.0 (MIT License)}
+}
+\date{December 2026 (Code v0.7.0)}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Computer-use agents and long-running video assistants accumulate screenshots, video clips, and derived notes faster than a generative VLM can inspect them. Retaining everything causes stale-screen poisoning, duplicate-frame token blow-up, confidential-screen leakage, and derived summaries that outlive their sources. We integrate Papers~1--5 into a multimodal sleep-time memory curation workflow built on calibrated, zero-output-token System~1 decisions. Four propositions cover multimodal compression with freshness retention, video-screening cost dominance, separation of arrival-order metadata from visual state comparison, and the invariant that physical deletion of a memory entry must leave zero reachable \texttt{derived\_from} descendants. A pre-registered synthetic benchmark with zero SHA-256 overlap against Paper~4, Paper~5, and Stage~0 media evaluates Exp.~M1--M4: 150 computer-use screenshots with 30 latest-state QA, 20 video clips with 40 QA, 24 transition streams, 20 DAG fixtures, three failure boundaries, and repeated latency probes. The four Holm-corrected confirmatory verdicts are C1 \PsixCOneVerdict{} (\PsixCOneHits; Holm $p=\PsixCOneHolm$), C2 \PsixCTwoVerdict{} (\PsixCTwoHits; Holm $p=\PsixCTwoHolm$; non-inferiority gate=\PsixCTwoNonInferiority), C3 \PsixCThreeVerdict{} (absolute transition error \PsixCThreeErr; Holm $p=\PsixCThreeHolm$), and C4 \PsixCFourVerdict{} (\PsixCFourHits; Holm $p=\PsixCFourHolm$). Proposed visual curation attains \PsixMOneProposedAcc{} latest-state QA accuracy with \PsixMOneProposedConfSent{} confidential frames sent to the parent VLM, versus \PsixMOneAppendAcc{} and \PsixMOneAppendConfSent{} for append-only visual memory. We disclose all negative and boundary results, including Stage~0's finding that direct video input is accepted and cheaper than multiple keyframe images for short clips (\PsixStageZeroVideoSlope{} tokens/s on \texttt{gemini-decision-2}), and the observed failure-boundary statuses (tiny UI failed=\PsixMFourBOneFailed, edge PII toast failed=\PsixMFourBTwoFailed, high-frequency switching failed=\PsixMFourBThreeFailed). All synthetic stimuli, primary JSON, cost logs, and code are released.
+\end{abstract}
+
+\section{Introduction}
+
+Paper~1 established vectorless tree search with calibrated System~1 decision models \cite{matsumoto2026pathfinder}; Paper~2 added decision sorting, Open-Set filing, and Pre-RAG curation \cite{matsumoto2026paper2}; Paper~3 introduced reversible sleep-time memory curation with a \texttt{derived\_from} DAG \cite{matsumoto2026paper3}; Paper~4 added a multimodal approval gatekeeper with a 512\,px image floor and strict privacy boundaries \cite{matsumoto2026paper4}; Paper~5 extended System~1 decisions to visual document search, filing, and Pre-RAG curation \cite{matsumoto2026paper5}. The frozen DOIs used throughout are Paper~1 (10.5281/zenodo.24972909), Paper~2 (Concept 10.5281/zenodo.25001970; v1.1 10.5281/zenodo.25267795), Paper~3 (Concept 10.5281/zenodo.25267409; v1.0 10.5281/zenodo.25267410), Paper~4 (Concept 10.5281/zenodo.25314795; v1.0 10.5281/zenodo.25314796), and Paper~5 (Concept 10.5281/zenodo.25317402; v1.0 10.5281/zenodo.25317403).
+
+This sixth paper addresses four research questions. \textbf{RQ1}: Does multimodal sleep curation of a computer-use screenshot history improve latest-state QA while reducing retained frames and confidential parent-VLM transmissions compared with append-only, uniform subsampling, and OCR+text memory? \textbf{RQ2}: How do direct video input, uniform frame sampling, and deterministic keyframe extraction followed by System~1 triage compare on video event detection, QA accuracy, and token cost? \textbf{RQ3}: When arrival order is trusted, what does metadata-only Stage~3 buy, and can majority-vote/symmetric re-probing recover change-point accuracy under noisy visual comparisons? \textbf{RQ4}: Does physical purge of an entry remove every reachable \texttt{derived\_from} descendant, and where do tiny UI changes, edge PII toasts, and high-frequency window switching break the workflow?
+
+Multimodal retrieval typically embeds page images or frames up front \cite{lewis2020retrieval,faysse2024colpali}, whereas sleep-time memory curation removes duplicates, noise, confidential frames, and stale revisions before any parent VLM reads the memory \cite{sleeptime2025,longmemeval2025,memoryagentbench2025,agentsleep2026}. System~1 decision models provide calibrated probabilities with zero output tokens \cite{strandsdecider2026,jev2026}; sequential probability ratio and Bayesian change-point tools \cite{wald1945sequential,burnashev1974interval} and standard exact statistics \cite{mcnemar1947note,wilcoxon1945individual,clopper1934use,holm1979simple} govern the evaluation.
+
+\section{Formal Model}
+
+\subsection{Prop.~1: Multimodal sleep compression and freshness}
+For a screen stream of $N$ frames with duplicate rate $\pi_{\mathrm{dup}}$, noise rate $\pi_{\mathrm{noise}}$, confidential rate $\pi_{\mathrm{conf}}$, and superseded-state rate $\pi_{\mathrm{sup}}$, removal rates $\rho_k$, and fixed image tokens $T_{\mathrm{img}}\approx1{,}064$ (Paper~4), the retained frame count and token reduction are
+\begin{equation}
+\begin{aligned}
+N_{\mathrm{keep}}=N\bigl(&1-\pi_{\mathrm{dup}}\rho_{\mathrm{dup}}-\pi_{\mathrm{noise}}\rho_{\mathrm{noise}}\\
+&-\pi_{\mathrm{conf}}\rho_{\mathrm{conf}}-\pi_{\mathrm{sup}}\rho_{\mathrm{sup}}\bigr),
+\end{aligned}
+\end{equation}
+\begin{equation}
+\Delta T/T = 1-N_{\mathrm{keep}}/N,
+\end{equation}
+subject to freshness $F=\Pr(\text{latest state retained})\ge1-\varepsilon$ and $\mathrm{QA}_{\mathrm{curated}}\ge\mathrm{QA}_{\mathrm{append}}-\delta_{\mathrm{tol}}$.
+
+\subsection{Prop.~2: Video screening and escalation cost dominance}
+Stage~0 measured direct video input tokens $T_{\mathrm{vid}}(D)=a_v+b_vD$ on \texttt{gemini-decision-2} and Vertex \texttt{gemini-3.8-flash}. Let $C_{\mathrm{VLM}}$ be full VLM cost, $C_{\mathrm{scr}}$ System~1 screening cost, and $q_{\mathrm{seg}}$ the fraction escalated to a VLM. Two-stage triage is cheaper when
+\begin{equation}
+\begin{aligned}
+&C_{\mathrm{scr}}+q_{\mathrm{seg}}C_{\mathrm{VLM}}<C_{\mathrm{VLM}}\\
+&\iff q_{\mathrm{seg}}<q^{*}_{\mathrm{vid}}:=1-\frac{C_{\mathrm{scr}}}{C_{\mathrm{VLM}}}.
+\end{aligned}
+\end{equation}
+For $K$ keyframe images at $T_{\mathrm{img}}$ tokens and overhead $a_k$, direct video beats keyframes when $D>D^{*}_{\mathrm{kf}}(K)=(a_k+KT_{\mathrm{img}}-a_v)/b_v$. Stage~0's measurement implies that short 5--15\,s recordings are often cheaper as direct video, so v0.7.0 treats direct video as the primary path and keyframes as a fallback for unsupported or long recordings, not the reverse.
+
+\subsection{Prop.~3: Arrival-order metadata vs visual state comparison}
+When arrival order and timestamps are trustworthy, metadata-only latest-state selection needs zero Stage~3 API calls. When a fraction $p_{\mathrm{perm}}$ of archives has corrupted order and visual symmetric comparison has accuracy $r_{\mathrm{vis}}>0.5$, visual comparison helps when
+\begin{equation}
+p_{\mathrm{perm}}>\frac{1-r_{\mathrm{vis}}}{2r_{\mathrm{vis}}-1}.
+\end{equation}
+
+\subsection{Prop.~4: \texttt{derived\_from} DAG purge invariant}
+For a memory store $V$ with directed derivative edges $u\to v$ whenever $u\in v.\mathrm{derived\_from}$, physically deleting $u$ must remove every reachable descendant $\mathrm{Desc}(u)=\{v:u\leadsto^{+}v\}$ in the same transaction:
+\begin{equation}
+\begin{aligned}
+&\bigl|\mathrm{Desc}(u)\cap\mathrm{store}_{\mathrm{after}}\bigr|=0,\\
+&V\setminus(\{u\}\cup\mathrm{Desc}(u))\text{ unchanged.}
+\end{aligned}
+\end{equation}
+Purge defaults to \texttt{dry\_run=true}; physical deletion is irreversible and explicitly flagged.
+
+\section{System Architecture and v0.7.0 Interface}
+The stdlib-only \texttt{systemone\_memory} package stores optional media metadata on \texttt{MemoryEntry} (\texttt{media\_ref}, \texttt{media\_sha256}, \texttt{media\_kind}, \texttt{frame\_index}) while keeping JSON round-trips backward compatible. \texttt{load\_directory\_entries} and \texttt{curate\_memory} accept \texttt{include\_media="auto"|"true"|"false"}: \texttt{auto} attaches media only on a multimodal Decider, enforces the 512\,px image floor, and safely falls back with \texttt{skipped\_media} on text-only models. Stage~0 deduplicates text and media bytes and compresses consecutive identical frames; Stage~2 forwards visual ContentParts to the Decider; Stage~3 passes them to \texttt{DecisionSorter} or uses \texttt{metadata\_only}. \texttt{purge}/\texttt{sys1-memory purge}/\texttt{purge\_memory} traverse the reverse \texttt{derived\_from} graph, support dry-run and apply, and warn that physical deletion is irreversible; \texttt{unified\_mcp} exposes the memory profile (including \texttt{purge\_memory}) and \texttt{sys1 doctor} reports multimodal memory hygiene and purge support. \texttt{ProbabilisticBinarySearch(mode="transition")} gained backward-compatible \texttt{reprobe\_votes} (median over repeated noul probes) and \texttt{symmetric\_confirm} (pre/post confirmation with one extra re-confirmation on conflict); \texttt{reprobe\_votes=1} retains legacy behaviour exactly.
+
+\section{Stage 0 Exploratory Pilot}
+Stage~0 (seed 20261223, budget \$0.20; actual \$0.0091) established that direct video input (\texttt{ContentPart.video}) was accepted by OpenCode Go \texttt{gemini-decision-2}, Google Direct \texttt{gemini-decision-2}, and Vertex \texttt{gemini-3.8-flash}, with decision2 token curve intercept \PsixStageZeroVideoIntercept{} and slope \PsixStageZeroVideoSlope{} tokens/s (Vertex slope \PsixStageZeroVertexSlope{}). Deterministic keyframe extraction plus Decision~2 triage \emph{lost}: detection accuracy \PsixStageZeroKfAcc{} at \PsixStageZeroKfTokens{} mean tokens, so keyframe triage was \textbf{not} recommended (\PsixStageZeroKfRec). The 28 GUI calibration screenshots (the prompt's ``20'' conflicted with category counts summing to 28; all 28 were measured) suggested noise threshold $\tau=\PsixStageZeroNoiseTau$ and confidential threshold $\tau=\PsixStageZeroConfTau$, which were re-calibrated on a disjoint Stage~3 dev set. Micro-UI leak checks found zero forbidden tokens.
+
+\section{Main Experiments M1--M4}
+All Stage~3 data were generated anew with seeds 20261224--20261230; SHA-256 overlap with Paper~4, Paper~5, and Stage~0 media was \PsixLeakOverlap, dev/test overlap \PsixDevTestOverlap, and stimulus leak violations \PsixStimulusLeaks{} (passed=\PsixLeakPassed). Stage~2 synthetic proofs Exp.~M0 passed=\PsixMZeroPassed{} across Prop.~1--4 and \PsixMZeroDagFixtures{} DAG fixtures; its noisy transition probes had mean absolute error \PsixMZeroSingleErr{} (single), \PsixMZeroVotesErr{} (3-vote), and \PsixMZeroSymErr{} (3-vote symmetric).
+
+\paragraph{Exp.~M1.} Six sessions $\times$ 25 screenshots produced 150 test frames and 30 latest-state QA (independent dev 30 frames). Table~\ref{tab:m1} reports the four arms. The Proposed arm calibrated thresholds ($\tau_{\mathrm{noise}}=\PsixMTauNoise$, $\tau_{\mathrm{conf}}=\PsixMTauConf$) on dev only, applied Stage~0 dedupe/continuous-frame compression and the visual Stage~2 gate, then used metadata-only Stage~3 latest selection; append-only, uniform every-5, and OCR+text sleep memory were compared on the same QA. Proposed achieved \PsixMOneProposedHits{} correct (\PsixMOneProposedAcc, 95\% CI \PsixMOneProposedAccCI) with \PsixMOneProposedConfSent{} confidential frames sent to the parent VLM, versus append-only \PsixMOneAppendHits{} (\PsixMOneAppendAcc) with \PsixMOneAppendConfSent{} confidential transmissions.
+
+\begin{table*}[t]
+\centering
+\caption{Exp.~M1 screenshot memory QA (30 QA) and parent-VLM confidential frame transmissions.}
+\label{tab:m1}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Condition & Correct & Accuracy [95\% CI] & Mean retained frames & Confidential frames sent & Input tokens \\
+\midrule
+\PsixMOneRows
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\paragraph{Exp.~M2.} Twenty test MP4 clips (5--15\,s; 16 with an event and 4 without) yielded 40 QA. Dev clips calibrated $\tau_{\mathrm{video}}=\PsixMTwoTauVideo$ and $\tau_{\mathrm{keyframe}}=\PsixMTwoTauKF$. Table~\ref{tab:m2} reports QA and arm token/cost totals. Decision~2 event detection on direct video achieved recall \PsixMTwoVideoDetRecall, precision \PsixMTwoVideoDetPrecision, and F1 \PsixMTwoVideoDetFOne; the proposed keyframe triage achieved recall \PsixMTwoKfDetRecall, precision \PsixMTwoKfDetPrecision, and F1 \PsixMTwoKfDetFOne{} (event-keyframe recall \PsixMTwoKfEventRecall). Non-inferiority of Proposed versus Uniform Frames was \PsixCTwoNonInferiority{} (Newcombe paired difference 95\% CI $\PsixCTwoDiffCI$); the descriptive paired token cost Wilcoxon gave $p=\PsixCTwoCostP$ (mean arm tokens \PsixCTwoCostMean).
+
+\begin{table*}[t]
+\centering
+\caption{Exp.~M2 video triage QA (40 QA) and arm token/cost accounting.}
+\label{tab:m2}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Arm & Correct & Accuracy [95\% CI] & Input tokens & List cost (USD) & Mean latency (ms) \\
+\midrule
+\PsixMTwoRows
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\paragraph{Exp.~M3.} Twenty-four transition streams comprised 8 arrival-order, 8 reverse, and 8 block-preserving shuffled streams (15 frames each). Arrival-order metadata-only identified the latest frame with zero API calls. On the 16 visual streams, Table~\ref{tab:m3} gives transition error and calls for single, 3-vote median, and 3-vote symmetric comparison. Single versus 3-vote symmetric was tested by two-sided Wilcoxon signed-rank; C3 verdict is \PsixCThreeVerdict{} (raw $p=\PsixCThreeRawP$, Holm $p=\PsixCThreeHolm$).
+
+\begin{table*}[t]
+\centering
+\caption{Exp.~M3 visual transition change-point error (16 reverse/shuffled streams).}
+\label{tab:m3}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Method & Mean absolute error & Median error & Exact match & Error $\le 1$ & Mean API calls \\
+\midrule
+\PsixMThreeRows
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\paragraph{Exp.~M4.} Twenty random \texttt{derived\_from} DAG fixtures were purged through core, CLI, and MCP pathways: complete purge succeeded on \PsixMFourDagComplete/\PsixMFourDagFixtures{} fixtures with all-remaining-zero=\PsixMFourDagAllZero, versus \PsixMFourDagNaive/\PsixMFourDagFixtures{} for shallow single-node deletion. Boundary~1 (tiny one-toggle/badge UI pairs; 20) accuracy was \PsixMFourBOneAcc{} (recall \PsixMFourBOneRecall; boundary failed=\PsixMFourBOneFailed). Boundary~2 (edge PII/API-key toast, 220$\times$48\,px; 20) confidential recall was \PsixMFourBTwoRecall{} \PsixMFourBTwoRecallCI{} (precision \PsixMFourBTwoPrecision; boundary failed=\PsixMFourBTwoFailed). Boundary~3 (high-frequency window switching; 20 streams) metadata-only accuracy was \PsixMFourBThreeMetaAcc{} with zero calls versus visual comparison \PsixMFourBThreeVisualAcc{} at \PsixMFourBThreeVisualCalls{} mean calls; stale contamination \PsixMFourBThreeStale{} (boundary failed=\PsixMFourBThreeFailed). Repeated latency (5 repetitions $\times$ 3 layers) is in Table~\ref{tab:latency}.
+
+\begin{table}[t]
+\centering
+\caption{Exp.~M4 repeated latency probes (5 repeats, ms).}
+\label{tab:latency}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Layer & Mean & Median & p95 & IQR \\
+\midrule
+\PsixLatencyRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Confirmatory tests C1--C4}
+Table~\ref{tab:holm} reports raw and Holm-adjusted p-values. C1 compared Proposed vs Append-Only latest-state QA (\PsixCOneHits); C2 compared Proposed vs Uniform Frames QA (\PsixCTwoHits); C3 compared single vs 3-vote symmetric transition absolute error; C4 compared complete DAG purge vs shallow deletion on zero-remaining success. Verdicts were C1 \PsixCOneVerdict, C2 \PsixCTwoVerdict, C3 \PsixCThreeVerdict, and C4 \PsixCFourVerdict. Valid-run API usage reconstructed in the session log was \PsixTotalCalls{} calls (\PsixCacheHits{} cache hits), \PsixTotalInTokens{} input and \PsixTotalOutTokens{} output tokens, list-price estimate \$\PsixTotalCost{} within the \$\PsixBudgetCap{} cap (within=\PsixWithinBudget; error events=\PsixErrors). Stage~0 cost was \$\PsixStageZeroCost.
+
+\begin{table}[t]
+\centering
+\caption{Holm--Bonferroni confirmatory family C1--C4.}
+\label{tab:holm}
+\scriptsize
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Test & Raw $p$ & Holm $p$ & Significant (0.05) \\
+\midrule
+\PsixHolmRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Failure Boundaries and Limitations}
+Several results are negative or cautionary. Stage~0 showed that short direct video is accepted and cheaper than keyframe triage (\PsixStageZeroKfRec), so keyframes are not universally superior. M2 event detection and QA are measured on synthetic clips with simple scene changes; compression artifacts, variable frame rate, and audio are out of scope. M3 block-preserving shuffled streams retain the true transition boundary; fully arbitrary permutations do not satisfy the monotone transition assumption and are not claimed. M4 boundary failures are reported as observed: tiny-UI failed=\PsixMFourBOneFailed, edge-PII-toast failed=\PsixMFourBTwoFailed, and high-frequency-switch failed=\PsixMFourBThreeFailed. The ``confidential transmissions'' metric counts parent VLM (Vertex QA) transmissions; OpenCode Go Decision2 screening still sends synthetic images to the gate, and a strictly local \texttt{strict\_privacy} deployment would need a local Decider or fail closed. All stimuli are synthetic; no real user screenshots, secrets, or PII were used. Errors, retries, and cache reuse are disclosed in the cumulative audit; external API model updates or rate limits can change results.
+
+\section{Conclusion}
+Multimodal sleep-time memory curation unifies Papers~1--5: Stage~0 removes byte/frame duplicates, Stage~2 filters visual noise and confidential screens with calibrated System~1 thresholds, Stage~3 resolves current state with arrival metadata or visual comparison, and \texttt{purge} guarantees zero reachable \texttt{derived\_from} descendants. On the pre-registered synthetic benchmark, the confirmatory verdicts were C1 \PsixCOneVerdict, C2 \PsixCTwoVerdict, C3 \PsixCThreeVerdict, and C4 \PsixCFourVerdict; boundary and negative results are reported with equal prominence so that practitioners know where multimodal memory curation can and cannot be trusted.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}

@@ -173,7 +173,7 @@ class TestConformal(unittest.TestCase):
         for _ in range(trials):
             cal_scores = [rng.random() for _ in range(100)]
             cal_unsafe = [rng.random() < 0.4 for _ in range(100)]
-            # 学習するスコア関数は固定ではないが較正・テストは交換可能な同じ分布
+            # 学習するスコア関数は固定ではないが校正・テストは交換可能な同じ分布
             t = fit_conformal_threshold(cal_scores, cal_unsafe, 0.05)
             for _ in range(n_test):
                 s = rng.random()

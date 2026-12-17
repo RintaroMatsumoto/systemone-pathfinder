@@ -1,0 +1,105 @@
+{
+  "schema_version": "p6-stage3-cumulative-audit-1.0",
+  "updated_at_utc": "2026-12-17T14:17:49.860233+00:00",
+  "runs": [
+    {
+      "generated_at_utc": "2026-12-17T13:33:00+00:00",
+      "mode": "execute (first attempt)",
+      "status": "interrupted (disclosed)",
+      "api_calls": 164,
+      "cache_hits": 0,
+      "input_tokens": 1339474,
+      "output_tokens": 19708,
+      "estimated_cost_usd": 0.948417,
+      "errors_count": 2,
+      "note": "M1 completed and saved (p6_m1_screenshot_results.json). M2 aborted locally with FileNotFoundError because cv2.imwrite could not write keyframe PNGs under a non-ASCII workspace path; M1 result retained. No M2 test API calls were completed in this attempt."
+    },
+    {
+      "generated_at_utc": "2026-12-17T13:48:00+00:00",
+      "mode": "resume (second attempt)",
+      "status": "interrupted after M2 (disclosed)",
+      "api_calls": 109,
+      "cache_hits": 0,
+      "input_tokens": 298032,
+      "output_tokens": 18148,
+      "estimated_cost_usd": 0.191313,
+      "errors_count": 1,
+      "note": "M1 reused. M2 completed and saved (p6_m2_video_results.json). M3 aborted locally with NameError (label variable t) before any M3 API call; M3 result file absent. M1/M2 retained."
+    },
+    {
+      "generated_at_utc": "2026-12-17T14:16:04+00:00",
+      "mode": "resume (final attempt)",
+      "status": "success",
+      "api_calls": 1029,
+      "cache_hits": 16,
+      "input_tokens": 1384449,
+      "output_tokens": 358,
+      "estimated_cost_usd": 0.143288,
+      "errors_count": 0,
+      "note": "M1/M2 reused; M3 and M4 completed and saved; stats/report generated."
+    }
+  ],
+  "valid_run_reconstructed": {
+    "api_calls": 1302,
+    "cache_hits": 16,
+    "input_tokens": 3021955,
+    "output_tokens": 38214,
+    "estimated_cost_usd": 1.283018,
+    "vertex_billable_usd": 1.109671,
+    "errors_count": 3,
+    "by_model": {
+      "gemini-decision-2": {
+        "calls": 1117,
+        "input_tokens": 1733464,
+        "output_tokens": 0,
+        "estimated_cost_usd": 0.173347,
+        "note": "OpenCode Go Go Plus flat-rate $0 actual; list-price $0.10/M input shown for comparability."
+      },
+      "gemini-3.8-flash": {
+        "calls": 185,
+        "input_tokens": 1288491,
+        "output_tokens": 38214,
+        "estimated_cost_usd": 1.109671,
+        "note": "Vertex AI billable list-price estimate; includes M1/M2 QA and M4 latency probes."
+      }
+    },
+    "per_experiment": {
+      "M1": {
+        "api_calls": 164,
+        "cache_hits": 0,
+        "input_tokens": 1339474,
+        "output_tokens": 19708,
+        "estimated_cost_usd": 0.948417,
+        "errors_count": 2,
+        "note": "M1 first session; 2 internal retry/error events (no missing rows in final M1 result)."
+      },
+      "M2": {
+        "api_calls": 109,
+        "cache_hits": 0,
+        "input_tokens": 298032,
+        "output_tokens": 18148,
+        "estimated_cost_usd": 0.191313,
+        "errors_count": 1,
+        "note": "M2 resumed session; 1 internal retry/error event (no missing rows in final M2 result)."
+      },
+      "M3": {
+        "api_calls": 954,
+        "cache_hits": 16,
+        "input_tokens": 1182954,
+        "output_tokens": 0,
+        "estimated_cost_usd": 0.118295,
+        "errors_count": 0,
+        "note": "M3 resumed session; 16 cache hits."
+      },
+      "M4": {
+        "api_calls": 75,
+        "cache_hits": 0,
+        "input_tokens": 201495,
+        "output_tokens": 358,
+        "estimated_cost_usd": 0.024993,
+        "errors_count": 0,
+        "note": "M4 final session; includes DAG fixtures (API 0), boundaries, latency."
+      }
+    }
+  }
+}

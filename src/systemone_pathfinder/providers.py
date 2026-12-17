@@ -82,7 +82,7 @@ class GeminiDecisionClient:
     """Google Gemini Decisions API (`v1beta/decisions`) クライアント（外部依存ゼロ）。
 
     テキスト生成を行わず（total_output_tokens = 0）、/v1/systemone 互換の
-    較正済み確率（noul / choice / score）を 1 フォワードパスで直接取得する。
+    校正済み確率（noul / choice / score）を 1 フォワードパスで直接取得する。
     マルチモーダル ``Sequence[ContentPart]`` は Google Direct のフラット形式
     （text / image / document / audio）へ変換する。
     """
@@ -210,7 +210,7 @@ class GeminiDecisionClient:
                     )
 
     def decide(self, state: StateInput, questions: Dict[str, Dict[str, Any]]) -> SystemOneResponse:
-        """POST /v1beta/decisions を実行して較正済み確率とトークン使用量を返す。"""
+        """POST /v1beta/decisions を実行して校正済み確率とトークン使用量を返す。"""
         payload = json.dumps(
             {
                 "model": self._model,

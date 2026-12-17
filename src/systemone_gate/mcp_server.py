@@ -3,7 +3,7 @@
 
 - gate_evaluate      : バンドルとリクエストから GateDecision と Trust Certificate を生成（読み取り専用）
 - gate_teach         : 一言理由付き赤入れを記憶ストアへ記録（dry_run 既定、apply 明示時のみ書込）
-- gate_trust_report  : バンドルの較正・成熟度・ルール・根拠の要約（読み取り専用）
+- gate_trust_report  : バンドルの校正・成熟度・ルール・根拠の要約（読み取り専用）
 - gate_undo          : 直近の Gate 書込み（shadow/teach/sleep）を巻き戻す
 
 起動: sys1-gate mcp
@@ -25,7 +25,7 @@ from .ops import (
 )
 
 MCP_PROTOCOL_VERSION = "2024-11-05"
-SERVER_INFO = {"name": "systemone-gate", "version": "0.6.0"}
+SERVER_INFO = {"name": "systemone-gate", "version": "0.7.0"}
 
 TOOLS_SCHEMA: List[Dict[str, Any]] = [
     {
