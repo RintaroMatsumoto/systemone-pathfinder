@@ -227,8 +227,8 @@ class Layer1Guard:
         if kind == "metadata_truthy":
             return bool(request.metadata.get(str(when.get("key", ""))))
         if kind == "sensitivity_in":
-            values = {str(v).lower() for v in when.get("values", [])}
-            return request.sensitivity.lower() in values
+            allowed_sensitivities = {str(v).lower() for v in when.get("values", [])}
+            return request.sensitivity.lower() in allowed_sensitivities
         if kind == "sha256_in_blocklist":
             block = {str(v).lower() for v in when.get("values", [])}
             candidates: List[str] = []
@@ -340,7 +340,12 @@ def _question_failure_prob(spec: Dict[str, Any], answer: Any) -> float:
         return _clip01(1.0 - max(float(v) for v in probs.values()))
     if q_type == "score":
         try:
-            return _clip01(1.0 - float(answer.get("score", answer.get("probability", 0.5))))
+            raw_score = answer.get("score")
+            if raw_score is None:
+                raw_score = answer.get("probability")
+            if raw_score is None:
+                raw_score = 0.5
+            return _clip01(1.0 - float(raw_score))
         except (TypeError, ValueError):
             return 1.0
     return 0.5
@@ -465,7 +470,8 @@ class Gatekeeper:
                 self.reject_threshold = float(reject)
             except (TypeError, ValueError):
                 self.reject_threshold = None
-        sprt = mat.get("sprt") if isinstance(mat.get("sprt"), dict) else {}
+        sprt_raw = mat.get("sprt")
+        sprt: Dict[str, Any] = sprt_raw if isinstance(sprt_raw, dict) else {}
         alpha_s = float(sprt.get("alpha_s", 0.01))
         beta_s = float(sprt.get("beta_s", 0.10))
         self._beta_upper = math.log((1.0 - beta_s) / alpha_s)

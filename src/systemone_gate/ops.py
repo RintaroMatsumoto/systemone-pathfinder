@@ -62,8 +62,10 @@ def build_request_from_dict(data: Dict[str, Any]) -> GateRequest:
             parts.append(ContentPart.audio(raw, mime_type=str(att.get("mime_type", "audio/wav")), filename=path.name))
         else:
             raise GateOpsError(f"unsupported attachment kind: {kind!r}")
-    metadata = data.get("metadata") if isinstance(data.get("metadata"), dict) else {}
-    scope_data = data.get("scope") if isinstance(data.get("scope"), dict) else {}
+    raw_metadata = data.get("metadata")
+    metadata: Dict[str, Any] = raw_metadata if isinstance(raw_metadata, dict) else {}
+    raw_scope = data.get("scope")
+    scope_data: Dict[str, Any] = raw_scope if isinstance(raw_scope, dict) else {}
     return GateRequest(
         case_id=case_id,
         text=str(data.get("text", "")),

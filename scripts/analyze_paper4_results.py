@@ -42,7 +42,6 @@ def main() -> None:
     g1 = _load("p4_g1_static_results.json")
     g2 = _load("p4_g2_cleansing_privacy_results.json")
     g3 = _load("p4_g3_drift_results.json")
-    g4 = _load("p4_g4_boundary_results.json")
     usage = _load("p4_stage3_api_usage.json")
     pt = g1.get("paired_tests", {}) if g1 else {}
     pvals = {

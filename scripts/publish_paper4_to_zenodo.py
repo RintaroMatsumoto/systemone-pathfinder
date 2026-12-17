@@ -165,7 +165,7 @@ def _json_request(
                 continue
             print(f"HTTP {exc.code} on {method}: {body[:300]}", file=sys.stderr, flush=True)
             raise
-        except (TimeoutError, OSError, urllib.error.URLError) as exc:
+        except (TimeoutError, OSError, urllib.error.URLError):
             if attempt < attempts - 1:
                 wait = 3 * (attempt + 1)
                 print(f"   Transient error on {method}; retrying in {wait}s...", flush=True)
