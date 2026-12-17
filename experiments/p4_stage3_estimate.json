@@ -1,0 +1,98 @@
+{
+  "dry_run": true,
+  "generated_at_utc": "2026-12-17T02:04:22.123657+00:00",
+  "dataset_counts": {
+    "cases": 200,
+    "cal": 100,
+    "test": 100,
+    "probes": 40,
+    "drift_cases": 160,
+    "evidence_corpus": 100,
+    "cross_vendor_subset": 60
+  },
+  "estimated_calls_total": 1900,
+  "estimated_calls_note": "vlm escalation は Proposed/A2 の 20% が発火すると仮定した保守的概算。実測はキャッシュ・escalation により変動。",
+  "estimated_calls_by_experiment": {
+    "G1_cond1_ocr_text_decision2": {
+      "opencode_decision2": 200
+    },
+    "G1_cond2_embedding_rag_vlm": {
+      "gemini_embedding2": 300,
+      "vertex_3_8_flash": 200
+    },
+    "G1_cond3_vlm_direct": {
+      "vertex_3_8_flash": 200
+    },
+    "G1_cond4_proposed": {
+      "opencode_decision2": 200,
+      "vertex_3_8_flash": 40
+    },
+    "G1_a1_conformal_none": {
+      "api": 0
+    },
+    "G1_a2_naive_rag": {
+      "opencode_decision2": 200,
+      "vertex_3_8_flash": 40
+    },
+    "G1_a3_strict_privacy": {
+      "api": 0,
+      "local_ocr": 240
+    },
+    "G2_cleansing_privacy": {
+      "api": 0,
+      "local_ocr_cached": 0
+    },
+    "G3_drift": {
+      "opencode_decision2": 160,
+      "opencode_bisect_est": 8,
+      "vertex_3_8_flash": 0
+    },
+    "G4_boundaries": {
+      "api": 0
+    },
+    "xvendor_luna": {
+      "opencode_gpt_luna": 60,
+      "opencode_decision2_ref_est_cache_hits": 60
+    },
+    "latency_probe": {
+      "opencode_decision2": 100,
+      "vertex_3_8_flash": 100,
+      "gemini_embedding2": 100
+    }
+  },
+  "estimated_tokens_and_cost_by_model": {
+    "gemini-decision-2": {
+      "calls": 860,
+      "input_tokens": 1892000,
+      "output_tokens": 0,
+      "usd": 0.1892
+    },
+    "gemini-3.8-flash": {
+      "calls": 580,
+      "input_tokens": 1044000,
+      "output_tokens": 261000,
+      "usd": 1.76175
+    },
+    "gpt-6-luna-decision": {
+      "calls": 60,
+      "input_tokens": 132000,
+      "output_tokens": 0,
+      "usd": 0.0
+    },
+    "gemini-embedding-2": {
+      "calls": 400,
+      "input_tokens": 80000,
+      "output_tokens": 0,
+      "usd": 0.0
+    }
+  },
+  "estimated_cost_vertex_billable_usd": 1.76175,
+  "estimated_cost_list_price_total_usd": 1.95095,
+  "pricing_note": "OpenCode Go (gemini-decision-2 / gpt-6-luna-decision) は Go Plus 枠で $0（上表は参考 list-price）。gemini-embedding-2 の単価は未確認のためコスト未取得として 0 計上。",
+  "estimated_cost_vertex_worst_case_escalation_50pct_usd": 2.12625,
+  "estimated_runtime_min_at_4_workers": 19.1,
+  "max_api_calls": 4000,
+  "within_budget": true,
+  "approval_required": true,
+  "approval_note": "実 API 実行にはユーザーの明示承認が必要（ハーネスは --execute 指定時のみ実行）。"
+}

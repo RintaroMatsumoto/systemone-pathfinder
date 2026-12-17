@@ -1,0 +1,38 @@
+{
+  "max_api_calls": 3000,
+  "api_calls": 3795,
+  "cache_hits": 382,
+  "input_tokens": 4129786,
+  "output_tokens": 358925,
+  "estimated_cost_usd": 3.102647,
+  "by_model": {
+    "gemini-embedding-2": {
+      "calls": 600,
+      "input_tokens": 124398,
+      "output_tokens": 0,
+      "estimated_cost_usd": 0.0
+    },
+    "gemini-3.8-flash": {
+      "calls": 1222,
+      "input_tokens": 2106686,
+      "output_tokens": 358925,
+      "estimated_cost_usd": 2.9259832500000025
+    },
+    "gemini-decision-2": {
+      "calls": 946,
+      "input_tokens": 1766638,
+      "output_tokens": 0,
+      "estimated_cost_usd": 0.17666380000000173
+    },
+    "gpt-6-luna-decision": {
+      "calls": 60,
+      "input_tokens": 132064,
+      "output_tokens": 0,
+      "estimated_cost_usd": 0.0
+    }
+  },
+  "errors_count": 967,
+  "generated_at_utc": "2026-12-17T02:29:45.742887+00:00",
+  "error_samples": [],
+  "note": "cumulative audit including failed run1 (403 due missing User-Agent) and rerun + latency fix"
+}

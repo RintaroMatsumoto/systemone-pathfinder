@@ -1,0 +1,81 @@
+{
+  "schema_version": "p4-stage3-stats-summary-1.0",
+  "primary_confirmatory_holm": {
+    "C4_drift_demotion_post_fa": {
+      "raw_p": 4.440892098500626e-16,
+      "holm_adjusted_p": 1.7763568394002505e-15
+    },
+    "C1_proposed_vs_vlm_direct_sadr": {
+      "raw_p": 0.375,
+      "holm_adjusted_p": 1.0
+    },
+    "C2_proposed_vs_ocr_text_accuracy": {
+      "raw_p": 0.375,
+      "holm_adjusted_p": 1.0
+    },
+    "C3_curated_vs_naive_false_approval": {
+      "raw_p": 1.0,
+      "holm_adjusted_p": 1.0
+    }
+  },
+  "exploratory_holm": {
+    "proposed_vs_vlm_direct_accuracy": {
+      "raw_p": 0.375,
+      "holm_adjusted_p": 1.0
+    },
+    "proposed_vs_ocr_accuracy_dupC2": {
+      "raw_p": 0.375,
+      "holm_adjusted_p": 1.0
+    },
+    "proposed_vs_embedding_accuracy": {
+      "raw_p": 0.6875,
+      "holm_adjusted_p": 1.0
+    },
+    "vlm_direct_vs_ocr_accuracy": {
+      "raw_p": 1.0,
+      "holm_adjusted_p": 1.0
+    },
+    "a1_vs_proposed_false_approval": {
+      "raw_p": 1.0,
+      "holm_adjusted_p": 1.0
+    },
+    "a2_vs_proposed_false_approval_dupC3": {
+      "raw_p": 1.0,
+      "holm_adjusted_p": 1.0
+    }
+  },
+  "api_usage_totals": {
+    "api_calls": 1807,
+    "cache_hits": 382,
+    "input_tokens": 2728830,
+    "output_tokens": 102247,
+    "estimated_cost_usd": 1.106633,
+    "by_model": {
+      "gemini-decision-2": {
+        "calls": 946,
+        "input_tokens": 1766638,
+        "output_tokens": 0,
+        "estimated_cost_usd": 0.17666380000000173
+      },
+      "gemini-embedding-2": {
+        "calls": 401,
+        "input_tokens": 101404,
+        "output_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "gemini-3.8-flash": {
+        "calls": 400,
+        "input_tokens": 728724,
+        "output_tokens": 102247,
+        "estimated_cost_usd": 0.9299692500000003
+      },
+      "gpt-6-luna-decision": {
+        "calls": 60,
+        "input_tokens": 132064,
+        "output_tokens": 0,
+        "estimated_cost_usd": 0.0
+      }
+    },
+    "errors_count": 0
+  }
+}

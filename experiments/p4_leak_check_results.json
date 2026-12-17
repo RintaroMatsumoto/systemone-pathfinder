@@ -1,0 +1,19 @@
+{
+  "schema_version": "p4-leak-check-1.0",
+  "main_seed": 20261218,
+  "pilot_seed": 20261216,
+  "main_media_sha256_count": 412,
+  "pilot_media_sha256_count": 28,
+  "sha256_overlap_count": 0,
+  "overlap_hashes": [],
+  "id_prefix_main": [
+    "p4g_cal",
+    "p4g_tst"
+  ],
+  "pilot_id_samples": [
+    "jp_application_normal_01",
+    "jp_application_mismatch_01",
+    "jp_application_missing_stamp_01"
+  ],
+  "passed": true
+}

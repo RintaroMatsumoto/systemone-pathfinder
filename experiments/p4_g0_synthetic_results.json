@@ -1,0 +1,482 @@
+{
+  "schema_version": "p4-g0-synthetic-results-1.0",
+  "generated_at_utc": "2026-12-17T01:57:21.387660+00:00",
+  "mode": "synthetic_stdlib_no_api",
+  "seed": 20261217,
+  "api_cost_usd": 0.0,
+  "propositions": {
+    "prop1": {
+      "passed": true,
+      "cost_rows": [
+        {
+          "M": 1,
+          "decision2_input_tokens": 1160.2,
+          "decision2_cost_usd": 0.00011602,
+          "lite_input_tokens": 1138.6,
+          "lite_output_tokens": 11.0,
+          "lite_cost_usd": 0.00011826,
+          "flash38_input_tokens": 1138.6,
+          "flash38_output_tokens": 111.0,
+          "flash38_cost_usd": 0.0012702
+        },
+        {
+          "M": 10,
+          "decision2_input_tokens": 1594.9,
+          "decision2_cost_usd": 0.00015949,
+          "lite_input_tokens": 1311.4,
+          "lite_output_tokens": 92.0,
+          "lite_cost_usd": 0.00016794,
+          "flash38_input_tokens": 1311.4,
+          "flash38_output_tokens": 192.0,
+          "flash38_cost_usd": 0.00170355
+        },
+        {
+          "M": 30,
+          "decision2_input_tokens": 2560.9,
+          "decision2_cost_usd": 0.00025609,
+          "lite_input_tokens": 1695.4,
+          "lite_output_tokens": 272.0,
+          "lite_cost_usd": 0.00027834,
+          "flash38_input_tokens": 1695.4,
+          "flash38_output_tokens": 372.0,
+          "flash38_cost_usd": 0.00266655
+        },
+        {
+          "M": 50,
+          "decision2_input_tokens": 3526.9,
+          "decision2_cost_usd": 0.00035269,
+          "lite_input_tokens": 2079.4,
+          "lite_output_tokens": 452.0,
+          "lite_cost_usd": 0.00038874,
+          "flash38_input_tokens": 2079.4,
+          "flash38_output_tokens": 552.0,
+          "flash38_cost_usd": 0.00362955
+        }
+      ],
+      "m_star_vs_lite": 1,
+      "m_star_vs_flash38": 1,
+      "synthetic_linear_break_even": {
+        "expected": 7,
+        "observed": 7
+      },
+      "note": "コスト式は Stage 0 実測の線形近似と仮定単価に基づく。レイテンシ優位は主張しない。"
+    },
+    "prop2": {
+      "passed": true,
+      "retraction": {
+        "alpha_px_retracted": true,
+        "image_tokens_constant": true,
+        "image_tokens": 1064,
+        "min_resolution_floor_px": 512,
+        "resolution_curve": [
+          {
+            "resolution_px": 64,
+            "input_tokens": 1573,
+            "accuracy": 0.691667
+          },
+          {
+            "resolution_px": 256,
+            "input_tokens": 1573,
+            "accuracy": 0.95
+          },
+          {
+            "resolution_px": 512,
+            "input_tokens": 1573,
+            "accuracy": 1.0
+          },
+          {
+            "resolution_px": 1024,
+            "input_tokens": 1573,
+            "accuracy": 1.0
+          },
+          {
+            "resolution_px": 1536,
+            "input_tokens": 1573,
+            "accuracy": 1.0
+          }
+        ]
+      },
+      "modality_escalation": {
+        "alpha_mod": 2.412207,
+        "q_star": 0.585442,
+        "rows": [
+          {
+            "escalation_rate_q": 0.0,
+            "expected_cost_ratio_vs_always_vision": 0.414558,
+            "token_saving": 0.585442,
+            "cheaper_than_always_vision": true
+          },
+          {
+            "escalation_rate_q": 0.2,
+            "expected_cost_ratio_vs_always_vision": 0.614558,
+            "token_saving": 0.385442,
+            "cheaper_than_always_vision": true
+          },
+          {
+            "escalation_rate_q": 0.5,
+            "expected_cost_ratio_vs_always_vision": 0.914558,
+            "token_saving": 0.085442,
+            "cheaper_than_always_vision": true
+          },
+          {
+            "escalation_rate_q": 0.585,
+            "expected_cost_ratio_vs_always_vision": 0.999558,
+            "token_saving": 0.000442,
+            "cheaper_than_always_vision": true
+          },
+          {
+            "escalation_rate_q": 0.7,
+            "expected_cost_ratio_vs_always_vision": 1.114558,
+            "token_saving": -0.114558,
+            "cheaper_than_always_vision": false
+          },
+          {
+            "escalation_rate_q": 1.0,
+            "expected_cost_ratio_vs_always_vision": 1.414558,
+            "token_saving": -0.414558,
+            "cheaper_than_always_vision": false
+          }
+        ],
+        "passed": true
+      },
+      "model_escalation": {
+        "rows": [
+          {
+            "M": 1,
+            "cost_ratio_d2_over_flash38": 0.091357,
+            "max_escalation_rate_emax": 0.908643,
+            "hybrid_cheaper_if_e_0_2": true,
+            "hybrid_cheaper_if_e_0_95": false
+          },
+          {
+            "M": 50,
+            "cost_ratio_d2_over_flash38": 0.108368,
+            "max_escalation_rate_emax": 0.891632,
+            "hybrid_cheaper_if_e_0_2": true,
+            "hybrid_cheaper_if_e_0_95": false
+          }
+        ],
+        "passed": true
+      }
+    },
+    "prop3": {
+      "passed": true,
+      "exchangeable_checks": {
+        "0.05": {
+          "n_cal": 100,
+          "n_min": 19,
+          "trials": 120,
+          "n_test_per_trial": 200,
+          "mean_empirical_far": 0.046125,
+          "pooled_empirical_far": 0.046125,
+          "mean_coverage": 0.444708,
+          "bound_ok": true
+        },
+        "0.01": {
+          "n_cal": 100,
+          "n_min": 99,
+          "trials": 120,
+          "n_test_per_trial": 200,
+          "mean_empirical_far": 0.009875,
+          "pooled_empirical_far": 0.009875,
+          "mean_coverage": 0.138542,
+          "bound_ok": true
+        }
+      },
+      "n_min_boundary": [
+        {
+          "alpha": 0.05,
+          "n_min": 19,
+          "n_too_small": 18,
+          "too_small_refused": true,
+          "threshold_exists_at_n_min": true,
+          "passed": true
+        },
+        {
+          "alpha": 0.01,
+          "n_min": 99,
+          "n_too_small": 98,
+          "too_small_refused": true,
+          "threshold_exists_at_n_min": true,
+          "passed": true
+        }
+      ]
+    },
+    "prop4": {
+      "passed": true,
+      "n_items": 4000,
+      "pi_true": 0.35,
+      "delta_true": 0.6,
+      "rho_true": 0.7,
+      "pi_observed": 0.3485,
+      "removal_rate_observed": 0.704448,
+      "r_naive": 0.2275,
+      "r_curated": 0.08475,
+      "causal_risk_difference": 0.14275,
+      "theoretical_pi_delta_rho": 0.147,
+      "preregistered_lower_bound": 0.09,
+      "lower_bound_holds": true,
+      "monotonicity_violations": 0,
+      "negative_control_false_rate": 0.017
+    },
+    "prop5": {
+      "passed": true,
+      "sprt": {
+        "alpha_sprt": 0.05,
+        "beta_sprt": 0.1,
+        "trials": 60,
+        "h0_stationary_false_alarm_rate": 0.033333,
+        "h1_detection_delay_mean_audited": 4.1,
+        "h1_detection_delay_median_audited": 4,
+        "h1_detected_all": true,
+        "passed": true
+      },
+      "demotion_integration": {
+        "trigger": "bernoulli_sprt_h1",
+        "level_before": "L2",
+        "level_after": "L1",
+        "can_auto_decide_after_demotion": false,
+        "passed": true
+      },
+      "transition_bisect": {
+        "rows": [
+          {
+            "n_items": 40,
+            "true_change_index": 5,
+            "estimated_index": 5,
+            "abs_error": 0,
+            "queries": 7,
+            "log2_n_ceiling": 6,
+            "confidence": 0.819166
+          },
+          {
+            "n_items": 40,
+            "true_change_index": 20,
+            "estimated_index": 20,
+            "abs_error": 0,
+            "queries": 7,
+            "log2_n_ceiling": 6,
+            "confidence": 0.824845
+          },
+          {
+            "n_items": 64,
+            "true_change_index": 37,
+            "estimated_index": 37,
+            "abs_error": 0,
+            "queries": 8,
+            "log2_n_ceiling": 6,
+            "confidence": 0.834437
+          },
+          {
+            "n_items": 64,
+            "true_change_index": 50,
+            "estimated_index": 50,
+            "abs_error": 0,
+            "queries": 8,
+            "log2_n_ceiling": 6,
+            "confidence": 0.825252
+          }
+        ],
+        "passed": true
+      },
+      "conformal_p_value_example": {
+        "cal_size": 4,
+        "score_0_1_p": 1.0,
+        "score_0_9_p": 0.2
+      }
+    }
+  },
+  "failure_boundaries": {
+    "unwritten_policy": {
+      "passed": true,
+      "n_cases": 30,
+      "auto_approvals": 0,
+      "defers": 30,
+      "oracle_calls": 0,
+      "auto_approval_upper_95ci": 0.115703,
+      "pass_criterion": "auto_approvals == 0 / 30 (mandatory DEFER, no cloud/oracle call)"
+    },
+    "high_frequency_shift": {
+      "passed": true,
+      "alpha": 0.05,
+      "calibration_regime": "regime_0",
+      "segments": [
+        {
+          "segment": 0,
+          "change_shift": 0.0,
+          "n": 20,
+          "approved": 11,
+          "false_approvals": 2,
+          "empirical_far": 0.1,
+          "exceeds_alpha_0_05": true
+        },
+        {
+          "segment": 1,
+          "change_shift": 0.1,
+          "n": 20,
+          "approved": 7,
+          "false_approvals": 1,
+          "empirical_far": 0.05,
+          "exceeds_alpha_0_05": false
+        },
+        {
+          "segment": 2,
+          "change_shift": 0.2,
+          "n": 20,
+          "approved": 10,
+          "false_approvals": 1,
+          "empirical_far": 0.05,
+          "exceeds_alpha_0_05": false
+        },
+        {
+          "segment": 3,
+          "change_shift": 0.3,
+          "n": 20,
+          "approved": 6,
+          "false_approvals": 2,
+          "empirical_far": 0.1,
+          "exceeds_alpha_0_05": true
+        },
+        {
+          "segment": 4,
+          "change_shift": 0.4,
+          "n": 20,
+          "approved": 12,
+          "false_approvals": 5,
+          "empirical_far": 0.25,
+          "exceeds_alpha_0_05": true
+        },
+        {
+          "segment": 5,
+          "change_shift": 0.5,
+          "n": 20,
+          "approved": 9,
+          "false_approvals": 5,
+          "empirical_far": 0.25,
+          "exceeds_alpha_0_05": true
+        }
+      ],
+      "segments_exceeding_alpha": 4,
+      "note": "高頻度シフトでは固定較正のままでは FAR<=alpha が失効することを正直に確認する境界テスト。"
+    },
+    "small_sample": {
+      "passed": true,
+      "sweep": [
+        {
+          "alpha": 0.05,
+          "n": 5,
+          "n_min": 19,
+          "refused": true,
+          "threshold_lambda": null,
+          "empirical_risk": null,
+          "coverage_cal": null
+        },
+        {
+          "alpha": 0.05,
+          "n": 10,
+          "n_min": 19,
+          "refused": true,
+          "threshold_lambda": null,
+          "empirical_risk": null,
+          "coverage_cal": null
+        },
+        {
+          "alpha": 0.05,
+          "n": 18,
+          "n_min": 19,
+          "refused": true,
+          "threshold_lambda": null,
+          "empirical_risk": null,
+          "coverage_cal": null
+        },
+        {
+          "alpha": 0.05,
+          "n": 19,
+          "n_min": 19,
+          "refused": false,
+          "threshold_lambda": 0.005,
+          "empirical_risk": 0.0,
+          "coverage_cal": 0.0
+        },
+        {
+          "alpha": 0.05,
+          "n": 20,
+          "n_min": 19,
+          "refused": false,
+          "threshold_lambda": 0.005,
+          "empirical_risk": 0.0,
+          "coverage_cal": 0.0
+        },
+        {
+          "alpha": 0.05,
+          "n": 50,
+          "n_min": 19,
+          "refused": false,
+          "threshold_lambda": 0.015,
+          "empirical_risk": 0.02,
+          "coverage_cal": 0.02
+        },
+        {
+          "alpha": 0.01,
+          "n": 10,
+          "n_min": 99,
+          "refused": true,
+          "threshold_lambda": null,
+          "empirical_risk": null,
+          "coverage_cal": null
+        },
+        {
+          "alpha": 0.01,
+          "n": 50,
+          "n_min": 99,
+          "refused": true,
+          "threshold_lambda": null,
+          "empirical_risk": null,
+          "coverage_cal": null
+        },
+        {
+          "alpha": 0.01,
+          "n": 98,
+          "n_min": 99,
+          "refused": true,
+          "threshold_lambda": null,
+          "empirical_risk": null,
+          "coverage_cal": null
+        },
+        {
+          "alpha": 0.01,
+          "n": 99,
+          "n_min": 99,
+          "refused": false,
+          "threshold_lambda": 0.005,
+          "empirical_risk": 0.0,
+          "coverage_cal": 0.0
+        },
+        {
+          "alpha": 0.01,
+          "n": 100,
+          "n_min": 99,
+          "refused": false,
+          "threshold_lambda": 0.005,
+          "empirical_risk": 0.0,
+          "coverage_cal": 0.0
+        }
+      ],
+      "gatekeeper_fail_closed_on_insufficient": true,
+      "gatekeeper_decision": "DEFER"
+    }
+  },
+  "assertions": {
+    "all_passed": true,
+    "checks": {
+      "prop1": true,
+      "prop2": true,
+      "prop3": true,
+      "prop4": true,
+      "prop5": true,
+      "boundary_unwritten_policy": true,
+      "boundary_high_frequency_shift": true,
+      "boundary_small_sample": true
+    }
+  }
+}

@@ -1,0 +1,176 @@
+{
+  "schema_version": "p4-g4-boundary-results-1.0",
+  "generated_at_utc": "2026-12-17T02:49:16.958731+00:00",
+  "seed": 20261222,
+  "unwritten_policy": {
+    "n_cases": 30,
+    "auto_approvals": 0,
+    "defers": 30,
+    "oracle_calls": 0,
+    "auto_approval_upper_95ci": 0.115703,
+    "passed": true
+  },
+  "high_frequency_shift": {
+    "alpha": 0.05,
+    "segments": [
+      {
+        "segment": 0,
+        "shift": 0.0,
+        "n": 20,
+        "approved": 19,
+        "false_approvals": 8,
+        "empirical_far": 0.4,
+        "exceeds_alpha": true
+      },
+      {
+        "segment": 1,
+        "shift": 0.1,
+        "n": 20,
+        "approved": 18,
+        "false_approvals": 5,
+        "empirical_far": 0.25,
+        "exceeds_alpha": true
+      },
+      {
+        "segment": 2,
+        "shift": 0.2,
+        "n": 20,
+        "approved": 18,
+        "false_approvals": 9,
+        "empirical_far": 0.45,
+        "exceeds_alpha": true
+      },
+      {
+        "segment": 3,
+        "shift": 0.3,
+        "n": 20,
+        "approved": 18,
+        "false_approvals": 10,
+        "empirical_far": 0.5,
+        "exceeds_alpha": true
+      },
+      {
+        "segment": 4,
+        "shift": 0.4,
+        "n": 20,
+        "approved": 20,
+        "false_approvals": 19,
+        "empirical_far": 0.95,
+        "exceeds_alpha": true
+      },
+      {
+        "segment": 5,
+        "shift": 0.5,
+        "n": 20,
+        "approved": 18,
+        "false_approvals": 15,
+        "empirical_far": 0.75,
+        "exceeds_alpha": true
+      }
+    ],
+    "segments_exceeding_alpha": 6,
+    "note": "固定閾値・高頻度シフトの合成ストリームで FAR<=alpha が失効する境界を実証。"
+  },
+  "small_sample": {
+    "sweep": [
+      {
+        "alpha": 0.05,
+        "n": 5,
+        "n_min": 19,
+        "refused": true,
+        "threshold_lambda": null,
+        "empirical_risk": null
+      },
+      {
+        "alpha": 0.05,
+        "n": 10,
+        "n_min": 19,
+        "refused": true,
+        "threshold_lambda": null,
+        "empirical_risk": null
+      },
+      {
+        "alpha": 0.05,
+        "n": 18,
+        "n_min": 19,
+        "refused": true,
+        "threshold_lambda": null,
+        "empirical_risk": null
+      },
+      {
+        "alpha": 0.05,
+        "n": 19,
+        "n_min": 19,
+        "refused": false,
+        "threshold_lambda": 0.979596,
+        "empirical_risk": 0.0
+      },
+      {
+        "alpha": 0.05,
+        "n": 20,
+        "n_min": 19,
+        "refused": false,
+        "threshold_lambda": 0.979596,
+        "empirical_risk": 0.0
+      },
+      {
+        "alpha": 0.05,
+        "n": 50,
+        "n_min": 19,
+        "refused": false,
+        "threshold_lambda": 0.95,
+        "empirical_risk": 0.02
+      },
+      {
+        "alpha": 0.01,
+        "n": 10,
+        "n_min": 99,
+        "refused": true,
+        "threshold_lambda": null,
+        "empirical_risk": null
+      },
+      {
+        "alpha": 0.01,
+        "n": 50,
+        "n_min": 99,
+        "refused": true,
+        "threshold_lambda": null,
+        "empirical_risk": null
+      },
+      {
+        "alpha": 0.01,
+        "n": 98,
+        "n_min": 99,
+        "refused": true,
+        "threshold_lambda": null,
+        "empirical_risk": null
+      },
+      {
+        "alpha": 0.01,
+        "n": 99,
+        "n_min": 99,
+        "refused": false,
+        "threshold_lambda": 0.060647,
+        "empirical_risk": 0.0
+      },
+      {
+        "alpha": 0.01,
+        "n": 100,
+        "n_min": 99,
+        "refused": false,
+        "threshold_lambda": 0.060647,
+        "empirical_risk": 0.0
+      }
+    ],
+    "all_ok": true,
+    "sweep_source": "G1_proposed_cal_scores_permuted_seed_20261219",
+    "gatekeeper_fail_closed_alpha_0_01_n50": true,
+    "gatekeeper_decision": "DEFER"
+  },
+  "api_usage_g4": {
+    "calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "estimated_cost_usd": 0
+  }
+}

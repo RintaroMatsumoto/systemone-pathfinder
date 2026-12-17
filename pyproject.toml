@@ -42,6 +42,7 @@ sys1-sort = "systemone_pathfinder.cli:main_sort"
 sys1-triage = "systemone_pathfinder.cli:main_triage"
 sys1-curate = "systemone_pathfinder.cli:main_curate"
 sys1-memory = "systemone_memory.cli:main"
+sys1-gate = "systemone_gate.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/RintaroMatsumoto/systemone-pathfinder"
@@ -49,4 +50,4 @@ Repository = "https://github.com/RintaroMatsumoto/systemone-pathfinder"
 
 [tool.setuptools.packages.find]
 where = ["src"]
-include = ["systemone_pathfinder*", "systemone_memory*"]
+include = ["systemone_pathfinder*", "systemone_memory*", "systemone_gate*"]

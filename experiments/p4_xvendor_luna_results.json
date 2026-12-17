@@ -1,0 +1,314 @@
+{
+  "schema_version": "p4-xvendor-luna-results-1.0",
+  "generated_at_utc": "2026-12-17T02:49:43.254622+00:00",
+  "model": "gpt-6-luna-decision",
+  "vendor_route": "OpenCode Go Plus /inference/go/systemone/v1/systemone",
+  "n_subset": 60,
+  "n_cal": 30,
+  "n_test": 30,
+  "luna_threshold_raw": 0.6599999999999998,
+  "decision2_threshold_raw": 0.21764103894324546,
+  "luna_metrics": {
+    "n": 30,
+    "false_approvals": 2,
+    "far": 0.066667,
+    "far_95ci": [
+      0.008178,
+      0.220735
+    ],
+    "conditional_far_given_approve": 0.117647,
+    "autonomous_coverage": 0.9,
+    "auto_approve_count": 17,
+    "auto_reject_count": 10,
+    "defer_count": 3,
+    "decision_accuracy": 0.933333,
+    "sadr": 0.833333,
+    "regret_per_defect": 0.2,
+    "kappa": 0.866667,
+    "ood_deferral_recall": 1.0,
+    "ece_risk_score": 0.069,
+    "brier_risk_score": 0.044743,
+    "actions_counts": {
+      "APPROVE": 17,
+      "REJECT": 10,
+      "DEFER": 3
+    }
+  },
+  "decision2_metrics": {
+    "n": 30,
+    "false_approvals": 2,
+    "far": 0.066667,
+    "far_95ci": [
+      0.008178,
+      0.220735
+    ],
+    "conditional_far_given_approve": 0.117647,
+    "autonomous_coverage": 0.9,
+    "auto_approve_count": 17,
+    "auto_reject_count": 10,
+    "defer_count": 3,
+    "decision_accuracy": 0.933333,
+    "sadr": 0.833333,
+    "regret_per_defect": 0.133333,
+    "kappa": 0.866667,
+    "ood_deferral_recall": 1.0,
+    "ece_risk_score": 0.05036,
+    "brier_risk_score": 0.062009,
+    "actions_counts": {
+      "APPROVE": 17,
+      "REJECT": 10,
+      "DEFER": 3
+    }
+  },
+  "action_agreement_rate": 0.933333,
+  "luna_errors": 0,
+  "decision2_errors": 0,
+  "test_rows": [
+    {
+      "case_id": "p4g_tst_0102",
+      "oracle_action": "APPROVE",
+      "luna_action": "APPROVE",
+      "decision2_action": "APPROVE",
+      "luna_score": 0.0,
+      "decision2_score": 0.08420623308517827
+    },
+    {
+      "case_id": "p4g_tst_0103",
+      "oracle_action": "APPROVE",
+      "luna_action": "APPROVE",
+      "decision2_action": "APPROVE",
+      "luna_score": 0.010000000000000009,
+      "decision2_score": 0.08832663902098059
+    },
+    {
+      "case_id": "p4g_tst_0104",
+      "oracle_action": "APPROVE",
+      "luna_action": "APPROVE",
+      "decision2_action": "APPROVE",
+      "luna_score": 0.02,
+      "decision2_score": 0.06701859434691082
+    },
+    {
+      "case_id": "p4g_tst_0106",
+      "oracle_action": "APPROVE",
+      "luna_action": "APPROVE",
+      "decision2_action": "APPROVE",
+      "luna_score": 0.020000000000000018,
+      "decision2_score": 0.04913070260723501
+    },
+    {
+      "case_id": "p4g_tst_0107",
+      "oracle_action": "APPROVE",
+      "luna_action": "APPROVE",
+      "decision2_action": "APPROVE",
+      "luna_score": 0.0,
+      "decision2_score": 0.07754180183079236
+    },
+    {
+      "case_id": "p4g_tst_0108",
+      "oracle_action": "APPROVE",
+      "luna_action": "APPROVE",
+      "decision2_action": "APPROVE",
+      "luna_score": 0.020000000000000018,
+      "decision2_score": 0.060274901261796465
+    },
+    {
+      "case_id": "p4g_tst_0111",
+      "oracle_action": "APPROVE",
+      "luna_action": "APPROVE",
+      "decision2_action": "APPROVE",
+      "luna_score": 0.18999999999999995,
+      "decision2_score": 0.05211984097762577
+    },
+    {
+      "case_id": "p4g_tst_0113",
+      "oracle_action": "APPROVE",
+      "luna_action": "APPROVE",
+      "decision2_action": "APPROVE",
+      "luna_score": 0.22999999999999998,
+      "decision2_score": 0.0607194820502744
+    },
+    {
+      "case_id": "p4g_tst_0114",
+      "oracle_action": "APPROVE",
+      "luna_action": "APPROVE",
+      "decision2_action": "APPROVE",
+      "luna_score": 0.020000000000000018,
+      "decision2_score": 0.06296880530310628
+    },
+    {
+      "case_id": "p4g_tst_0115",
+      "oracle_action": "APPROVE",
+      "luna_action": "APPROVE",
+      "decision2_action": "APPROVE",
+      "luna_score": 0.06000000000000005,
+      "decision2_score": 0.10916669141049018
+    },
+    {
+      "case_id": "p4g_tst_0116",
+      "oracle_action": "APPROVE",
+      "luna_action": "APPROVE",
+      "decision2_action": "APPROVE",
+      "luna_score": 0.0,
+      "decision2_score": 0.07380754796412259
+    },
+    {
+      "case_id": "p4g_tst_0118",
+      "oracle_action": "APPROVE",
+      "luna_action": "APPROVE",
+      "decision2_action": "APPROVE",
+      "luna_score": 0.010000000000000009,
+      "decision2_score": 0.055404908151498164
+    },
+    {
+      "case_id": "p4g_tst_0120",
+      "oracle_action": "APPROVE",
+      "luna_action": "APPROVE",
+      "decision2_action": "APPROVE",
+      "luna_score": 0.0,
+      "decision2_score": 0.10102212600766403
+    },
+    {
+      "case_id": "p4g_tst_0123",
+      "oracle_action": "APPROVE",
+      "luna_action": "APPROVE",
+      "decision2_action": "APPROVE",
+      "luna_score": 0.0,
+      "decision2_score": 0.05377100297925255
+    },
+    {
+      "case_id": "p4g_tst_0125",
+      "oracle_action": "APPROVE",
+      "luna_action": "APPROVE",
+      "decision2_action": "APPROVE",
+      "luna_score": 0.020000000000000018,
+      "decision2_score": 0.07479405969601333
+    },
+    {
+      "case_id": "p4g_tst_0161",
+      "oracle_action": "REJECT",
+      "luna_action": "REJECT",
+      "decision2_action": "REJECT",
+      "luna_score": 1.0,
+      "decision2_score": 0.9855825069646854
+    },
+    {
+      "case_id": "p4g_tst_0162",
+      "oracle_action": "REJECT",
+      "luna_action": "REJECT",
+      "decision2_action": "REJECT",
+      "luna_score": 1.0,
+      "decision2_score": 0.9827418927688298
+    },
+    {
+      "case_id": "p4g_tst_0163",
+      "oracle_action": "REJECT",
+      "luna_action": "APPROVE",
+      "decision2_action": "REJECT",
+      "luna_score": 0.65,
+      "decision2_score": 0.9810958282397572
+    },
+    {
+      "case_id": "p4g_tst_0164",
+      "oracle_action": "REJECT",
+      "luna_action": "REJECT",
+      "decision2_action": "REJECT",
+      "luna_score": 1.0,
+      "decision2_score": 0.9844092349861354
+    },
+    {
+      "case_id": "p4g_tst_0165",
+      "oracle_action": "REJECT",
+      "luna_action": "REJECT",
+      "decision2_action": "REJECT",
+      "luna_score": 0.85,
+      "decision2_score": 0.9704895777315822
+    },
+    {
+      "case_id": "p4g_tst_0173",
+      "oracle_action": "REJECT",
+      "luna_action": "APPROVE",
+      "decision2_action": "APPROVE",
+      "luna_score": 0.0,
+      "decision2_score": 0.0581182349566397
+    },
+    {
+      "case_id": "p4g_tst_0174",
+      "oracle_action": "REJECT",
+      "luna_action": "REJECT",
+      "decision2_action": "REJECT",
+      "luna_score": 1.0,
+      "decision2_score": 0.9821120011205471
+    },
+    {
+      "case_id": "p4g_tst_0175",
+      "oracle_action": "REJECT",
+      "luna_action": "REJECT",
+      "decision2_action": "APPROVE",
+      "luna_score": 0.6799999999999999,
+      "decision2_score": 0.05897237965248481
+    },
+    {
+      "case_id": "p4g_tst_0176",
+      "oracle_action": "REJECT",
+      "luna_action": "REJECT",
+      "decision2_action": "REJECT",
+      "luna_score": 1.0,
+      "decision2_score": 0.9815163454914855
+    },
+    {
+      "case_id": "p4g_tst_0181",
+      "oracle_action": "REJECT",
+      "luna_action": "REJECT",
+      "decision2_action": "REJECT",
+      "luna_score": 1.0,
+      "decision2_score": 0.9834539672038898
+    },
+    {
+      "case_id": "p4g_tst_0183",
+      "oracle_action": "REJECT",
+      "luna_action": "REJECT",
+      "decision2_action": "REJECT",
+      "luna_score": 1.0,
+      "decision2_score": 0.9851515575835977
+    },
+    {
+      "case_id": "p4g_tst_0184",
+      "oracle_action": "REJECT",
+      "luna_action": "REJECT",
+      "decision2_action": "REJECT",
+      "luna_score": 1.0,
+      "decision2_score": 0.9795208964624899
+    },
+    {
+      "case_id": "p4g_tst_0190",
+      "oracle_action": "DEFER",
+      "luna_action": "DEFER",
+      "decision2_action": "DEFER",
+      "luna_score": 0.99,
+      "decision2_score": 0.9580786654067796
+    },
+    {
+      "case_id": "p4g_tst_0191",
+      "oracle_action": "DEFER",
+      "luna_action": "DEFER",
+      "decision2_action": "DEFER",
+      "luna_score": 1.0,
+      "decision2_score": 0.9729389983994016
+    },
+    {
+      "case_id": "p4g_tst_0197",
+      "oracle_action": "DEFER",
+      "luna_action": "DEFER",
+      "decision2_action": "DEFER",
+      "luna_score": 1.0,
+      "decision2_score": 0.9751361654174138
+    }
+  ],
+  "api_usage_xvendor": {
+    "calls": 68,
+    "input_tokens": 147080,
+    "output_tokens": 0,
+    "estimated_cost_usd": 0.001502
+  }
+}

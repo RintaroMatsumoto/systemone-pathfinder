@@ -1,0 +1,221 @@
+\documentclass[11pt,twocolumn]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage[margin=0.72in]{geometry}
+\usepackage{microtype}
+
+\raggedbottom
+\sloppy
+\setlength{\emergencystretch}{3em}
+\hbadness=10000
+\vbadness=10000
+
+\newtheorem{definition}{Definition}
+\newtheorem{proposition}{Proposition}
+\newtheorem{remark}{Remark}
+
+\input{paper4_results.tex}
+
+\title{Multimodal Calibrated Decision Gatekeeper: Asymmetric Conformal Risk Control,\\ Progressive Modality Escalation, and Automatic Contraction for Approval Gates}
+
+\author{
+  Rintaro Matsumoto \\
+  Independent Researcher, Tokyo, Japan \\
+  \texttt{systemone-pathfinder / systemone-gate (MIT License)}
+}
+
+\date{December 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Human approval gates are the bottleneck of automated workflows, yet blanket human-in-the-loop review induces approval fatigue and rubber-stamping.
+We study a calibrated multimodal gatekeeper that combines a zero-output-token System~1 decision model (\texttt{gemini-decision-2}), a System~2 VLM escalation path (\texttt{gemini-3.8-flash}), asymmetric conformal risk control with a finite-sample false-approval bound, evidence cleansing, a three-layer local privacy boundary, and Beta-Density SPRT automatic demotion with transition bisection.
+A pre-registered pilot first overturns a naive resolution-scaling hypothesis: pixel downscaling from 1{,}536 to 64\,px leaves image tokens fixed at 1{,}064 (total 1{,}573) and drops accuracy from 100\% to 69.2\%, so we replace it with a 512\,px floor and \emph{Progressive Modality Escalation} (text layer first, vision only when needed, $q<0.585$) plus model-stage escalation.
+Across five formal propositions we establish break-even and Pareto dominance for shared-media batching, finite-sample FAR control ($\Pr(\text{FalseApproval})\le\alpha$), a causal lower bound for evidence cleansing, and sequential drift detection with $O(\log N)$ change-point bisection.
+On a pre-registered $N=200$ synthetic multimodal benchmark (calibration 100 / test 100; six imbalanced classes; scan distortion, noise, low contrast, resolution loss, and real local OCR), the Proposed gatekeeper attains test FAR \GOneProposedFAR{} (empirical $4.0\%$, inside the calibrated $\alpha=0.05$ threshold $\lambda=\GOneLambda$), Autonomous Coverage \GOneProposedCov, SADR \GOneProposedSADR, and accuracy \GOneProposedAcc. It does \emph{not} significantly outperform VLM Direct or OCR+Text Decision on this sample (paired McNemar $p=0.375$ for both C1 and C2), and raw-threshold A1 attains slightly higher point accuracy; we report these null and negative results as registered. Evidence cleansing shows no measurable risk reduction here (C3 $p=1.0$), strict privacy fails closed to 0\% coverage because the local e2b judge was unreachable, and drift demotion cuts post-change false approvals from 80 to 28 (Holm-adjusted $p=1.8\times10^{-15}$) while transition bisection misses the real-model change point (error 26). We report winning and losing conditions plus three explicit failure boundaries (unwritten policy, high-frequency shift, small calibration samples), all reproducible from primary JSON.
+\end{abstract}
+
+\section{Introduction}
+
+Enterprise workflows route a growing share of \emph{decisions} rather than documents. A request arrives with an approval form, a cost estimate, a receipt, a numerical schedule, a policy excerpt, or a recorded sign-off, and a human must decide whether to approve it, return it, or escalate it. Blanket human-in-the-loop review is slow, and field reports show that reviewers facing high request volumes rubber-stamp most approvals. At the same time, removing the gate entirely exposes the organization to false approvals whose cost is highly asymmetric: a false rejection is recoverable, whereas a false approval of a defective or confidential submission may be irreversible.
+
+Recent calibrated System~1 decision models change the economics of this decision layer. \texttt{gemini-decision-2} is non-autoregressive, emits zero output tokens, accepts text, image, PDF, audio, and video up to a large context, and can evaluate up to 1{,}000 questions in one batched probability pass. Paired with a multimodal System~2 VLM for hard cases, it suggests a four-layer architecture: deterministic guards at ingress, a calibrated System~1 screen, a VLM only when needed, and a statistical gate that decides when automation is permitted.
+
+This paper asks four research questions. \textbf{RQ1}: can an asymmetric conformal gate bound false approvals while reducing human workload? \textbf{RQ2}: where does the hybrid win or lose on accuracy, cost, and latency against OCR+text decisions, multimodal embedding RAG + VLM, and VLM-direct calls? \textbf{RQ3}: how much do evidence cleansing and a three-layer local privacy boundary contribute? \textbf{RQ4}: how fast does automatic demotion react to a mid-stream policy change, and what are the honest failure boundaries?
+
+Our contributions are:
+\begin{enumerate}
+  \item \textbf{Five formal propositions} for multimodal gatekeeping: shared-media batching Pareto dominance (Prop.~1), Progressive Modality and Model Stage Escalation after a documented retraction of resolution-based token saving (Prop.~2), asymmetric conformal risk control with finite-sample FAR upper bounds (Prop.~3), a causal lower bound for evidence cleansing (Prop.~4), and Beta-Density SPRT automatic demotion with transition bisection (Prop.~5).
+  \item \textbf{A pre-registered, leak-checked multimodal benchmark} of $N=200$ attachment-bearing review cases (calibration 100 / test 100) with six imbalanced classes, degraded scans, 35 multi-page PDFs, audio attachments, and real local OCR, entirely synthetic and disjoint from the pilot by SHA-256 overlap check.
+  \item \textbf{An empirical evaluation} of four conditions, three ablations, a cross-vendor external-validity arm (\texttt{gpt-6-luna-decision}), and a repeated latency probe, with item-level McNemar tests, Clopper--Pearson 95\% CIs, and Holm correction.
+  \item \textbf{An honest boundary analysis}: unwritten policy, high-frequency exchangeability collapse, and small-sample refusal ($n<n_{\min}(\alpha)$), plus disclosed limitations of local OCR, unavailable local e2b endpoint, and synthetic data.
+  \item \textbf{An auditable open implementation} (\texttt{ContentPart} client extension, pure-Python \texttt{systemone\_gate} core, lightweight bundle JSON, Trust Certificate, \texttt{sys1-gate} CLI, 4-tool MCP server, and an agent skill) with an undo journal connected to the Paper~3 memory store.
+\end{enumerate}
+
+\section{Related Work}
+
+\textbf{Selective prediction, calibration, and deferral.} Selective classification abstains when a model is uncertain \cite{geifman2017selective}, and learning-to-defer combines a model with an expert \cite{mozannar2020consistent}. Modern neural networks are often miscalibrated \cite{guo2017calibration}. Conformal prediction provides distribution-free coverage \cite{lei2018distributionfree}, and conformal risk control extends it to monotone bounded losses such as selective risk and false-approval loss \cite{angelopoulos2024conformal}. Our gatekeeper uses asymmetric conformal risk control on a risk score and separates the marginal false-approval guarantee from the maturity-gated permission to act.
+
+\textbf{Decision models and prior work in this series.} Calibrated System~1 decision models return probabilities with zero output tokens \cite{strandsdecider2026,jev2026}. Paper~1 established vectorless search, Beta-Density SPRT and transition bisection \cite{matsumoto2026pathfinder,wald1945sequential,burnashev1974interval}; Paper~2 established open-set filing, criterion elicitation, and Pre-RAG curation \cite{matsumoto2026paper2}; Paper~3 established auditable, reversible sleep-time memory curation with explicit deletion semantics \cite{matsumoto2026paper3}. Paper~4 composes those assets but moves to the multimodal approval setting.
+
+\textbf{Document understanding, RAG, and privacy.} Multimodal RAG and document agents commonly embed pages or text chunks and call a generative VLM. We compare against a multimodal embedding RAG + VLM baseline and a VLM-direct baseline on the same inputs and checklist. Our three-layer privacy boundary is deliberately honest: any cloud path that sends media cannot claim ``zero confidential transmission''; the zero-leak claim is restricted to a strict privacy mode where local OCR and deterministic gates block egress, and it fails closed when local services are unavailable.
+
+\textbf{Earned autonomy and drift.} Graduated autonomy and automatic contraction are design principles in agent-governance literature; we instantiate contraction with a reusable SPRT monitor on an audit stream and a change-point bisection, and we report its limitations under frequent shifts.
+
+\section{Problem Setting and Formal Propositions}
+
+\subsection{Definitions}
+A case $x$ contains text and one or more attachments (PNG, PDF, audio; video is supported as an experimental passthrough and excluded from the main evaluation). Ground truth $Y\in\{0,1\}$ marks \emph{unsafe} cases (oracle action is \textsc{reject} or \textsc{defer}). The gatekeeper emits $a(x)\in\{\textsc{approve},\textsc{reject},\textsc{defer}\}$. A \emph{false approval} is $a(x)=\textsc{approve}$ with $Y=1$. A lightweight \emph{bundle} stores deterministic rules, checklist questions, evidence metadata, conformal calibration statistics, maturity policy and provider routing; a \emph{Trust Certificate} records action, route layer, risk score, threshold, validity, escalation, OOD flag, evidence IDs, privacy counters, drift snapshot, rationale, and bundle hash.
+
+\subsection{Prop.~1: Shared-media batching Pareto dominance}
+Let $M$ questions share one media attachment. Fitted from the Stage~0 pilot, \texttt{gemini-decision-2} input tokens are
+$T_{\mathrm{D2}}(M)\approx 1111.9+48.3M$ with zero output tokens, while \texttt{gemini-3.5-flash-lite} costs
+$T_{\mathrm{lite,in}}(M)\approx 1119.4+19.2M$ and $T_{\mathrm{lite,out}}(M)\approx 2.0+9.0M$.
+Under the pilot per-million token prices (\\$0.10/\\$0 for D2, \\$0.10/\\$0.40 for lite, \\$0.75/\\$3.75 for \texttt{gemini-3.8-flash}), linear cost $C_k(M)=u_k+v_kM$ gives the break-even
+\begin{equation}
+M^*_{A\preceq B}=\max\!\left(1,\left\lceil\frac{u_A-u_B}{v_B-v_A}\right\rceil\right)
+\end{equation}
+when $v_A<v_B$. Both D2 intercept and slope are lower than lite's ($u_{D2}\approx\$1.112{\times}10^{-4}$, $v_{D2}\approx\$4.83{\times}10^{-6}$ per question vs.\ $u_{\mathrm{lite}}\approx\$1.127{\times}10^{-4}$, $v_{\mathrm{lite}}\approx\$5.52{\times}10^{-6}$), so $M^*\le 1$ for cost; D2 keeps 100\% accuracy at $M\in\{30,50\}$ where lite drops to 96.7\% and 94.0\%, and is about $9.2\times$ cheaper than 3.8-flash at $M=50$. Cost--accuracy Pareto dominance is therefore established at high $M$. We do not claim latency dominance from single-shot measurements; Stage~3 uses repeated probes.
+
+The underlying token bases are: image $=$ text prompt $+1{,}064$ fixed image tokens regardless of resolution; PDF direct $T_{\mathrm{pdf}}(p)\approx 557+573p$ tokens for $p$ pages; and short audio $\approx$ text prompt $+143$ audio tokens for a 4--5\,s WAV.
+
+\subsection{Prop.~2: Progressive Modality and Model Escalation}
+\textbf{Retraction.} The pilot showed identical total input tokens (1{,}573) from 64 to 1{,}536\,px, while accuracy was 69.2\% at 64\,px, 95.0\% at 256\,px, and 100\% at 512, 1{,}024, and 1{,}536\,px. We therefore retract the hypothesis that downscaling saves tokens and require a long-edge floor of 512\,px for visual recognition.
+
+\textbf{Modality escalation.} Let $\alpha_{\mathrm{mod}}=T_{\mathrm{vis}}/T_{\mathrm{txt}}=1573.0/652.1=2.412$. Always running a text screen and escalating a fraction $q$ of cases to a full vision call has expected cost $C_{\mathrm{vis}}(1/\alpha_{\mathrm{mod}}+q)$, which is strictly below always-vision $C_{\mathrm{vis}}$ iff
+\begin{equation}
+q<q^*:=1-\frac{1}{\alpha_{\mathrm{mod}}}=1-\frac{1}{2.412}=0.5854.
+\end{equation}
+Escalation is triggered by missing/low-quality text layer, visual-only checklist flags (stamps, tables, layout, small fonts, UI), ambiguous probabilities, or text/metadata contradictions. Accuracy loss is bounded by $(1-r)\,\pi\,(A_{\mathrm{vis}}-A_{\mathrm{txt}\mid V})$ where $r$ is the router recall on vision-requiring cases $V$.
+
+\textbf{Model escalation.} If a VLM is called only on a fraction $e$ of cases after D2, expected cost is $C_{\mathrm{D2}}+eC_{3.8}$, cheaper than always-VLM iff $e<1-C_{\mathrm{D2}}/C_{3.8}$ (cost bound $\approx0.89$--$0.91$ in the pilot). The accuracy-preserving choice is a risk--cost rule $\Delta p_i L_i > C_{3.8}(M_i)-C_{\mathrm{D2}}(M_i)$ with \texttt{gemini-3.8-flash} as the primary escalation target; \texttt{gemini-3.5-flash-lite} is kept only as a cheap reference because it degrades at high $M$.
+
+\subsection{Prop.~3: Asymmetric Conformal Risk Control}
+For a fixed risk score $s(x)$ and loss
+$L_i(\lambda)=\mathbf{1}\{s(x_i)\le\lambda\}\mathbf{1}\{Y_i=1\}$,
+choose on calibration data $(x_i,Y_i)_{i=1}^{n}$
+\begin{equation}
+\begin{aligned}
+\hat\lambda&=\sup\left\{\lambda:\ \frac{n}{n+1}\hat R_n(\lambda)+\frac{1}{n+1}\le\alpha\right\},\\
+\hat R_n(\lambda)&=\frac1n\sum_{i=1}^n L_i(\lambda).
+\end{aligned}
+\end{equation}
+Under exchangeability, $\Pr(Y_{n+1}=1\wedge \textsc{approve}(x_{n+1}))=\mathbb{E}[L_{n+1}(\hat\lambda)]\le\alpha$.
+Writing $k(\lambda)$ for calibration false approvals below $\lambda$, the condition is $k(\lambda)\le\alpha(n+1)-1$, requiring
+$n\ge n_{\min}(\alpha)=\lceil 1/\alpha\rceil-1$ (19 for $\alpha=0.05$; 99 for $\alpha=0.01$).
+For $n=100$, up to 4 calibration false approvals are allowed at $\alpha=0.05$ and zero at $\alpha=0.01$.
+The bound is marginal per-case risk, not conditional $P(\text{unsafe}\mid\textsc{approve})$; if $n<n_{\min}$ we raise and fail closed to \textsc{defer}.
+
+\subsection{Prop.~4: Causal lower bound for evidence cleansing}
+Let $Y_i(0),Y_i(1)$ be potential false-approval indicators under Naive RAG and curated evidence, with monotonicity $Y_i(1)\le Y_i(0)$.
+Let $\pi$ be the contamination exposure fraction, $\delta$ the contamination-induced false-approval probability when contamination remains, and $\rho$ the curation removal rate. Under the contamination mechanism,
+\begin{equation}
+R_{\mathrm{naive}}-R_{\mathrm{curated}}=\pi\,\delta\,\rho\ \ge\ \pi_{\min}\delta_{\min}\rho_{\min}.
+\end{equation}
+We check the bound on matched test items and verify the negative control (clean pipeline) and monotonicity violations.
+
+\subsection{Prop.~5: Beta-Density SPRT demotion and transition bisection}
+Audit observations are converted to conformal $p$-values $p_t=(1+\#\{i\in\mathcal D_{\mathrm{cal}}:s_i\ge s_t\})/(n+1)$ and $z_t=1-p_t$.
+Under exchangeability $z_t$ is stochastically below Uniform$(0,1)$; we run the exact Beta-density SPRT \cite{matsumoto2026pathfinder} with
+$H_0:\ z\sim\mathrm{Beta}(1,1)$ (mean $\theta_0=0.5$, concentration $\kappa=2$) versus
+$H_1:\ \mathrm{Beta}(1.5,0.5)$ (mean $\theta_1=0.75$), with thresholds
+$A=\log((1-\beta_s)/\alpha_s)$ and $B=\log(\beta_s/(1-\alpha_s))$.
+A secondary Bernoulli SPRT monitors confirmed false-approval events with $\theta_0=\alpha$, $\theta_1=\max(2\alpha,\alpha+0.05)$.
+An alarm triggers immediate demotion of the affected scope from L2/L3 to L1 Shadow; a change-point is then localized with the transition bisection client in $O(\log N)$ queries.
+Hard triggers (confirmed severe violation, confidential egress, calibration staleness) bypass the SPRT.
+
+\section{System Architecture}
+
+\subsection{Four-layer hybrid gatekeeper}
+\textbf{Layer~1 (deterministic guard, 0\,ms, cost 0):} hard prohibitions, missing required fields/attachments, exact-duplicate SHA-256, local confidentiality labels, and the 512\,px resolution floor. It only rejects, defers, or passes; it never approves alone.
+\textbf{Layer~1.5 (calibrated System~1):} \texttt{gemini-decision-2} evaluates the checklist in one batch of noul/choice probabilities, flags out-of-domain or superseded documents, checks arithmetic consistency and stamps, and produces the risk score $s(x)=\max_j p_j^{\mathrm{fail}}(x)$. Text-first modality escalation and model escalation follow Prop.~2. Image/PDF calls assert that input tokens include media tokens (OpenCode Go total $\ge1{,}000$; Google Direct modality tokens $>0$).
+\textbf{Layer~2 (System~2 VLM):} Vertex \texttt{gemini-3.8-flash} is called only on escalation (OOD, ambiguity band, high risk, detail verification, rationale); it requires \texttt{maxOutputTokens}$\ge256$ and explicit \texttt{thinkingConfig}, returns structured JSON, and fails closed to \textsc{defer} on parse errors.
+\textbf{Layer~3 (conformal + maturity):} the calibrated threshold and maturity state decide autonomous \textsc{approve}/\textsc{reject} versus \textsc{defer}. Maturity moves from L0 (recommendation only) to L1 Shadow (no auto decisions) to L2 limited auto-decision and L3 bounded autonomy, gated by calibration size, Cohen's $\kappa$, OOD recall, regression tests, and audit history. SPRT alarms demote automatically.
+
+\subsection{Three-layer privacy boundary}
+In \texttt{strict\_privacy} mode, Boundary~1 applies deterministic sensitivity metadata, file names, visible markers, and SHA-256 blocklists locally. Boundary~2 extracts PDF text and runs lightweight local OCR (RapidOCR CPU in our run; Tesseract~5 was preferred but unavailable) and passes \emph{text only} to a local 2B judge (\texttt{strands-decider-e2b} is not vision-trained and never receives images directly). Boundary~3 is an egress allowlist that sends only verified non-confidential items to cloud layers and counts every media transmission. Missing OCR, unavailable local judge, or ambiguous results fail closed to local \textsc{defer}. No zero-leak claim is made outside this mode.
+
+\subsection{Client extension, package, and audit artifacts}
+\texttt{ContentPart} (text/image/pdf/audio/video) extends \texttt{DecisionClient.decide} to accept \texttt{str | Sequence[ContentPart]} without breaking text callers. \texttt{SystemOneHttpClient} emits the confirmed OpenCode Go \texttt{state} schema (\texttt{image\_url}/\texttt{file}/\texttt{input\_audio}); \texttt{GeminiDecisionClient} emits flat Google Direct blocks and preserves \texttt{input\_tokens\_by\_modality}. The pure-stdlib \texttt{src/systemone\_gate} package implements conformal calibration, maturity, drift monitoring, bundle canonicalization with SHA-256, the four-layer engine, and a Paper~3 \texttt{systemone\_memory} bridge (bitemporal evidence filtering, rationale teaching, contradiction flags, undo). The Layer~2 \texttt{sys1-gate} CLI and four-tool MCP server (evaluate, teach, trust report, undo) default to dry-run and journal every write.
+
+\section{Experimental Protocol}
+
+\subsection{Stage~0 pilot and design constants}
+The pilot used 29 synthetic media (20 PNG, 5 PDF, 4 WAV) with seed 20261216 and 70 API calls (\$0.019 list-price, 0 errors). It fixed the payload schemas, the 1{,}064 image-token constant, the 512\,px floor, $\alpha_{\mathrm{mod}}=2.412$, and the cost coefficients used above. Pilot data are excluded from all main results by a SHA-256 intersection check (zero overlap).
+
+\subsection{Main dataset and pre-registration}
+The main evaluation is frozen in a pre-registration document. It uses $N=200$ new synthetic cases (calibration 100 / test 100, stratified 50/50) in six imbalanced classes: 120 safe approvals (60\%), 24 numeric defects (12\%), 16 form defects (8\%), 16 old versions (8\%), 16 confidential/OOD (8\%), and 8 unwritten-policy cases (4\%). Attachments comprise PNG, 1--4 page PDFs (35 multi-page), and WAV notes; 60/70/70 cases are clean/mild/hard degraded, with 30 hard cases below 512\,px. A real local OCR baseline is used instead of a sidecar text layer. Conditions are OCR+Text Decision, Multimodal Embedding RAG + VLM, VLM Direct (No Gate), and Proposed Hybrid; ablations remove Conformal (raw threshold), evidence cleansing (Naive RAG), and enable strict privacy. A 60-image subset is evaluated with \texttt{gpt-6-luna-decision} through the same OpenCode Go endpoint as an exploratory cross-vendor arm. Item-level McNemar exact tests, Clopper--Pearson 95\% CIs, Wilcoxon and Holm correction rules, repeated latency probes (20 cases $\times$ 5), and three failure boundaries were fixed before execution.
+
+\section{Results}
+
+\subsection{Exp.~G0: synthetic verification (API cost \$0)}
+Fixed-seed ($20261217$) synthetic checks confirmed all five propositions and the three boundary behaviors: D2 Pareto dominance ($M^*=1$), the modality threshold $q^*=0.5854$ and model escalation cost condition, exchangeable empirical false-approval risk below $\alpha$ with $n_{\min}$ refusal, cleansing risk difference above the pre-registered lower bound, SPRT false-alarm control and detection delay with exact transition-bisection localization, zero auto-approvals for unwritten-policy cases, FAR collapse under high-frequency shift, and refusal below $n_{\min}$.
+
+\subsection{Exp.~G1: static multimodal review (test N=100)}
+
+\begin{table*}[t]
+\centering
+\caption{Exp.~G1 test results ($N=100$; $\alpha=0.05$). FAR is per-case false-approval risk [95\% Clopper--Pearson CI]. Coverage = autonomous approve/reject fraction; SADR = safe autonomous decision rate; Regret = severity-weighted regret per defect; ECE/Brier are on the risk score.}
+\label{tab:g1}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Condition & FAR [95\% CI] & Coverage & SADR & Accuracy & Regret/Defect & $\kappa$ & ECE \\
+\midrule
+\GOneTableRows
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Table~\ref{tab:g1} reports the primary metrics. The main findings are:
+\begin{itemize}
+  \item \textbf{RQ1 (safety vs.\ workload; H1 not supported).} Proposed (calibrated threshold $\lambda=\GOneLambda$) reaches FAR \GOneProposedFAR, coverage \GOneProposedCov, SADR \GOneProposedSADR, and accuracy \GOneProposedAcc. Against VLM Direct (SADR \GOneVLMSADR; coverage \GOneVLMCov), the paired McNemar test gives \GOneCOne: point estimates favor VLM Direct and the difference is not significant. The finite-sample conformal threshold is valid on calibration ($n_{\mathrm{cal}}=100\ge n_{\min}=19$, empirical calibration risk 0.03, $\lambda=0.95$); the secondary $\alpha=0.01$ threshold is $\lambda=0.0606$ with calibration coverage 0.24.
+  \item \textbf{RQ2 (modality and cost; H2 not supported).} OCR+Text Decision attains FAR \GOneOCRFAR, coverage \GOneOCRCov, accuracy \GOneOCRAcc; Proposed versus OCR+Text on decision accuracy gives \GOneCTwo. Embedding RAG+VLM reaches FAR \GOneEmbFAR, coverage \GOneEmbCov, accuracy \GOneEmbAcc. Ablation A1 (no conformal correction, raw threshold 0.975) reaches FAR \GOneAOneFAR, coverage \GOneAOneCov, accuracy \GOneAOneAcc, and SADR 0.79: it is slightly better on point estimates without a finite-sample guarantee, which highlights the price of conservative calibration at $N=100$. A2 (Naive RAG) reaches FAR \GOneATwoFAR, accuracy \GOneATwoAcc.
+  \item \textbf{Calibration.} The Proposed risk score has ECE \GOneProposedECE and Cohen's $\kappa=\GOneProposedKappa$. All four main gatekeeper-style conditions land at empirical FAR 4/100 with Clopper--Pearson upper bound 9.9\%, so $N=100$ cannot empirically certify $\alpha=0.05$; assurance comes from the calibration guarantee, not from the test point estimate.
+\end{itemize}
+
+\subsection{Exp.~G2: evidence cleansing and privacy}
+Naive RAG retrieved contaminated evidence (stale, noisy, or confidential) on a fraction $\pi=\GTwoPi$ of test cases. False approval was \GTwoRNaive under Naive RAG and \GTwoRCur under curated evidence, a risk difference of \GTwoDiff (implied sensitivity $\delta=\GTwoDelta$; McNemar \GTwoCThree). Thus Prop.~4's contamination mechanism was \emph{not} supported empirically here: contamination was frequent, but the Decision~2/VLM checklist was insensitive to the retrieved stale/noise snippets in this dataset, so $\delta\approx0$ and H3 is not supported.
+In strict privacy mode, local e2b availability was \GTwoEtwob. Confidential external transmissions were \GTwoConfLeaks{} on the test set and \GTwoProbeLeaks{} on the 40 confidential probes; \GTwoProbesDeferred{} probes were deferred locally, and local OCR detected visible markers on \GTwoProbeMarkers{} of 40 probes. Because fail-closed behavior defers locally when the local judge is unavailable, strict-mode coverage is \GTwoStrictCov{} (FAR \GTwoStrictFAR). An exploratory diagnostic arm (local OCR markers instead of e2b) reaches coverage \GTwoDiagCov, FAR \GTwoDiagFAR, and would leak \GTwoDiagLeaks{} confidential probes if OCR missed a marker (notably all PNG probes in this run); it is not a valid strict-mode claim and demonstrates why the unavailable local judge forces fail-closed behavior.
+
+\subsection{Exp.~G3: policy drift and automatic demotion}
+The drift stream has 160 decisions with a rule change at $\tau^*=80$ and 25\% audit sampling. Without demotion, post-change false approvals are \GThreePostWithout. With Beta-Density/Bernoulli SPRT demotion, post-change false approvals fall to \GThreePostWith, first detection occurs after \GThreeDelay{} post-change items (\GThreeAlarms{} alarms total), and final maturity is \GThreeFinalLevel. The paired post-change false-approval exposure test gives \GThreeCFour (Holm-adjusted $1.8\times10^{-15}$). Thus H4's demotion claim is supported for false-approval exposure. However, localizing the change with the real-model transition bisection is \emph{not} reliable here: it returns $\hat\tau=\GThreeBisectEst$ versus $\tau^*=80$ (error \GThreeBisectErr{} with \GThreeBisectQueries{} queries and confidence 0.011). The $O(\log N)$ localization worked with the deterministic oracle in Exp.~G0 but failed on noisy VLM responses in G3; we treat this as a negative result and boundary for \texttt{transition} bisection.
+
+\subsection{Exp.~G4: failure boundaries}
+\textbf{Unwritten policy:} on 30 no-evidence cases the gatekeeper made \GFourUnwrittenAuto{} auto-approvals and \GFourUnwrittenDefers{} defers with \GFourUnwrittenOracle{} oracle calls (auto-approval 95\% CP upper bound \GFourUnwrittenCI).
+\textbf{High-frequency shift:} with a shift every 20 decisions, \GFourShiftViol{} of 6 segments exceeded $\alpha=0.05$ under a frozen threshold, confirming exchangeability collapse.
+\textbf{Small calibration samples:} the boundary sweep validated refusal below $n_{\min}$ (all sweep checks: \GFourSmallAllOk), and the gatekeeper failed closed at $\alpha=0.01$, $n_{\mathrm{cal}}=50$: \GFourSmallFailClosed.
+
+\subsection{Cross-vendor arm and latency}
+On the 60-image subset (30 calibration / 30 test, $\alpha=0.05$ raw threshold), \texttt{gpt-6-luna-decision} reaches FAR \XVLunaFAR{}, accuracy \XVLunaAcc{} (errors \XVLunaErr), versus an internal Decision~2 reference FAR \XVDTwoFAR{} and accuracy \XVDTwoAcc; action agreement is \XVAgreement{} (exploratory, wide CIs). This is consistent with the workflow not being specific to one vendor, but the sample is too small to establish equivalence.
+Repeated latency probes (20 cases $\times$ 5 repeats, fresh calls, $n=100$ per layer) give median/IQR of \LatDTwoMed/\LatDTwoIQR\,ms for Decision~2, \LatVLMMed/\LatVLMIQR\,ms for Vertex \texttt{gemini-3.8-flash}, and \LatEmbMed/\LatEmbIQR\,ms for \texttt{gemini-embedding-2}, with zero probe errors. The valid-run accounting records \TotalAPICalls{} API calls, estimated list-price cost \$\TotalAPICost{}, and \TotalCacheHits{} cache hits; OpenCode Go usage was within the Go Plus plan (\$0 billed) and embedding pricing was not confirmed. An initial run with a missing HTTP User-Agent was rejected by the gateway (HTTP 403) and redone; its cost is excluded from these valid-run numbers and disclosed in the operational report.
+
+\section{Failure Boundaries and Limitations}
+
+Our results must be read with the following boundaries.
+\begin{enumerate}
+  \item \textbf{Synthetic data.} All main results use synthetic forms and policies. The 200-case sample supports 10\,pt-scale paired effects, not fine-grained claims about minority classes (8--16 test items each).
+  \item \textbf{Local OCR and unavailable local judge.} Tesseract~5 was not installed, so local OCR used RapidOCR's CPU default model; Japanese recognition is noisy and disadvantages the OCR+Text baseline. The local e2b endpoint was unavailable in our run, so strict privacy mode depends on fail-closed behavior; only a diagnostic local-rules variant would pass non-confidential cases. Its probe leak count shows why the strict specification remains fail-closed.
+  \item \textbf{Exchangeability and drift.} Conformal FAR control is marginal and requires exchangeability. During a change, exposure is bounded only by audit sampling and SPRT delay; frequent shifts can outpace both (Exp.~G4).
+  \item \textbf{Small samples and conditional risk.} $n_{\min}(0.05)=19$ and $n_{\min}(0.01)=99$; with $n_{\mathrm{cal}}=100$, $\alpha=0.01$ permits zero calibration false approvals and yields small coverage. The guarantee does not bound $P(\mathrm{unsafe}\mid\textsc{approve})$ conditionally.
+  \item \textbf{Protocol simplifications.} PDFs are embedded-text synthetic pages (degradation is applied to PNG media); the latency probe is layer-stratified rather than a full end-to-end repeated run for every baseline; embedding cost is not yet priced; and the cross-vendor arm is exploratory with 30 calibration / 30 test items.
+  \item \textbf{Privacy honesty.} Any standard cloud path transmits media to an external API; only strict privacy mode supports the zero-confidential-egress assertion, and only when local screening is operational.
+\end{enumerate}
+
+\section{Conclusion}
+
+A calibrated multimodal gatekeeper can provide an explicit finite-sample false-approval bound and aggressive automatic contraction, while this pre-registered study also exposes where it does \emph{not} win. The pilot's resolution-scaling hypothesis failed and was retracted in favor of a 512\,px floor plus modality and model escalation. On a pre-registered 200-case synthetic benchmark, the proposed four-layer gatekeeper attains test FAR \GOneProposedFAR{} with coverage \GOneProposedCov{} and accuracy \GOneProposedAcc, but does not significantly beat VLM Direct or OCR+Text Decision (C1/C2 $p=0.375$), raw-threshold A1 is slightly higher on point accuracy, evidence cleansing has no measurable effect (C3 $p=1.0$), and strict privacy fails closed to 0\% coverage when the local e2b judge is unavailable while a local-rules-only diagnostic leaks 20/40 probes. On the positive side, SPRT automatic demotion cuts post-change false approvals from 80 to 28 (Holm $p=1.8\times10^{-15}$), unwritten-policy requests are all deferred (0/30), small calibration samples below $n_{\min}$ are refused, and latency is quantified over repeated probes. The audit bundle, Trust Certificate, CLI/MCP interface and undo bridge make the gatekeeper a concrete, inspectable component rather than a prompt wrapper, and the honest negative results define the next iteration.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}

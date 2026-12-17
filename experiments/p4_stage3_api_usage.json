@@ -1,0 +1,38 @@
+{
+  "max_api_calls": 3000,
+  "api_calls": 1807,
+  "cache_hits": 382,
+  "input_tokens": 2728830,
+  "output_tokens": 102247,
+  "estimated_cost_usd": 1.106633,
+  "by_model": {
+    "gemini-decision-2": {
+      "calls": 946,
+      "input_tokens": 1766638,
+      "output_tokens": 0,
+      "estimated_cost_usd": 0.17666380000000173
+    },
+    "gemini-embedding-2": {
+      "calls": 401,
+      "input_tokens": 101404,
+      "output_tokens": 0,
+      "estimated_cost_usd": 0.0
+    },
+    "gemini-3.8-flash": {
+      "calls": 400,
+      "input_tokens": 728724,
+      "output_tokens": 102247,
+      "estimated_cost_usd": 0.9299692500000003
+    },
+    "gpt-6-luna-decision": {
+      "calls": 60,
+      "input_tokens": 132064,
+      "output_tokens": 0,
+      "estimated_cost_usd": 0.0
+    }
+  },
+  "errors_count": 0,
+  "error_samples": [],
+  "generated_at_utc": "2026-12-17T02:53:18.685810+00:00",
+  "note": "valid runs: run2 (1507 calls) + corrected latency probe (300 calls); includes 300 superseded first latency calls in run2."
+}

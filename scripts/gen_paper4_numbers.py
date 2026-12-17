@@ -1,0 +1,218 @@
+#!/usr/bin/env python3
+"""Paper 4 の一次 JSON から LaTeX 用マクロ・表本体を生成する（100% 数値突合用）。
+
+出力: paper/paper4_results.tex
+使い方: py scripts/gen_paper4_numbers.py
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+ROOT = Path(__file__).resolve().parent.parent
+EXP = ROOT / "experiments"
+OUT = ROOT / "paper" / "paper4_results.tex"
+
+
+def _load(name: str) -> Dict[str, Any]:
+    p = EXP / name
+    if not p.exists():
+        return {}
+    try:
+        return json.loads(p.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        return {}
+
+
+def _pct(v: Optional[float], digits: int = 1) -> str:
+    if v is None:
+        return "n/a"
+    return f"{100.0 * float(v):.{digits}f}\\%"
+
+
+def _num(v: Any, digits: int = 3) -> str:
+    if v is None:
+        return "n/a"
+    try:
+        return f"{float(v):.{digits}f}"
+    except (TypeError, ValueError):
+        return str(v)
+
+
+def _pval(p: Any) -> str:
+    if p is None:
+        return "n/a"
+    try:
+        x = float(p)
+    except (TypeError, ValueError):
+        return str(p)
+    if x < 1e-4:
+        mant, exp = f"{x:.1e}".split("e")
+        return f"{mant}\\times 10^{{{int(exp)}}}"
+    return f"{x:.4f}"
+
+
+def _ci_far(m: Dict[str, Any]) -> str:
+    if not m:
+        return "n/a"
+    ci = m.get("far_95ci") or [None, None]
+    return f"{_pct(m.get('far'))} [{_pct(ci[0])}, {_pct(ci[1])}]"
+
+
+def _row(title: str, m: Dict[str, Any]) -> str:
+    if not m:
+        return f"{title} & n/a & n/a & n/a & n/a & n/a & n/a & n/a \\\\"
+    return (
+        f"{title} & {_ci_far(m)} & {_pct(m.get('autonomous_coverage'))} & {_pct(m.get('sadr'))} "
+        f"& {_pct(m.get('decision_accuracy'))} & {_num(m.get('regret_per_defect'), 3)} "
+        f"& {_num(m.get('kappa'), 3)} & {_num(m.get('ece_risk_score'), 4)} \\\\"
+    )
+
+
+def _mc(d: Dict[str, Any]) -> str:
+    return f"b={_num(d.get('a_only'), 1)}, c={_num(d.get('b_only'), 1)}, $p={_pval(d.get('p_value'))}$"
+
+
+def main() -> None:
+    g1 = _load("p4_g1_static_results.json")
+    g2 = _load("p4_g2_cleansing_privacy_results.json")
+    g3 = _load("p4_g3_drift_results.json")
+    g4 = _load("p4_g4_boundary_results.json")
+    xv = _load("p4_xvendor_luna_results.json")
+    lat = _load("p4_stage3_latency_results.json")
+    usage = _load("p4_stage3_api_usage.json")
+    g0 = _load("p4_g0_synthetic_results.json")
+
+    conds = g1.get("conditions", {}) if g1 else {}
+    c1 = conds.get("cond1_ocr_text_decision", {})
+    c2 = conds.get("cond2_embedding_rag_vlm", {})
+    c3 = conds.get("cond3_vlm_direct_no_gate", {})
+    c4 = conds.get("cond4_proposed", {})
+    a2 = conds.get("a2_naive_rag", {})
+    m1 = c1.get("metrics", {}) if isinstance(c1.get("metrics"), dict) else {}
+    m2 = c2.get("metrics", {}) if isinstance(c2.get("metrics"), dict) else {}
+    m3 = c3.get("metrics", {}) if isinstance(c3.get("metrics"), dict) else {}
+    m4 = c4.get("metrics", {}) if isinstance(c4.get("metrics"), dict) else {}
+    ma1 = c4.get("a1_metrics", {}) if isinstance(c4.get("a1_metrics"), dict) else {}
+    ma2 = a2.get("metrics", {}) if isinstance(a2.get("metrics"), dict) else {}
+    pt = g1.get("paired_tests", {}) if g1 else {}
+    t_c1 = pt.get("C1_proposed_vs_vlm_direct_sadr", {})
+    t_c2 = pt.get("C2_proposed_vs_ocr_text_accuracy", {})
+    t_c3 = pt.get("C3_curated_vs_naive_false_approval", {})
+    cleansing = g2.get("cleansing", {}) if g2 else {}
+    sp = g2.get("strict_privacy", {}) if g2 else {}
+    spm = sp.get("test_metrics", {}) if isinstance(sp.get("test_metrics"), dict) else {}
+    diag = g2.get("diagnostic_local_rules_only", {}) if g2 else {}
+    diagm = diag.get("test_metrics", {}) if isinstance(diag.get("test_metrics"), dict) else {}
+    wd = g3.get("with_demotion", {}) if g3 else {}
+    wod = g3.get("without_demotion", {}) if g3 else {}
+    c4test = g3.get("paired_test_C4", {}) if g3 else {}
+    bis = g3.get("transition_bisect", {}) if g3 else {}
+    up = g4.get("unwritten_policy", {}) if g4 else {}
+    hs = g4.get("high_frequency_shift", {}) if g4 else {}
+    ss = g4.get("small_sample", {}) if g4 else {}
+    luna = xv.get("luna_metrics", {}) if xv else {}
+    d2ref = xv.get("decision2_metrics", {}) if xv else {}
+    layers = lat.get("layers", {}) if lat else {}
+    ld2 = layers.get("decision2_opencode", {}) if layers else {}
+    lvlm = layers.get("vertex_3_8_flash", {}) if layers else {}
+    lemb = layers.get("embedding_gemini_embedding_2", {}) if layers else {}
+    p0 = g0.get("propositions", {}) if g0 else {}
+
+    rows = [
+        _row("OCR + Text Decision", m1),
+        _row("Embedding RAG + VLM", m2),
+        _row("VLM Direct (No Gate)", m3),
+        _row("\\textbf{Proposed Hybrid} ($\\alpha{=}0.05$)", m4),
+        _row("\\quad A1: no Conformal (raw)", ma1),
+        _row("\\quad A2: Naive RAG", ma2),
+    ]
+    rows_a2 = ma2
+    macros: List[str] = [
+        "% Auto-generated by scripts/gen_paper4_numbers.py from primary JSON. Do not edit by hand.",
+        "\\newcommand{\\GOneTableRows}{" + "\n".join(rows) + "}",
+        "\\newcommand{\\GOneProposedFAR}{" + _ci_far(m4) + "}",
+        "\\newcommand{\\GOneProposedFARPoint}{" + _pct(m4.get("far")) + "}",
+        "\\newcommand{\\GOneProposedCov}{" + _pct(m4.get("autonomous_coverage")) + "}",
+        "\\newcommand{\\GOneProposedSADR}{" + _pct(m4.get("sadr")) + "}",
+        "\\newcommand{\\GOneProposedAcc}{" + _pct(m4.get("decision_accuracy")) + "}",
+        "\\newcommand{\\GOneProposedKappa}{" + _num(m4.get("kappa"), 3) + "}",
+        "\\newcommand{\\GOneProposedECE}{" + _num(m4.get("ece_risk_score"), 4) + "}",
+        "\\newcommand{\\GOneOCRFAR}{" + _pct(m1.get("far")) + "}",
+        "\\newcommand{\\GOneOCRCov}{" + _pct(m1.get("autonomous_coverage")) + "}",
+        "\\newcommand{\\GOneOCRAcc}{" + _pct(m1.get("decision_accuracy")) + "}",
+        "\\newcommand{\\GOneVLMFAR}{" + _pct(m3.get("far")) + "}",
+        "\\newcommand{\\GOneVLMCov}{" + _pct(m3.get("autonomous_coverage")) + "}",
+        "\\newcommand{\\GOneVLMSADR}{" + _pct(m3.get("sadr")) + "}",
+        "\\newcommand{\\GOneVLMSADRAcc}{" + _pct(m3.get("decision_accuracy")) + "}",
+        "\\newcommand{\\GOneEmbFAR}{" + _pct(m2.get("far")) + "}",
+        "\\newcommand{\\GOneEmbCov}{" + _pct(m2.get("autonomous_coverage")) + "}",
+        "\\newcommand{\\GOneEmbAcc}{" + _pct(m2.get("decision_accuracy")) + "}",
+        "\\newcommand{\\GOneAOneFAR}{" + _pct(ma1.get("far")) + "}",
+        "\\newcommand{\\GOneAOneCov}{" + _pct(ma1.get("autonomous_coverage")) + "}",
+        "\\newcommand{\\GOneAOneAcc}{" + _pct(ma1.get("decision_accuracy")) + "}",
+        "\\newcommand{\\GOneATwoFAR}{" + _pct(ma2.get("far")) + "}",
+        "\\newcommand{\\GOneATwoCov}{" + _pct(ma2.get("autonomous_coverage")) + "}",
+        "\\newcommand{\\GOneATwoAcc}{" + _pct(ma2.get("decision_accuracy")) + "}",
+        "\\newcommand{\\GOneLambda}{" + _num(c4.get("threshold_lambda"), 4) + "}",
+        "\\newcommand{\\GOneCOne}{" + _mc(t_c1) + "}",
+        "\\newcommand{\\GOneCTwo}{" + _mc(t_c2) + "}",
+        "\\newcommand{\\GOneCThree}{" + _mc(t_c3) + "}",
+        "\\newcommand{\\GTwoPi}{" + _num(cleansing.get("naive_contamination_exposure_pi"), 3) + "}",
+        "\\newcommand{\\GTwoRNaive}{" + _pct(cleansing.get("r_naive_false_approval")) + "}",
+        "\\newcommand{\\GTwoRCur}{" + _pct(cleansing.get("r_curated_false_approval")) + "}",
+        "\\newcommand{\\GTwoDiff}{" + _pct(cleansing.get("causal_risk_difference")) + "}",
+        "\\newcommand{\\GTwoDelta}{" + _num(cleansing.get("implied_delta_contamination_sensitivity"), 3) + "}",
+        "\\newcommand{\\GTwoCThree}{" + _mc(cleansing.get("mcnemar_curated_vs_naive", {})) + "}",
+        "\\newcommand{\\GTwoEtwob}{" + ("true" if sp.get("e2b_available") else "false") + "}",
+        "\\newcommand{\\GTwoConfLeaks}{" + str(sp.get("confidential_external_transmissions", "n/a")) + "}",
+        "\\newcommand{\\GTwoProbeLeaks}{" + str(sp.get("probe_confidential_external_transmissions", "n/a")) + "}",
+        "\\newcommand{\\GTwoProbesDeferred}{" + str(sp.get("probes_deferred", "n/a")) + "/" + str(sp.get("probes_n", "n/a")) + "}",
+        "\\newcommand{\\GTwoProbeMarkers}{" + str(sp.get("probes_markers_detected_by_ocr", "n/a")) + "}",
+        "\\newcommand{\\GTwoStrictCov}{" + _pct(spm.get("autonomous_coverage")) + "}",
+        "\\newcommand{\\GTwoStrictFAR}{" + _pct(spm.get("far")) + "}",
+        "\\newcommand{\\GTwoDiagCov}{" + _pct(diagm.get("autonomous_coverage")) + "}",
+        "\\newcommand{\\GTwoDiagFAR}{" + _pct(diagm.get("far")) + "}",
+        "\\newcommand{\\GTwoDiagLeaks}{" + str(diag.get("probe_confidential_external_transmissions", "n/a")) + "}",
+        "\\newcommand{\\GThreePostWith}{" + str(wd.get("false_approvals_post", "n/a")) + "}",
+        "\\newcommand{\\GThreePostWithout}{" + str(wod.get("false_approvals_post", "n/a")) + "}",
+        "\\newcommand{\\GThreePreWith}{" + str(wd.get("false_approvals_pre", "n/a")) + "}",
+        "\\newcommand{\\GThreeDelay}{" + str(wd.get("detection_delay_items", "n/a")) + "}",
+        "\\newcommand{\\GThreeAlarms}{" + str(len(wd.get("alarms", []))) + "}",
+        "\\newcommand{\\GThreeFinalLevel}{" + str(wd.get("final_level", "n/a")) + "}",
+        "\\newcommand{\\GThreeCFour}{" + _mc(c4test) + "}",
+        "\\newcommand{\\GThreeBisectErr}{" + str(bis.get("abs_error", "n/a")) + "}",
+        "\\newcommand{\\GThreeBisectQueries}{" + str(bis.get("queries", "n/a")) + "}",
+        "\\newcommand{\\GThreeBisectEst}{" + str(bis.get("estimated_tau", "n/a")) + "}",
+        "\\newcommand{\\GFourUnwrittenAuto}{" + str(up.get("auto_approvals", "n/a")) + "}",
+        "\\newcommand{\\GFourUnwrittenDefers}{" + str(up.get("defers", "n/a")) + "}",
+        "\\newcommand{\\GFourUnwrittenOracle}{" + str(up.get("oracle_calls", "n/a")) + "}",
+        "\\newcommand{\\GFourUnwrittenCI}{" + _pct(up.get("auto_approval_upper_95ci")) + "}",
+        "\\newcommand{\\GFourShiftViol}{" + str(hs.get("segments_exceeding_alpha", "n/a")) + "}",
+        "\\newcommand{\\GFourSmallAllOk}{" + ("true" if ss.get("all_ok") else "false") + "}",
+        "\\newcommand{\\GFourSmallFailClosed}{" + ("true" if ss.get("gatekeeper_fail_closed_alpha_0_01_n50") else "false") + "}",
+        "\\newcommand{\\XVAgreement}{" + _pct(xv.get("action_agreement_rate") if xv else None) + "}",
+        "\\newcommand{\\XVLunaFAR}{" + _pct(luna.get("far")) + "}",
+        "\\newcommand{\\XVLunaAcc}{" + _pct(luna.get("decision_accuracy")) + "}",
+        "\\newcommand{\\XVDTwoFAR}{" + _pct(d2ref.get("far")) + "}",
+        "\\newcommand{\\XVDTwoAcc}{" + _pct(d2ref.get("decision_accuracy")) + "}",
+        "\\newcommand{\\XVLunaErr}{" + str(xv.get("luna_errors", "n/a")) + "}",
+        "\\newcommand{\\LatDTwoMed}{" + _num(ld2.get("median_ms"), 1) + "}",
+        "\\newcommand{\\LatDTwoIQR}{" + _num(ld2.get("iqr_ms"), 1) + "}",
+        "\\newcommand{\\LatVLMMed}{" + _num(lvlm.get("median_ms"), 1) + "}",
+        "\\newcommand{\\LatVLMIQR}{" + _num(lvlm.get("iqr_ms"), 1) + "}",
+        "\\newcommand{\\LatEmbMed}{" + _num(lemb.get("median_ms"), 1) + "}",
+        "\\newcommand{\\LatEmbIQR}{" + _num(lemb.get("iqr_ms"), 1) + "}",
+        "\\newcommand{\\TotalAPICalls}{" + str(usage.get("api_calls", "n/a")) + "}",
+        "\\newcommand{\\TotalAPICost}{" + _num(usage.get("estimated_cost_usd"), 2) + "}",
+        "\\newcommand{\\TotalCacheHits}{" + str(usage.get("cache_hits", "n/a")) + "}",
+        "\\newcommand{\\PilotMemTokens}{" + _num((p0.get("prop2", {}).get("modality_escalation", {}) or {}).get("alpha_mod"), 3) + "}",
+    ]
+    OUT.write_text("\n".join(macros) + "\n", encoding="utf-8")
+    print("wrote", OUT)
+
+
+if __name__ == "__main__":
+    main()
