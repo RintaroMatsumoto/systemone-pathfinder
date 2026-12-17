@@ -7,12 +7,13 @@
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25001970.svg)](https://doi.org/10.5281/zenodo.25001970)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25267409.svg)](https://doi.org/10.5281/zenodo.25267409)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25314795.svg)](https://doi.org/10.5281/zenodo.25314795)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25317402.svg)](https://doi.org/10.5281/zenodo.25317402)
 [![Glama MCP Server](https://glama.ai/mcp/servers/RintaroMatsumoto/systemone-pathfinder/badges/score.svg)](https://glama.ai/mcp/servers/RintaroMatsumoto/systemone-pathfinder)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 **Zero-dependency Python library, friendly CLI (`sys1`, `sys1-find`, `sys1-sort`, `sys1-triage`, `sys1-curate`, `sys1-memory`, `sys1-gate`), 4 harmonized Agent Skills, and a unified 17-tool MCP stdio gateway (`sys1 mcp`) for local & cloud native System 1 decision models (`Strands Decider v2`, `Jev`, `Laya`, Google `gemini-decision-1` / `gemini-decision-2`, `gpt-6-luna-decision`).**
 
-> [日本語 README](README_ja.md) | [日本語マニュアル・用語解説](docs/USER_MANUAL_ja.md) | [User Manual (EN)](docs/USER_MANUAL_en.md) | [Paper 1 (LaTeX)](paper/main.tex) | [Paper 2 (LaTeX)](paper/paper2_sort_filing_prerag.tex) | [Paper 3 (LaTeX)](paper/paper3_sleep_memory.tex) | [Paper 4 (LaTeX)](paper/paper4_multimodal_gatekeeper.tex) | [Blog Articles (EN)](articles-en/)
+> [日本語 README](README_ja.md) | [日本語マニュアル・用語解説](docs/USER_MANUAL_ja.md) | [User Manual (EN)](docs/USER_MANUAL_en.md) | [Paper 1 (LaTeX)](paper/main.tex) | [Paper 2 (LaTeX)](paper/paper2_sort_filing_prerag.tex) | [Paper 3 (LaTeX)](paper/paper3_sleep_memory.tex) | [Paper 4 (LaTeX)](paper/paper4_multimodal_gatekeeper.tex) | [Paper 5 (LaTeX)](paper/paper5_visual_search_prerag.tex) | [Blog Articles (EN)](articles-en/)
 
 ---
 
@@ -127,6 +128,6 @@ No global install? Use `uvx` instead of `sys1`:
 - **Paper 2 (Sort, Open-Set Filing, Elicitation & Pre-RAG)**: [paper/paper2_sort_filing_prerag.tex](paper/paper2_sort_filing_prerag.tex) | [Concept DOI: 10.5281/zenodo.25001970](https://doi.org/10.5281/zenodo.25001970) | [Revalidated Report](docs/11_phase5_6_benchmark_report.md)
 - **Paper 3 (Sleep-Time Memory Curation)**: [paper/paper3_sleep_memory.tex](paper/paper3_sleep_memory.tex) | [Concept DOI: 10.5281/zenodo.25267409](https://doi.org/10.5281/zenodo.25267409) | [LongMemEval](docs/21_longmemeval_condition_comparison.md) | [MemoryAgentBench](docs/20_memoryagentbench_report.md)
 - **Paper 4 (Calibrated Multimodal Decision Gatekeeper)**: [paper/paper4_multimodal_gatekeeper.tex](paper/paper4_multimodal_gatekeeper.tex) | [PDF](paper/paper4_multimodal_gatekeeper.pdf) | [Concept DOI: 10.5281/zenodo.25314795](https://doi.org/10.5281/zenodo.25314795) ([v1.0: 25314796](https://doi.org/10.5281/zenodo.25314796)) | [Benchmark Report](docs/25_paper4_benchmark_report.md)
-- **Paper 5 (Vectorless Visual Document Search, Open-Set Visual Filing & Multimodal Pre-RAG Curation)**: [paper/paper5_visual_search_prerag.tex](paper/paper5_visual_search_prerag.tex) | [PDF](paper/paper5_visual_search_prerag.pdf) | [Spec](docs/28_paper5_visual_search_prerag_spec.md) | [Preregistration](docs/29_paper5_eval_prereg.md) | [Benchmark Report](docs/30_paper5_benchmark_report.md) (preprint; DOI pending approval)
+- **Paper 5 (Vectorless Visual Document Search, Open-Set Visual Filing & Multimodal Pre-RAG Curation)**: [paper/paper5_visual_search_prerag.tex](paper/paper5_visual_search_prerag.tex) | [PDF](paper/paper5_visual_search_prerag.pdf) | [Concept DOI: 10.5281/zenodo.25317402](https://doi.org/10.5281/zenodo.25317402) ([v1.0: 25317403](https://doi.org/10.5281/zenodo.25317403)) | [Benchmark Report](docs/30_paper5_benchmark_report.md)
 - **Unified UX / Capability Spec (v0.5.0)**: [docs/26_unified_ux_mcp_skills_spec.md](docs/26_unified_ux_mcp_skills_spec.md)
-- **Test Suite**: Run all 222 stdlib unit tests + 6 pytest tests via `py -m unittest discover -s experiments -p "test_*.py"` and `py -m pytest experiments/test_memoryagentbench_harness.py`.
+- **Test Suite**: Run all 246 stdlib unit tests + 6 pytest tests via `py -m unittest discover -s experiments -p "test_*.py"` and `py -m pytest experiments/test_memoryagentbench_harness.py`.

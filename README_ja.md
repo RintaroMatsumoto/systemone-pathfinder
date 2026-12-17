@@ -1,6 +1,6 @@
 # System 1 Pathfinder v0.6.0（日本語ガイド）
 
-[English README](README.md) | [論文1 (DOI: 10.5281/zenodo.24972909)](https://doi.org/10.5281/zenodo.24972909) | [論文2 (DOI: 10.5281/zenodo.25001970)](https://doi.org/10.5281/zenodo.25001970) | [論文3 (DOI: 10.5281/zenodo.25267409)](https://doi.org/10.5281/zenodo.25267409) | [論文4 (DOI: 10.5281/zenodo.25314795)](https://doi.org/10.5281/zenodo.25314795) | [マニュアル＆用語解説](docs/USER_MANUAL_ja.md)
+[English README](README.md) | [論文1 (DOI: 10.5281/zenodo.24972909)](https://doi.org/10.5281/zenodo.24972909) | [論文2 (DOI: 10.5281/zenodo.25001970)](https://doi.org/10.5281/zenodo.25001970) | [論文3 (DOI: 10.5281/zenodo.25267409)](https://doi.org/10.5281/zenodo.25267409) | [論文4 (DOI: 10.5281/zenodo.25314795)](https://doi.org/10.5281/zenodo.25314795) | [論文5 (DOI: 10.5281/zenodo.25317402)](https://doi.org/10.5281/zenodo.25317402) | [マニュアル＆用語解説](docs/USER_MANUAL_ja.md)
 
 **System 1 Pathfinder** は、Vector DB やタグ付けといった下ごしらえなしに、手元の散らかったフォルダを「探す・並べる・仕分ける・RAG 用に整える」ための Python ライブラリ／CLI／MCP サーバーです。
 
@@ -97,11 +97,12 @@ sys1-curate --dir ./docs --recursive --out-manifest ./rag_manifest.json --provid
   - 第 3 弾（v0.4.0 リリース編）: [articles/v040_release_story.md](articles/v040_release_story.md)
   - 第 4 弾（記憶の睡眠整理編）: [articles/memory-hygiene.md](articles/memory-hygiene.md)
   - 第 5 弾（マルチモーダル承認ゲート編）: [articles/multimodal-decision-gatekeeper.md](articles/multimodal-decision-gatekeeper.md)
+  - 第 6 弾（視覚探索・視覚仕訳・視覚 Pre-RAG 編）: [articles/vectorless-visual-search-prerag.md](articles/vectorless-visual-search-prerag.md)
   - 英語版: [articles-en/](articles-en/)
 - **学術論文（LaTeX・数学的定式化と全実験データ）**:
   - Paper 1（木探索・二分探索・SPRT）: [paper/main.tex](paper/main.tex) | [DOI: 10.5281/zenodo.24972909](https://doi.org/10.5281/zenodo.24972909)
   - Paper 2（デシジョンソート・Open-Set 仕訳・基準特定・Pre-RAG）: [paper/paper2_sort_filing_prerag.tex](paper/paper2_sort_filing_prerag.tex) | [Concept DOI: 10.5281/zenodo.25001970](https://doi.org/10.5281/zenodo.25001970)
   - Paper 3（睡眠型記憶キュレーション）: [paper/paper3_sleep_memory.tex](paper/paper3_sleep_memory.tex) | [Concept DOI: 10.5281/zenodo.25267409](https://doi.org/10.5281/zenodo.25267409)
   - Paper 4（較正済みマルチモーダル承認ゲート）: [paper/paper4_multimodal_gatekeeper.tex](paper/paper4_multimodal_gatekeeper.tex) | [Concept DOI: 10.5281/zenodo.25314795](https://doi.org/10.5281/zenodo.25314795) ([v1.0: 25314796](https://doi.org/10.5281/zenodo.25314796))
-  - Paper 5（Vectorless 視覚文書探索・視覚仕訳・マルチモーダル Pre-RAG）: [paper/paper5_visual_search_prerag.tex](paper/paper5_visual_search_prerag.tex) | [仕様書](docs/28_paper5_visual_search_prerag_spec.md) | [事前登録](docs/29_paper5_eval_prereg.md) | [ベンチマーク報告](docs/30_paper5_benchmark_report.md)（プレプリント・DOI は公開承認待ち）
-- **一次ベンチマークレポート**: [docs/04_benchmark_report.md](docs/04_benchmark_report.md) | [docs/11_phase5_6_benchmark_report.md](docs/11_phase5_6_benchmark_report.md) | [docs/21_longmemeval_condition_comparison.md](docs/21_longmemeval_condition_comparison.md) | [docs/25_paper4_benchmark_report.md](docs/25_paper4_benchmark_report.md)
+  - Paper 5（Vectorless 視覚文書探索・視覚仕訳・マルチモーダル Pre-RAG）: [paper/paper5_visual_search_prerag.tex](paper/paper5_visual_search_prerag.tex) | [Concept DOI: 10.5281/zenodo.25317402](https://doi.org/10.5281/zenodo.25317402) ([v1.0: 25317403](https://doi.org/10.5281/zenodo.25317403))
+- **一次ベンチマークレポート**: [docs/04_benchmark_report.md](docs/04_benchmark_report.md) | [docs/11_phase5_6_benchmark_report.md](docs/11_phase5_6_benchmark_report.md) | [docs/21_longmemeval_condition_comparison.md](docs/21_longmemeval_condition_comparison.md) | [docs/25_paper4_benchmark_report.md](docs/25_paper4_benchmark_report.md) | [docs/30_paper5_benchmark_report.md](docs/30_paper5_benchmark_report.md)
