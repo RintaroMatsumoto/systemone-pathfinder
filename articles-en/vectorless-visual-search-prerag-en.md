@@ -1,5 +1,5 @@
 ---
-title: "All Four Pre-Registered Hypotheses Were Not Supported: Honest Lessons from Vectorless Visual Search, Visual Filing, and Multimodal Pre-RAG (Paper 5)"
+title: "All Four Hypotheses Failed: Honest Lessons from Vectorless Visual Search, Filing, and Pre-RAG (Paper 5)"
 tags: ai, multimodal, rag, python
 published: true
 description: "An honest v1.0 benchmark audit (Paper 5 / systemone-pathfinder v0.6.0) exposing multimodal embedding modality gaps, SPRT recall collapse, uncalibrated visual Open-Set over-rejection, and where visual Pre-RAG actually cuts stale hits from 100% to 0%."
