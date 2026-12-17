@@ -59,6 +59,15 @@ def _format_doctor_text(report: dict) -> str:
     ]
     if dec.get("healthy") is not None:
         lines.append(f"Endpoint Health  : {'OK' if dec['healthy'] else 'UNREACHABLE'}")
+    vs = report.get("visual_search") or {}
+    if vs:
+        lines.append(
+            f"Native Vision v{vs.get('version', '0.6.0')}: "
+            f"{'YES (PNG/PDF >= ' + str(vs.get('image_min_long_edge_px', 512)) + 'px)' if vs.get('decider_native_vision') else 'NO (text-only fallback: skipped_media + local OCR / parent VLM required)'}"
+        )
+        tools = vs.get("tools") or {}
+        if tools:
+            lines.append("Visual Tools     : " + ", ".join(f"{k}={v}" for k, v in tools.items()))
     lines.append("")
     lines.append(rt["summary_ja"])
     lines.append("Routing Rules:")

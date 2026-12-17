@@ -1,0 +1,18 @@
+{
+  "schema_version": "p5-leak-check-1.0",
+  "main_seed": 20261220,
+  "pilot_seed": 20261215,
+  "main_media_sha256_count": 241,
+  "p4_main_media_sha256_count": 382,
+  "p4_pilot_media_sha256_count": 40,
+  "p5_pilot_fixture_sha256_count": 20,
+  "sha256_overlap_count": 0,
+  "overlap_hashes": [],
+  "id_prefix_main": [
+    "v1_tree",
+    "v2_corpus",
+    "v3_inbox",
+    "v4_boundary"
+  ],
+  "passed": true
+}

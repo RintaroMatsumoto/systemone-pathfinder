@@ -29,7 +29,7 @@ from typing import Any, Dict, List, Tuple
 
 from .akinator import AkinatorSearcher, Hypothesis
 from .binary_bayes import ProbabilisticBinarySearch
-from .capabilities import build_capability_report
+from .capabilities import build_capability_report, infer_model_capabilities
 from .config import PathfinderConfig, load_stage3_config, load_stage3_options
 from .criterion_elicitor import CriterionElicitor
 from .decision_filing import DecisionFiler, FolderTreeAdapter
@@ -46,12 +46,22 @@ from .ux_ops import (
     format_skipped_media_note,
     format_sort_plan_friendly,
     load_directory_items,
-    scan_skipped_media,
+    load_directory_items_report,
     undo_last_transaction,
 )
 
 MCP_PROTOCOL_VERSION = "2024-11-05"
-SERVER_INFO = {"name": "systemone-pathfinder", "version": "0.5.0"}
+SERVER_INFO = {"name": "systemone-pathfinder", "version": "0.6.0"}
+
+_INCLUDE_MEDIA_SCHEMA: Dict[str, Any] = {
+    "type": "string",
+    "enum": ["auto", "true", "false"],
+    "description": (
+        "v0.6.0 native visual support: 'auto' (default false here for backward compatibility: use 'auto' to "
+        "load PNG/PDF only when the active decider is multimodal), 'true' force-load media, or 'false' skip media."
+    ),
+    "default": "false",
+}
 
 DEFAULT_SORT_HYPOTHESES: Tuple[Hypothesis, ...] = (
     Hypothesis("chronological", "古い出来事から新しい出来事への時系列順（Chronological order: oldest first）"),
@@ -101,6 +111,7 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
                     "description": "Enable conservative Beta-density SPRT early stopping.",
                     "default": False,
                 },
+                "include_media": _INCLUDE_MEDIA_SCHEMA,
             },
             "required": ["query"],
         },
@@ -176,6 +187,7 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
                 },
                 "recursive": {"type": "boolean", "description": "Include subdirectories.", "default": False},
                 "max_files": {"type": "integer", "description": "Maximum files to sort (recommended <= 40).", "default": 30},
+                "include_media": _INCLUDE_MEDIA_SCHEMA,
             },
             "required": ["directory", "criterion"],
         },
@@ -212,6 +224,7 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
                     "default": ".sys1_undo_log.json",
                 },
                 "max_files": {"type": "integer", "description": "Maximum inbox files to inspect.", "default": 30},
+                "include_media": _INCLUDE_MEDIA_SCHEMA,
             },
             "required": ["inbox_dir", "target_root"],
         },
@@ -310,6 +323,7 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
                     "description": "Hybrid Pre-RAG only: evaluate Stage 3 comparisons in both directions.",
                     "default": False,
                 },
+                "include_media": _INCLUDE_MEDIA_SCHEMA,
             },
             "required": ["directory"],
         },
@@ -427,13 +441,20 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
         top_k = int(arguments.get("top_k", 1))
         scoring_mode = str(arguments.get("scoring_mode", "normalized"))
         use_sprt = bool(arguments.get("use_sprt", False))
+        caps = infer_model_capabilities(cfg.provider, cfg.model, cfg.endpoint)
+        include_media_mode = str(arguments.get("include_media", "false")).strip().lower()
+        if include_media_mode not in ("auto", "true", "false"):
+            raise ValueError("include_media must be 'auto', 'true', or 'false'")
+        use_media = include_media_mode == "true" or (
+            include_media_mode == "auto" and caps.is_multimodal
+        )
 
         sprt = (
             SPRTMonitor(theta0=0.35, theta1=0.55, alpha=0.05, beta=0.10, mode="beta_density")
             if use_sprt
             else None
         )
-        adapter = FileSystemTreeAdapter(root)
+        adapter = FileSystemTreeAdapter(root, include_media=use_media)
         finder = Pathfinder(
             client=client,
             adapter=adapter,
@@ -454,6 +475,10 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
             "api_calls": res.api_calls,
             "total_latency_ms": round(res.total_latency_ms, 1),
             "stopped_by_sprt": res.stopped_by_sprt,
+            "include_media": include_media_mode,
+            "decider_multimodal": caps.is_multimodal,
+            "media_loaded": use_media,
+            "skipped_low_resolution": list(getattr(adapter, "skipped_low_res", [])),
             "targets": [
                 {
                     "path": t.node.node_id,
@@ -510,8 +535,15 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
         recursive = bool(arguments.get("recursive", False))
         max_files = int(arguments.get("max_files", 30))
 
-        items = load_directory_items(directory, recursive=recursive, max_files=max_files)
-        skipped_media = scan_skipped_media(directory, recursive=recursive)
+        caps = infer_model_capabilities(cfg.provider, cfg.model, cfg.endpoint)
+        items, media_report = load_directory_items_report(
+            directory,
+            recursive=recursive,
+            max_files=max_files,
+            include_media=arguments.get("include_media", "false"),
+            capabilities=caps,
+        )
+        skipped_media = media_report["skipped_media"]
         skipped_note = format_skipped_media_note(skipped_media)
         if not items:
             summary = f"対象ディレクトリに並び替え可能なテキストファイルが見つかりませんでした: {directory}"
@@ -538,6 +570,7 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
         out["ux_summary"] = ux_text
         out["skipped_media"] = skipped_media
         out["skipped_media_note"] = skipped_note
+        out["media_report"] = media_report
         out["next_step_hint"] = (
             "並び順をユーザーへ見やすく提示してください。'needs_user_clarification' がある場合は、そのペアだけ確認を促してください。"
         )
@@ -556,8 +589,15 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
         journal_path = Path(str(arguments.get("journal_path", ".sys1_undo_log.json"))).resolve()
         max_files = int(arguments.get("max_files", 30))
 
-        items = load_directory_items(inbox_dir, recursive=False, max_files=max_files)
-        skipped_media = scan_skipped_media(inbox_dir, recursive=False)
+        caps = infer_model_capabilities(cfg.provider, cfg.model, cfg.endpoint)
+        items, media_report = load_directory_items_report(
+            inbox_dir,
+            recursive=False,
+            max_files=max_files,
+            include_media=arguments.get("include_media", "false"),
+            capabilities=caps,
+        )
+        skipped_media = media_report["skipped_media"]
         skipped_note = format_skipped_media_note(skipped_media)
         if not items:
             summary = f"仕訳対象のファイルが見つかりませんでした: {inbox_dir}"
@@ -604,6 +644,7 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
         out["ux_summary"] = ux_text
         out["skipped_media"] = skipped_media
         out["skipped_media_note"] = skipped_note
+        out["media_report"] = media_report
         out["next_step_hint"] = (
             f"移動を完了しました。元に戻したい場合は undo_triage(journal_path='{journal_path}') を呼んでください。"
             if do_apply
@@ -658,8 +699,15 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
         recursive = bool(arguments.get("recursive", True))
         max_files = int(arguments.get("max_files", 80))
 
-        items = load_directory_items(directory, recursive=recursive, max_files=max_files)
-        skipped_media = scan_skipped_media(directory, recursive=recursive)
+        caps = infer_model_capabilities(cfg.provider, cfg.model, cfg.endpoint)
+        items, media_report = load_directory_items_report(
+            directory,
+            recursive=recursive,
+            max_files=max_files,
+            include_media=arguments.get("include_media", "false"),
+            capabilities=caps,
+        )
+        skipped_media = media_report["skipped_media"]
         skipped_note = format_skipped_media_note(skipped_media)
         if not items:
             summary = f"対象ディレクトリに文書が見つかりませんでした: {directory}"
@@ -696,6 +744,7 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
         out["friendly_report"] = report
         out["skipped_media"] = skipped_media
         out["skipped_media_note"] = skipped_note
+        out["media_report"] = media_report
         return out
 
     if name == "suggest_criterion_questions":

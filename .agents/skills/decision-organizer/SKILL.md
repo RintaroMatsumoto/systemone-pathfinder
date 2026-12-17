@@ -13,8 +13,11 @@ description: >-
 
 ## 対応モダリティ・4 象限・他スキルとの境界
 
-- **本スキルの対象**: テキスト系ファイル（`.md` / `.txt` / `.json` / `.csv` / ソースコード等）。
-- **画像・PDF・音声の扱い（無言スキップ禁止）**: フォルダ内に画像・PDF・音声が混ざっていた場合、ツールは `skipped_media` と `skipped_media_note` を返す。対象外ファイルが存在した事実を必ずユーザーへ明示し、添付資料の審査が必要なら `decision-gatekeeper` を案内する（親が VLM なら必要ファイルを直接確認する）。
+- **本スキルの対象**: テキスト系ファイル（`.md` / `.txt` / `.json` / `.csv` / ソースコード等）、および **v0.6.0 のネイティブ視覚整理**（マルチモーダル Decider 利用時の PNG/PDF の並び替え・Open-Set 仕訳・視覚改訂版クラスタリング／ノイズ・機密除外）。
+- **画像・PDF・音声の扱い（無言スキップ禁止）**:
+  - MCP ツール `sort_documents` / `triage_files` / `curate_for_rag` に `include_media="auto"` を渡すと、マルチモーダル Decider（`gemini-decision-2` 等）では PNG/PDF をネイティブ評価する（画像は**長辺 512 px 以上**のみ、512 px 未満は `skipped_low_resolution` として除外報告）。
+  - **テキスト専用 Decider**（`strands-decider-e2b` 等）では `include_media="auto"` は自動的にテキスト専用フォールバックとなり、画像・PDF は読み込まず `skipped_media` / `skipped_media_note` を返す。この場合は対象外ファイルの存在を必ずユーザーへ明示し、ローカル OCR テキスト化・親 VLM での確認・マルチモーダル Decider への切替を案内する（無言スキップ禁止・テキスト専用モデルへ画像を直接送らない fail-closed）。
+  - 既定の `include_media="false"` は従来どおりテキストのみ処理し、`skipped_media` を報告する。添付資料の承認審査が必要なら `decision-gatekeeper` を案内する。
 - **最初に環境確認**: モデル能力やクエリ言語の最適化が必要なときは **`sys1_capabilities`** で確認する。
 - **スキル境界**:
   - 初見フォルダの探索・Git 変化点特定 → `ragless-tree-search`
@@ -43,6 +46,7 @@ description: >-
 | 「散らかったフォルダを片付けて」 | 1. `triage_files(apply=false)`<br>2. 承認後 `apply_triage_moves` | プレビュー確認後に 0 コール適用、完了後は `undo_triage` で戻せる旨を案内 |
 | 「さっきの整理、元に戻して」 | `undo_triage` | 直前の移動バッチを元のパスへ完全復元 |
 | 「社内資料から RAG DB を作りたい」 | `curate_for_rag` | `keep_latest` のみ投入推奨、`skipped_media` があれば件数を明示 |
+| 「画像・スライド資料も混ぜて整理・RAG 化したい」 | `sort_documents` / `triage_files` / `curate_for_rag` + `include_media="auto"` | `sys1_capabilities` で `is_multimodal` を確認。マルチモーダルなら視覚改訂版の最新版特定・ノイズ/機密除外まで実行、テキスト専用なら `skipped_media` を明示して OCR / 親 VLM へ誘導 |
 
 ## 2. CLI コマンド早見表
 

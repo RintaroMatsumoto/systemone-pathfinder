@@ -14,12 +14,14 @@ import json
 import shutil
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
+from .capabilities import ModelCapabilities
+from .client import ContentPart
 from .decision_filing import FilingPlan
 from .decision_sort import SortItem, SortPlan
 from .prerag_curator import CurationPlan
-from .tree_search import DEFAULT_SKIP_DIRS
+from .tree_search import DEFAULT_SKIP_DIRS, DEFAULT_MEDIA_EXTENSIONS, image_long_edge_px, make_media_content_part
 
 SUPPORTED_TEXT_EXTS = {
     ".txt", ".md", ".markdown", ".rst", ".csv", ".tsv", ".json", ".yaml", ".yml",
@@ -63,33 +65,119 @@ def format_skipped_media_note(skipped: Dict[str, int]) -> str:
     )
 
 
-def load_directory_items(
+def _normalize_include_media(value: Any) -> str:
+    """include_media 指定を ``auto`` / ``true`` / ``false`` へ正規化する。"""
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    raw = str(value if value is not None else "false").strip().lower()
+    if raw in ("auto", "true", "false"):
+        return raw
+    if raw in ("1", "yes", "on"):
+        return "true"
+    if raw in ("0", "no", "off", ""):
+        return "false"
+    raise ValueError(f"Unsupported include_media={value!r}; choose 'auto', 'true', or 'false'")
+
+
+def _media_parts_for_file(
+    path: Path,
+    *,
+    min_image_long_edge_px: int = 512,
+) -> Tuple[Tuple[ContentPart, ...], str]:
+    """単一メディアファイルを ContentPart へ変換する。戻り値は (parts, skip_reason)。"""
+    ext = path.suffix.lower()
+    if ext not in DEFAULT_MEDIA_EXTENSIONS:
+        return (), "unsupported"
+    if ext in (".png", ".jpg", ".jpeg", ".webp"):
+        try:
+            data = path.read_bytes()
+        except OSError:
+            return (), "read_error"
+        if ext == ".png":
+            edge = image_long_edge_px(data[:65536])
+            if edge and edge < min_image_long_edge_px:
+                return (), "low_resolution"
+        return make_media_content_part(path), ""
+    if ext == ".pdf":
+        return make_media_content_part(path), ""
+    return (), "unsupported"
+
+
+def load_directory_items_report(
     directory: Path,
     recursive: bool = False,
     max_files: int = 100,
     preview_chars: int = 300,
     full_chars: int = 2400,
-) -> List[SortItem]:
-    """指定ディレクトリ内のテキスト系ファイルを安全に読み込み、SortItem リストとして返す。"""
+    *,
+    include_media: Any = "false",
+    capabilities: Optional[ModelCapabilities] = None,
+    min_image_long_edge_px: int = 512,
+) -> Tuple[List[SortItem], Dict[str, Any]]:
+    """テキスト＋任意メディアを読み込み、SortItem 列と loader レポートを返す（v0.6.0）。"""
+    mode = _normalize_include_media(include_media)
+    decider_mm = bool(capabilities.is_multimodal) if capabilities is not None else None
+    if mode == "false":
+        load_media = False
+    elif mode == "true":
+        load_media = True
+    else:  # auto
+        load_media = bool(decider_mm)
+
     root = directory.resolve()
     if not root.exists() or not root.is_dir():
         raise FileNotFoundError(f"Directory not found: {root}")
 
     candidates: List[Path] = []
     iterator = root.rglob("*") if recursive else root.iterdir()
+    media_exts = DEFAULT_MEDIA_EXTENSIONS if load_media else set()
     for p in sorted(iterator):
         if any(part in DEFAULT_SKIP_DIRS or part.startswith(".") for part in p.relative_to(root).parts):
             continue
         if not p.is_file():
             continue
-        if p.suffix.lower() not in SUPPORTED_TEXT_EXTS and p.suffix != "":
-            continue
-        candidates.append(p)
-        if len(candidates) >= max_files:
-            break
+        ext = p.suffix.lower()
+        if ext in SUPPORTED_TEXT_EXTS or p.suffix == "" or ext in media_exts:
+            candidates.append(p)
+            if len(candidates) >= max_files:
+                break
 
     items: List[SortItem] = []
+    loaded_media = 0
+    skipped_media: Dict[str, int] = {}
+    skipped_low_res: List[str] = []
+
     for p in candidates:
+        rel = p.relative_to(root).as_posix()
+        ext = p.suffix.lower()
+        if ext in DEFAULT_MEDIA_EXTENSIONS:
+            if not load_media:
+                skipped_media[ext] = skipped_media.get(ext, 0) + 1
+                continue
+            parts, reason = _media_parts_for_file(p, min_image_long_edge_px=min_image_long_edge_px)
+            if not parts:
+                skipped_media[ext] = skipped_media.get(ext, 0) + 1
+                if reason == "low_resolution":
+                    skipped_low_res.append(rel)
+                continue
+            loaded_media += 1
+            kind_label = "PDF" if ext == ".pdf" else f"image {rel}"
+            preview = f"[visual media {kind_label}]"
+            items.append(
+                SortItem(
+                    item_id=str(p),
+                    title=rel,
+                    preview_text=preview,
+                    full_text=preview,
+                    metadata={
+                        "path": str(p),
+                        "size_bytes": p.stat().st_size,
+                        "media_type": "pdf" if ext == ".pdf" else "image",
+                    },
+                    content_parts=tuple(parts),
+                )
+            )
+            continue
         try:
             raw = p.read_text(encoding="utf-8", errors="replace").strip()
         except OSError:
@@ -98,7 +186,6 @@ def load_directory_items(
             raw = "(空ファイル)"
         preview = raw[:preview_chars]
         full = raw[:full_chars] if len(raw) <= full_chars else f"{raw[: full_chars // 2]} ... {raw[-(full_chars // 2) :]}"
-        rel = p.relative_to(root).as_posix()
         items.append(
             SortItem(
                 item_id=str(p),
@@ -108,6 +195,45 @@ def load_directory_items(
                 metadata={"path": str(p), "size_bytes": p.stat().st_size},
             )
         )
+
+    if not load_media:
+        # テキスト専用モードでも、読み込み対象上限外のメディアも含め拡張子別に可視化する
+        for ext, cnt in scan_skipped_media(root, recursive=recursive).items():
+            skipped_media.setdefault(ext, cnt)
+
+    report: Dict[str, Any] = {
+        "include_media_requested": mode,
+        "decider_multimodal": decider_mm,
+        "media_loaded": load_media,
+        "loaded_media_count": loaded_media,
+        "skipped_media": skipped_media,
+        "skipped_low_resolution": skipped_low_res,
+    }
+    return items, report
+
+
+def load_directory_items(
+    directory: Path,
+    recursive: bool = False,
+    max_files: int = 100,
+    preview_chars: int = 300,
+    full_chars: int = 2400,
+    *,
+    include_media: Any = "false",
+    capabilities: Optional[ModelCapabilities] = None,
+    min_image_long_edge_px: int = 512,
+) -> List[SortItem]:
+    """指定ディレクトリ内のテキスト系ファイル（include_media 時は画像・PDFも）を読み込む。"""
+    items, _ = load_directory_items_report(
+        directory,
+        recursive=recursive,
+        max_files=max_files,
+        preview_chars=preview_chars,
+        full_chars=full_chars,
+        include_media=include_media,
+        capabilities=capabilities,
+        min_image_long_edge_px=min_image_long_edge_px,
+    )
     return items
 
 

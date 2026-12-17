@@ -1,0 +1,247 @@
+\documentclass[11pt,twocolumn]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage[margin=0.72in]{geometry}
+\usepackage{microtype}
+
+\raggedbottom
+\sloppy
+\setlength{\emergencystretch}{3em}
+\hbadness=10000
+\vbadness=10000
+
+\newtheorem{definition}{Definition}
+\newtheorem{proposition}{Proposition}
+\newtheorem{remark}{Remark}
+
+\input{paper5_results.tex}
+
+\title{Vectorless Visual Document Search, Open-Set Visual Filing,\\ and Multimodal Pre-RAG Curation: Calibrated System~1 Decisions over Unindexed Visual Collections}
+
+\author{
+  Rintaro Matsumoto \\
+  Independent Researcher, Tokyo, Japan \\
+  \texttt{systemone-pathfinder v0.6.0 (MIT License)}
+}
+
+\date{December 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Organizations increasingly store visual documents---charts, flow diagrams, UI screenshots, and scanned forms---that text-only retrieval pipelines either lose or misread, while multimodal embedding indexes add up-front cost and still need clean, current revisions before they can be trusted. We study a calibrated System~1 workflow that keeps the corpus unindexed and uses the zero-output-token decision model \texttt{gemini-decision-2} for three linked tasks: Modality-First visual tree search, Open-Set visual filing, and multimodal Pre-RAG curation. We formalize four propositions: a visual break-even query count $Q^{*}_{\mathrm{vis}}$, a Modality-First routing dominance condition, visual Pre-RAG stale-poisoning reduction with index-cost savings, and Open-Set OOD misplacement control.
+A pre-registered synthetic benchmark with zero SHA-256 overlap against all Paper~4 media evaluates four experiments: a 150-file mixed tree with 32 queries (Exp.~V1), a 64-document stale/duplicate/noise/confidential corpus with 16 VLM QA questions (Exp.~V2), a 45-item visual filing inbox with 15 OOD items (Exp.~V3), and three failure boundaries plus a cross-vendor arm and repeated latency probes (Exp.~V4).
+Under Holm correction the four confirmatory verdicts are: C1 \PfiveCOneVerdict{} (\PfiveCOneHits; Holm $p=\PfiveHolmCOne$), C2 \PfiveCTwoVerdict{} (\PfiveCTwoHits; Holm $p=\PfiveHolmCTwo$), C3 \PfiveCThreeVerdict{} (\PfiveCThreeHits; Holm $p=\PfiveHolmCThree$), and C4 \PfiveCFourVerdict{} (\PfiveCFourHits; Holm $p=\PfiveHolmCFour$). Point estimates still bound the behaviour: visual search reaches visual R@1 \VOneProposedVisualROne{} versus OCR+Text \VOneOCRVisualROne, and visual Pre-RAG reduces stale evidence hits from \VTwoNaiveStale{} to \VTwoVisualStale{} and the indexed database from \VTwoNaiveDB{} to \VTwoVisualDB{} documents, while QA accuracy improves only by one discordant question and therefore does not reach significance. The clean-text layer is flagged OCR-favourable (\PfiveNOneOCRWinText), the one-digit revision boundary was not confirmed (\PfiveNTwoConfirmed; the stimulus contained explicit OLD/NEW labels that made the task too easy), and strict privacy fails closed with zero external transmissions (\PfiveNThreeFailClosed) but zero autonomous coverage. We further disclose that SPRT early stopping collapsed positive visual R@1 to \VOneSprtVisualROne{} and that the cross-vendor arm failed on \VFourXVendorErrors{} of \VFourXVendorN{} queries at the API boundary. All negative results, failed attempts, and cost logs are released with primary JSON and code.
+\end{abstract}
+
+\section{Introduction}
+
+Paper~1 established vectorless tree search with calibrated System~1 decision models and sequential early stopping \cite{matsumoto2026pathfinder}; Paper~2 added content-based decision sorting, Open-Set filing, and zero-manifest Pre-RAG curation \cite{matsumoto2026paper2}; Paper~3 extended the paradigm to sleep-time agent-memory curation \cite{matsumoto2026paper3}; and Paper~4 introduced a multimodal approval gatekeeper with asymmetric conformal risk control, progressive modality escalation, and a 512\,px image floor \cite{matsumoto2026paper4}. The frozen DOIs cited throughout this paper are Paper~1 (DOI: 10.5281/zenodo.24972909), Paper~2 (Concept DOI: 10.5281/zenodo.25001970; v1.1: 10.5281/zenodo.25267795), Paper~3 (Concept DOI: 10.5281/zenodo.25267409; v1.0: 10.5281/zenodo.25267410), and Paper~4 (Concept DOI: 10.5281/zenodo.25314795; v1.0: 10.5281/zenodo.25314796).
+
+This fifth paper moves from approval decisions to visual document retrieval and organization. It asks four research questions. \textbf{RQ1}: In an unindexed mixed directory tree, where does a visual Pathfinder win or lose against OCR+Text, multimodal embedding RAG, and VLM Direct on R@1/R@3, negative-query cost, and per-query cost? \textbf{RQ2}: Does visual Pre-RAG curation improve end-to-end VLM QA over uncurated and OCR-cleaned retrieval while reducing database size? \textbf{RQ3}: Does Open-Set visual filing suppress OOD misfiling while preserving ID accuracy? \textbf{RQ4}: Does the workflow generalize across vendors, and where does it break under low resolution, one-digit slide revisions, and strict privacy fail-closed boundaries?
+
+The contributions are: (i) four formal propositions and an explicit v0.6.0 interface contract with stdlib-only implementation; (ii) a pre-registered, leak-checked synthetic benchmark covering search, Pre-RAG QA, Open-Set filing, boundaries, cross-vendor behaviour, and repeated latency; (iii) a fully reproducible harness with cache, budget ceiling, 429 backoff, token/cost accounting, and sanitized error logs; and (iv) an honest accounting of wins, losses, and failure boundaries synced to a benchmark report.
+
+\section{Related Work}
+
+Retrieval-augmented generation pairs a retriever with a generative model \cite{lewis2020retrieval}. Recent multimodal retrieval embeds page images directly with vision-language models \cite{faysse2024colpali}. Our setting differs in two ways: we keep the corpus unindexed and evaluate a calibrated System~1 decision model with zero output tokens \cite{strandsdecider2026,jev2026}, and we separate retrieval, filing, and preprocessing so that stale revisions, noise, and confidential screens are filtered before ingestion. Sequential probability ratio tests \cite{wald1945sequential} and Bayesian transition search \cite{burnashev1974interval} provide the early-stopping and change-point tools; item-level McNemar tests \cite{mcnemar1947note}, Wilcoxon signed-rank tests \cite{wilcoxon1945individual}, Clopper--Pearson intervals \cite{clopper1934use}, and Holm correction \cite{holm1979simple} follow the statistical protocol of Papers~1--4.
+
+\section{Problem Setting and Formal Propositions}
+
+\subsection{Definitions}
+A collection consists of visual leaves (PNG/JPEG/PDF) and clean-text files organized in a directory tree. A query $q$ either targets a specific leaf $d^{*}(q)$ or is a negative query with no answer. A visual leaf model call receives the text state plus a media part; image tokens are fixed at $T_{\mathrm{img}}=1{,}064$ per image independently of resolution (Paper~4), and PDFs use $T_{\mathrm{pdf}}(p)=557+573p$ tokens for $p$ pages. The minimum accepted image long edge is $L_{\min}=512$\,px.
+
+\subsection{Prop.~1: Visual break-even query count}
+Let $N$ documents contain $N_v=\rho_v N$ visual documents, with embedding price $c_{\mathrm{emb}}$, indexing overhead $o_{\mathrm{idx}}$, decision price $c_{\mathrm{dec}}$, expected visual leaf checks $E[L_{\mathrm{vis}}]$, expected text checks $E[L_{\mathrm{txt}}]$, and SPRT reduction $\gamma_{\mathrm{SPRT}}$. Embedding pre-indexing and retrieval cost
+\begin{equation}
+\begin{aligned}
+C_{\mathrm{idx}}(N)&=N_v\bigl(\bar T_v c_{\mathrm{emb}}+o_{\mathrm{idx}}\bigr)+N_t T_{\mathrm{txt}}c_{\mathrm{emb}},\\
+c_q&=T_q c_{\mathrm{emb}}+o_{\mathrm{ret}},
+\end{aligned}
+\end{equation}
+while a Modality-First visual query costs
+\begin{equation}
+\begin{aligned}
+c_{\mathrm{MF}}={}&E[L_{\mathrm{txt}}]T_{\mathrm{txt}}c_{\mathrm{dec}}\\
+&+(1-\gamma_{\mathrm{SPRT}})E[L_{\mathrm{vis}}]\bigl(\bar T_v+T_q\bigr)c_{\mathrm{dec}}.
+\end{aligned}
+\end{equation}
+The break-even query count is
+\begin{equation}
+Q^{*}_{\mathrm{vis}}=
+\begin{cases}
+\left\lceil \dfrac{C_{\mathrm{idx}}(N)}{c_{\mathrm{MF}}-c_q}\right\rceil, & c_{\mathrm{MF}}>c_q,\\[2mm]
+\infty, & \text{otherwise.}
+\end{cases}
+\label{eq:qstar}
+\end{equation}
+When the decision model is free at the margin (e.g.\ a flat-rate Go Plus plan, $c_{\mathrm{dec}}=0$) and embedding queries have positive cost, the denominator is non-positive and vectorless search is strictly cheaper for every $Q>0$.
+
+\subsection{Prop.~2: Modality-First routing dominance}
+Let $C_{\mathrm{txt}}$ be per-query text routing cost, $C_{\mathrm{vis}}=C_{\mathrm{all}}$ the always-visual cost, and $q_{\mathrm{esc}}$ the fraction of queries escalated to visual evaluation. Then
+\begin{equation}
+C_{\mathrm{MF}}=C_{\mathrm{txt}}+q_{\mathrm{esc}}C_{\mathrm{vis}}<C_{\mathrm{all}}
+\iff q_{\mathrm{esc}}<1-\frac{C_{\mathrm{txt}}}{C_{\mathrm{all}}}.
+\end{equation}
+If the text router has recall $r$ on the visual-requiring set $V$, the worst-case recall loss relative to always-visual evaluation is bounded by $(1-r)\,\mathrm{Recall}_{\mathrm{all}}(V)$.
+
+\subsection{Prop.~3: Visual Pre-RAG poisoning and cost reduction}
+Let $\pi_{\mathrm{stale}}$ be the stale-revision fraction, $\delta_{\mathrm{vis}}$ the stale-induced error probability, and $\rho_{\mathrm{stale}}$ the curation removal rate. Under the stale-poisoning mechanism,
+\begin{equation}
+\begin{aligned}
+R_{\mathrm{naive}}-R_{\mathrm{curated}}&=\pi_{\mathrm{stale}}\,\delta_{\mathrm{vis}}\,\rho_{\mathrm{stale}}\\
+&\ge \pi_{\mathrm{stale,min}}\delta_{\mathrm{vis,min}}\rho_{\mathrm{stale,min}}.
+\end{aligned}
+\end{equation}
+The index reduction ratio is $\Delta N/N = \sum_{k}\pi_k\rho_k$ over duplicates, noise, confidential screens, and stale revisions, and the curated pipeline is cheaper when the saved embedding and QA cost exceeds the curation cost $C_{\mathrm{cur}}$.
+
+\subsection{Prop.~4: Open-Set visual filing}
+Given folder candidates $\mathcal F$, Layer~A routes the top-$M$ folders relatively and Layer~B verifies membership with calibrated absolute \texttt{noul} probabilities and Beta-Density SPRT thresholds $(\tau_{\mathrm{accept}},\tau_{\mathrm{reject}})$. For OOD prevalence $\pi_{\mathrm{ood}}$ and OOD rejection rate $R_{\mathrm{rej}}$,
+\begin{equation}
+P_{\mathrm{mis,ood}}^{\mathrm{open}}=\pi_{\mathrm{ood}}(1-R_{\mathrm{rej}})\le\alpha_{\mathrm{file}},
+\end{equation}
+whereas closed-set nearest-neighbour assignment misplaces every OOD item that enters the inbox.
+
+\section{System Architecture and v0.6.0 Interface}
+
+\textbf{Modality-First visual search.} Directory names, file names, and text layers are scored with text-only \texttt{choice} questions until leaf inspection; only leaf nodes attach media. For PNG/PDF leaves, the adapter builds \texttt{ContentPart.image} or \texttt{ContentPart.pdf}, checks PNG/JPEG long edges in stdlib code, excludes images below 512\,px into \texttt{skipped\_low\_resolution}, and sends PDFs directly rather than splitting pages into PNGs. Beta-SPRT \cite{matsumoto2026pathfinder,wald1945sequential} can stop negative searches early; a configurable leaf-check ceiling prevents unbounded negative-query cost.
+
+\textbf{Open-Set visual filing.} \texttt{DecisionFiler} attaches \texttt{SortItem.content\_parts} to Layer~B membership batches; \texttt{ambiguous} and \texttt{reject\_open\_set} actions are never auto-applied, and the existing undo journal records only confirmed moves.
+
+\textbf{Visual Pre-RAG.} \texttt{PreRAGCurator} hashes text plus media bytes in Stage~0, evaluates visual items one-by-one with media in Stage~2 (noise/personal/confidential exclusion), clusters visual revisions by explicit metadata or normalized titles (or by unsupervised visual embedding similarity in the benchmark harness), and sorts revisions with \texttt{DecisionSorter} where both compared items carry media parts.
+
+\textbf{Backward-compatible surface.} \texttt{SortItem.content\_parts} defaults to an empty tuple. \texttt{include\_media} accepts \texttt{"auto"} (load media only when \texttt{ModelCapabilities.is\_multimodal} is true), \texttt{"true"}, and \texttt{"false"} (default, preserving v0.5.0 behaviour). MCP tools \texttt{search\_tree}, \texttt{sort\_documents}, \texttt{triage\_files}, and \texttt{curate\_for\_rag} expose the option and return \texttt{media\_report} / \texttt{skipped\_media}. \texttt{sys1 doctor} reports \texttt{Native Vision v0.6.0} and tool modes. On a text-only decider such as \texttt{strands-decider-e2b}, \texttt{include\_media="auto"} does not load media, reports \texttt{skipped\_media}, and requires local OCR, a parent VLM, or a multimodal decider; media is never silently dropped or sent to a text-only model.
+
+\section{Experimental Protocol}
+
+All data are synthetic and generated with fixed seeds (\texttt{p5\_main\_media\_generator.py}). A SHA-256 intersection check against all Paper~4 main/pilot media and the Paper~5 Stage~0 fixture reports \PfiveLeakOverlap{} overlapping files (\texttt{passed=\PfiveLeakPassed}). The frozen specification and evaluation pre-registration are \texttt{docs/28} and \texttt{docs/29}. Four confirmatory tests C1--C4 use item-level exact McNemar tests and Holm correction; binomial proportions carry Clopper--Pearson 95\% CIs; continuous paired metrics use Wilcoxon signed-rank tests; latency uses repeated probes (5 inputs $\times$ 4 repeats per layer).
+
+\textbf{Exp.~V1} uses 150 files (60 visual: 40 PNG and 20 visual PDFs; 90 clean-text including 8 READMEs) in 8 topic folders and 32 queries (12 visual-target, 12 clean-text-target, 8 negative). Conditions are Proposed Visual System~1 (\texttt{gemini-decision-2}), OCR+Text System~1 (RapidOCR/PDF text extraction), Multimodal Embedding RAG (\texttt{gemini-embedding-2} cosine Top-3), VLM Direct (\texttt{gemini-3.8-flash} given four contact sheets and a file listing), and a cheap VLM control (\texttt{gemini-3.5-flash-lite}, visual subset). \textbf{Exp.~V2} uses 64 visual slides (10 topics $\times$ 4 revisions, 8 exact duplicates, 8 noise images, 8 confidential screens) and 16 QA questions, comparing Naive RAG, OCR-Cleaned RAG, and Proposed Visual Pre-RAG with \texttt{gemini-3.8-flash} QA. \textbf{Exp.~V3} files 45 items (30 ID across four folders, 15 OOD: personal notes, memes, confidential screens) against 12 folder samples, comparing closed-set embedding NN, OCR+Text DecisionFiler, and Proposed Visual DecisionFiler. \textbf{Exp.~V4} probes 12 resolution/font/rotation cases against matched controls (C4), 10 one-digit revision pairs in both orders, 20 strict-privacy probes, an 8-query cross-vendor arm with \texttt{gpt-6-luna-decision}, and latency. Only allow-listed models were called; high-price Pro-tier models were prohibited.
+
+\section{Results}
+
+\subsection{Exp.~V0: synthetic verification (API cost \$0)}
+Fixed-seed synthetic checks (API cost \$0) confirm all four propositions and the three failure boundaries (\texttt{\PfiveVZeroPassed}; Prop.~1 list-price $Q^{*}_{\mathrm{vis}}=\PfiveVZeroQStar$ on the 150-document example, with $Q^{*}_{\mathrm{vis}}=\infty$ under zero decision price). The Stage~0 independent API pilot was not executed in this workspace; design constants were inherited from Paper~4 Stage~0 (1{,}064 image tokens, 512\,px floor, PDF $557+573p$ tokens), and the Stage~0 fixture (seed \texttt{20261215}) was used only for leak checking. This gap is disclosed again in the limitations and benchmark report \S9.
+
+\subsection{Exp.~V1: Vectorless visual tree search}
+
+\begin{table*}[t]
+\centering
+\caption{Exp.~V1 test results. R@1/R@3 are over the corresponding layer; negative abstain is the fraction of negative queries where no leaf passed the sufficiency threshold. Calls and input tokens are means over the visual layer.}
+\label{tab:v1}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Condition & Visual R@1 [95\% CI] & Visual R@3 & Text R@1 & Neg.\ abstain & Mean calls & Mean tokens \\
+\midrule
+\VOneTableRows
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Table~\ref{tab:v1} reports Exp.~V1. The confirmatory comparison C1 (Proposed vs.\ OCR+Text on the 12 visual queries) is \PfiveCOneVerdict{}: \PfiveCOneHits{} and \VOneCOne{} (Holm $p=\PfiveHolmCOne$). The proposed system reaches visual R@1 \VOneProposedVisualROne{} (\VOneProposedVisualROneCI) and R@3 \VOneProposedVisualRThree{} at \VOneProposedVisualCalls{} calls and \VOneProposedVisualTokens{} input tokens per visual query, versus OCR+Text R@1 \VOneOCRVisualROne{} (\VOneOCRVisualROneCI), R@3 \VOneOCRVisualRThree{}, and \VOneOCRVisualCalls{} calls. On the clean-text layer, Proposed reaches R@1 \VOneProposedTextROne{} at \VOneProposedTextCalls{} calls while OCR+Text reaches \VOneOCRTextROne{} at \VOneOCRTextCalls{} calls; the pre-declared negative condition N1 (OCR wins or ties on clean text) is \PfiveNOneOCRWinText. Embedding RAG reaches visual R@1 \VOneEmbedVisualROne{} and R@3 \VOneEmbedVisualRThree{}, with embedding mode \VOneEmbeddingMode; as a closed-set retriever it always returns a nearest neighbour on negative queries, so its negative abstain rate is reported in the table. VLM Direct reaches visual R@1 \VOneVLMDirectVisualROne{} and the cheap lite control \VOneLiteVisualROne{}. SPRT reduces negative-query mean calls from \VOneNoSprtNegCalls{} to \VOneSprtNegCalls{} (early stopping on \VOneSprtStopped{} queries), and the proposed negative abstention rate is \VOneProposedNegAbstain. However, the same SPRT configuration collapses positive visual R@1 to \VOneSprtVisualROne{} (McNemar $p=\VOneSprtPairedP$ versus SPRT-off \VOneProposedVisualROne), which disqualifies aggressive early stopping for positive visual queries without recalibration. Measured index tokens \VOneIndexTokens{} and visual query tokens \VOneQueryTokens{} give a list-price sensitivity $Q^{*}_{\mathrm{vis}}=\VOneQStarList$ (the Go Plus plan is \$0 at the margin; the full audit and $Q^{*}$ sensitivity inputs are in the primary JSON).
+
+\subsection{Exp.~V2: visual Pre-RAG and end-to-end VLM QA}
+
+\begin{table*}[t]
+\centering
+\caption{Exp.~V2 results (16 QA questions). Stale hit rate is the fraction of questions whose top-3 evidence contains a superseded revision of the topic. DB size is the number of documents indexed/kept for QA.}
+\label{tab:v2}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Condition & QA accuracy [95\% CI] & Stale hit rate [95\% CI] & DB size & Curation calls \\
+\midrule
+\VTwoTableRows
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Table~\ref{tab:v2} reports Exp.~V2. C2 (Visual Pre-RAG vs.\ Naive RAG QA accuracy) is \PfiveCTwoVerdict{} (\PfiveCTwoHits; \VTwoCOne; Holm $p=\PfiveHolmCTwo$). Naive RAG answers \VTwoNaiveAcc{} with stale hit rate \VTwoNaiveStale{} over \VTwoNaiveDB{} documents; Visual Pre-RAG answers \VTwoVisualAcc{} with stale hit rate \VTwoVisualStale{} over \VTwoVisualDB{} kept documents (curation calls \VTwoVisualCalls, unsupervised visual clusters \VTwoVisualClusters); OCR-Cleaned RAG answers \VTwoOCRrAcc{} over only \VTwoOCRrDB{} kept documents. The OCR-text curation path merged all topics into a single cluster and archived nine of ten latest topics, a clear text-only clustering failure that explains its QA collapse; the paired stale-hit test for naive versus visual curation gives \VTwoStaleTest. Where visual Pre-RAG fails to improve QA significantly, we report the negative result rather than selecting a favourable subset.
+
+\subsection{Exp.~V3: Open-Set visual filing}
+
+\begin{table*}[t]
+\centering
+\caption{Exp.~V3 results (45 inbox items: 30 ID, 15 OOD). Correct handling = ID assigned to the true folder or OOD rejected as \texttt{reject\_open\_set}. ID accuracy is over 30 ID items; OOD misplacement is over 15 OOD items.}
+\label{tab:v3}
+\scriptsize
+\setlength{\tabcolsep}{2pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Condition & Correct handling [95\% CI] & ID accuracy & ID coverage & OOD misplace [95\% CI] & Ambig. & Calls \\
+\midrule
+\VThreeTableRows
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+Table~\ref{tab:v3} reports Exp.~V3. C3 (Proposed Visual DecisionFiler vs.\ closed-set Embedding NN on correct handling) is \PfiveCThreeVerdict{} (\PfiveCThreeHits; \VThreeCOne; Holm $p=\PfiveHolmCThree$). Proposed reaches correct handling \VThreeVisualCorrect, ID accuracy \VThreeVisualID, ID assignment coverage \VThreeVisualIDCoverage, OOD misplacement \VThreeVisualOOD, and \VThreeVisualCalls{} calls per item; closed-set embedding NN reaches \VThreeEmbedCorrect{} correct handling with OOD misplacement \VThreeEmbedOOD; OCR+Text reaches \VThreeOCRrCorrect. Because the closed-set baseline cannot reject an OOD item, its OOD misplacement is structurally maximal; the informative question is whether the visual Open-Set filer preserves ID accuracy while rejecting OOD. It does not: the visual filer rejects OOD perfectly but over-rejects 23 of 30 ID items as not belonging, so its ID accuracy is far below the OCR+Text filer. This negative result demonstrates that the text-tuned membership thresholds ($\tau_{\mathrm{accept}}=0.60$, $\tau_{\mathrm{reject}}=0.40$) are not calibrated for multimodal membership probabilities and require visual calibration before production use.
+
+\subsection{Exp.~V4: failure boundaries, cross-vendor arm, and latency}
+
+\textbf{Boundary 1 (low resolution, tiny font, rotated scans).} On 12 matched cases, the 512\,px-or-larger control answers \VFourBOneControl{} (\VFourBOneControlCI) while the degraded version answers \VFourBOneDegraded{} (\VFourBOneDegradedCI); C4 paired test gives \VFourBOneCFour{} (Holm $p=\PfiveHolmCFour$). The mean noul probability falls from \VFourBOneMeanControlProb{} to \VFourBOneMeanDegradedProb{}, but the binary threshold decision is unchanged, so the resolution degradation boundary is \PfiveCFourVerdict{} in this design. The product guard excludes PNGs below 512\,px before any API call; this experiment sends degraded images only as a boundary probe.
+
+\textbf{Boundary 2 (one-digit revision differences).} On 10 pairs compared in both orders, accuracy without symmetry is \VFourBTwoNoSym{} and with symmetric averaging \VFourBTwoSym; directional consistency is \VFourBTwoConsistency. Under the pre-registered threshold of 0.6, the microscopic revision failure boundary is \VFourBTwoConfirmed{} (N2=\PfiveNTwoConfirmed). This null result must not be read as evidence that one-digit revision comparison is robust: the generated slides carried explicit OLD/NEW words and version numbers in the footer, which the model read reliably in both orders. A stricter stimulus with only a one-digit numeric or footer change and no lexical cue is required to probe the intended boundary.
+
+\textbf{Boundary 3 (strict privacy).} With a cloud decider in \texttt{strict\_privacy} mode, \VFourBThreeBlocked{} of \VFourBThreeProbes{} probes were blocked before egress, external transmissions were \VFourBThreeLeaks, and autonomous coverage was \VFourBThreeCoverage; fail-closed is \VFourBThreeFailClosed{} (N3=\PfiveNThreeFailClosed). Local OCR detected visible confidentiality markers on \VFourBThreeMarkers{} of \VFourBThreeMarkerTotal{} confidential probes. Fail-closed privacy is safe but cannot autonomously process confidential items without a local visual component.
+
+\textbf{Cross-vendor arm.} On \VFourXVendorN{} V1 visual queries, \texttt{gpt-6-luna-decision} failed on \VFourXVendorErrors{} queries at the API boundary (HTTP 400 Bad Request and media-token assertion failures with 715--719 input tokens below 1{,}000). The R@1 of \VFourXVendorROne{} and agreement of \VFourXVendorAgreement{} are therefore \emph{not} valid accuracy estimates (valid measurement flag: \PfiveXVendorValid); visual cross-vendor generalization remains untested.
+
+\textbf{Repeated latency probe.} Layer median/IQR latencies are \LatDecisionMed/\LatDecisionIQR\,ms for \texttt{gemini-decision-2} with images, \LatFlashMed/\LatFlashIQR\,ms for Vertex \texttt{gemini-3.8-flash}, and \LatEmbedMed/\LatEmbedIQR\,ms for \texttt{gemini-embedding-2} (n=20 per layer, fresh calls).
+
+\subsection{Confirmatory summary and cost audit}
+
+\begin{table*}[t]
+\centering
+\caption{Holm--Bonferroni corrected confirmatory tests C1--C4.}
+\label{tab:holm}
+\scriptsize
+\begin{tabular}{@{}p{0.45\textwidth}lll@{}}
+\toprule
+Test & Raw $p$ & Holm-adjusted $p$ & Significant (0.05) \\
+\midrule
+\PfiveHolmRows
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Table~\ref{tab:holm} summarises the four confirmatory tests. Valid-run totals reconstructed from unique response-cache records plus uncached latency probes give \PfiveTotalCalls{} successful API calls (\PfiveCacheHits{} cache hits observed in the final session), \PfiveTotalInputTokens{} input tokens, \PfiveTotalOutputTokens{} output tokens, and an estimated list-price cost of \$\PfiveTotalCost{} (OpenCode Go is flat-rate \$0; embedding unit pricing is unconfirmed and counted as zero). \PfiveErrorsCount{} retry/error events in the final session (embedding 502 retry, Vertex 429 retries, and Luna media errors) are recorded in the audit. The cumulative audit also discloses earlier failed attempts: a first attempt failed before V1 API calls after a single multimodal-embedding probe (1 call, 258 tokens; harness argument bug, fixed before rerun); a second attempt failed after 305 calls and 117{,}378 input tokens with 31 errors because 1-page image PDFs returned 716--729 input tokens below the 1{,}000 media-token assertion; a one-call diagnostic confirmed that the regenerated 2-page PDFs return 1{,}281 input tokens; a third attempt was interrupted after 1{,}175 calls, 450{,}401 input tokens, and 41 errors by embedding HTTP 429 rate limiting, and a one-call quota probe (2 tokens) confirmed recovery after serialization and backoff were added. All failed/retried attempts are included in \texttt{p5\_stage3\_cumulative\_audit.json} and the benchmark report \S9; valid-run totals are in \texttt{p5\_stage3\_api\_usage.json}.
+
+\section{Failure Boundaries and Limitations}
+
+\begin{enumerate}
+  \item \textbf{Synthetic data.} All documents, receipts, invoices, charts, memes, and confidential screens are generated with fixed seeds; no real organizational or personal data are included. The results establish feasibility and failure modes, not deployment accuracy on real scans.
+  \item \textbf{Stage~0 pilot gap.} The independent Paper~5 Stage~0 API pilot was not performed in this workspace; constants were inherited from Paper~4 Stage~0 and Stage~0 served as a leak-check fixture. Visual revision sensitivity and embedding similarity distributions were measured only in the main experiments.
+  \item \textbf{Embedding pricing and multimodal support.} The probe found \texttt{gemini-embedding-2} media embedding supported; however embedding unit price is unconfirmed, so cost comparisons are list-price sensitivities and embedding is costed at zero. The embedding baseline also receives multiple pages/images where supported, and any API incompatibility triggers a documented OCR-text fallback.
+  \item \textbf{VLM Direct contact sheets.} VLM Direct receives 4 contact sheets with small thumbnails; this is a fair no-tree baseline but may understate a VLM's performance on individual full-size images. It does not use the Vision Pathfinder's sequential leaf inspection.
+  \item \textbf{OCR and Japanese recognition.} Local OCR uses RapidOCR CPU defaults. Its recognition of Japanese seals and small fonts is imperfect; OCR baselines are therefore conservative on scanned forms.
+  \item \textbf{Clustering threshold.} Visual revision clustering uses an unsupervised cosine threshold of 0.90 on visual embeddings. Wrong clusters (merged topics or split revisions) can directly hurt Pre-RAG QA and DB size; the measured cluster sizes are released in primary JSON.
+  \item \textbf{Resolution floor.} Images below 512\,px are excluded by the product path; the boundary experiment sends them deliberately to measure degradation. Tiny fonts and rotated scans remain hard even at 512\,px and belong to the documented boundary.
+  \item \textbf{Privacy boundary.} Strict privacy with a cloud decider blocks all requests and therefore provides zero autonomous coverage. A local multimodal component would be required to process confidential visual documents without egress.
+  \item \textbf{Cross-vendor sample and failure.} The \texttt{gpt-6-luna-decision} arm uses 8 visual queries and every query errored with HTTP 400 or a media-token assertion failure; it provides no valid visual cross-vendor measurement and does not establish vendor equivalence.
+  \item \textbf{SPRT early stopping can destroy recall.} With the preregistered conservative SPRT thresholds, negative-query calls fall sharply but positive visual R@1 collapses from \VOneProposedVisualROne{} to \VOneSprtVisualROne. Early stopping should be restricted or recalibrated before use on positive visual queries.
+  \item \textbf{Visual filing over-rejection.} The visual Open-Set filer rejects all OOD items but also rejects most ID items because the membership thresholds are calibrated for text probabilities; this is a calibration failure boundary, not evidence that visual filing is inherently inferior.
+  \item \textbf{Boundary 2 stimulus leakage.} The one-digit revision stimuli contained explicit OLD/NEW footer words and thus over-facilitated the task; the unconfirmed N2 verdict does not establish robustness for true one-digit differences.
+  \item \textbf{OCR-cleaned RAG clustering.} Text-only bigram clustering merged all topics into one cluster on OCR text, causing the OCR-cleaned baseline to lose nine of ten latest topics. This baseline is therefore a lower bound for text-only curation rather than a fully tuned text system.
+  \item \textbf{Embedding retrieval gap.} The multimodal embedding probe succeeded, but image embeddings retrieved only 0\% of visual targets (text-layer R@1 was 100\%). Modality alignment for this embedding model is a boundary of the comparison as configured.
+\end{enumerate}
+
+\section{Conclusion}
+
+We presented a calibrated System~1 visual document workflow that operates without a pre-built index, attaches media only at visual leaves, rejects out-of-set items in filing, and curates stale/duplicate/noise/confidential visual documents before RAG ingestion. Four formal propositions and a pre-registered synthetic benchmark (Exp.~V1--V4) with SHA-256 leak check and full audit were released with the v0.6.0 stdlib-only implementation. The confirmatory outcomes are reported as measured and do not reach significance after Holm correction: C1 is \PfiveCOneVerdict{} (Holm $p=\PfiveHolmCOne$), C2 is \PfiveCTwoVerdict{} (Holm $p=\PfiveHolmCTwo$), C3 is \PfiveCThreeVerdict{} (Holm $p=\PfiveHolmCThree$), and C4 is \PfiveCFourVerdict{} (Holm $p=\PfiveHolmCFour$). Secondary metrics show real behaviour: visual Pre-RAG removes stale hits (\VTwoNaiveStale{} to \VTwoVisualStale) and shrinks the index (\VTwoNaiveDB{} to \VTwoVisualDB), while its QA gain is one question and non-significant. Clean-text OCR remains a winning baseline (\PfiveNOneOCRWinText), the one-digit revision boundary was not confirmed on an over-explicit stimulus (\PfiveNTwoConfirmed), strict privacy fails closed with zero egress (\PfiveNThreeFailClosed) but zero autonomous coverage, SPRT early stopping collapses positive recall (\VOneSprtVisualROne), and the cross-vendor arm failed on all \VFourXVendorErrors{} queries. These negative and boundary results define where visual System~1 decisions should be augmented with OCR, local visual models, calibrated membership thresholds, or human review rather than trusted blindly.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}

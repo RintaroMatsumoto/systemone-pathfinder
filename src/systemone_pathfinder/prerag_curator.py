@@ -22,7 +22,7 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass
 from typing import Any, Dict, List, Literal, Optional, Sequence, Tuple
 
-from .client import DecisionClient
+from .client import ContentPart, DecisionClient, StateInput
 from .decision_sort import DecisionSorter, SortItem, SortPlan
 
 logger = logging.getLogger(__name__)
@@ -145,6 +145,35 @@ def _char_bigrams(text: str) -> List[str]:
     toks = [cleaned[i : i + 2] for i in range(max(0, len(cleaned) - 1))]
     toks.extend(re.findall(r"[a-z0-9]{2,}", text.lower()))
     return toks
+
+
+_VERSION_SUFFIX_RE = re.compile(r"(?:[\s_\-]*(?:v\d+|rev\.?\d+|r\d+|old|draft|final|最新|旧版|改訂\d*))+$", re.IGNORECASE)
+
+
+def visual_revision_group_key(item: SortItem) -> str:
+    """視覚添付アイテムの改訂クラスタキー（明示 visual_group 優先、無ければ版表記を除いた題名）。"""
+    explicit = str(item.metadata.get("visual_group", "") or "").strip().lower()
+    if explicit:
+        return explicit
+    stem = re.sub(r"\.[A-Za-z0-9]{1,5}$", "", item.title.strip().lower())
+    stem = _VERSION_SUFFIX_RE.sub("", stem)
+    stem = re.sub(r"\.[A-Za-z0-9]{1,5}$", "", stem)
+    return stem or item.item_id.lower()
+
+
+def cluster_items_with_media(items: Sequence[SortItem], sim_threshold: float = 0.28) -> List[List[SortItem]]:
+    """テキストは bi-gram 類似度、視覚添付は改訂グループキーで教師なしクラスタリングする。"""
+    video = [it for it in items if it.has_media]
+    text = [it for it in items if not it.has_media]
+    groups: List[List[SortItem]] = []
+    if video:
+        grouped: Dict[str, List[SortItem]] = {}
+        for it in video:
+            grouped.setdefault(visual_revision_group_key(it), []).append(it)
+        groups.extend(grouped.values())
+    if text:
+        groups.extend(cluster_items_unsupervised(text, sim_threshold=sim_threshold))
+    return groups
 
 
 def cluster_items_unsupervised(
@@ -288,7 +317,8 @@ class PreRAGCurator:
 
         for it in items:
             raw_body = (it.full_text or it.preview_text).strip()
-            if len(raw_body) < 10:
+            media = [p for p in it.content_parts if p.kind != "text"]
+            if len(raw_body) < 10 and not media:
                 noise_count += 1
                 decisions.append(
                     CurationDecision(
@@ -300,7 +330,11 @@ class PreRAGCurator:
                     )
                 )
                 continue
-            digest = hashlib.sha256(raw_body.encode("utf-8")).hexdigest()
+            hash_parts = [raw_body.encode("utf-8")]
+            for part in media:
+                hash_parts.append(part.kind.encode("utf-8"))
+                hash_parts.append(hashlib.sha256(part.data or b"").digest())
+            digest = hashlib.sha256(b"|".join(hash_parts)).hexdigest()
             if digest in seen_hashes:
                 dup_count += 1
                 decisions.append(
@@ -318,10 +352,26 @@ class PreRAGCurator:
             stage0_passed.append(it)
 
         # Stage 2: 親文書単位の並列 noul による価値・機密ゲート
+        # v0.6.0: 視覚添付アイテムは 1 件ずつ ContentPart を添付してネイティブ評価する。
         stage2_t0 = time.perf_counter()
         kept_stage2: List[Tuple[SortItem, float]] = []
-        for start in range(0, len(stage0_passed), self._batch_size):
-            batch = stage0_passed[start : start + self._batch_size]
+        work_units: List[List[SortItem]] = []
+        text_buffer: List[SortItem] = []
+        for it in stage0_passed:
+            if it.has_media:
+                if text_buffer:
+                    work_units.append(text_buffer)
+                    text_buffer = []
+                work_units.append([it])
+            else:
+                text_buffer.append(it)
+                if len(text_buffer) >= self._batch_size:
+                    work_units.append(text_buffer)
+                    text_buffer = []
+        if text_buffer:
+            work_units.append(text_buffer)
+
+        for batch in work_units:
             if api_calls >= self._max_api_calls:
                 for it in batch:
                     kept_stage2.append((it, 0.5))
@@ -341,7 +391,11 @@ class PreRAGCurator:
                 }
                 for i, it in enumerate(batch)
             }
-            resp = self._client.decide(state=state, questions=questions)
+            media_parts: List[ContentPart] = []
+            for it in batch:
+                media_parts.extend(p for p in it.content_parts if p.kind != "text")
+            state_input: StateInput = [ContentPart.text_part(state), *media_parts] if media_parts else state
+            resp = self._client.decide(state=state_input, questions=questions)
             api_calls += 1
             total_in_tok += resp.input_tokens
             total_out_tok += resp.output_tokens
@@ -371,7 +425,7 @@ class PreRAGCurator:
         stage2_in_tok = total_in_tok
 
         keep_prob_map = {it.item_id: p for it, p in kept_stage2}
-        clusters = cluster_items_unsupervised(
+        clusters = cluster_items_with_media(
             [it for it, _ in kept_stage2],
             sim_threshold=self._cluster_sim_threshold,
         )

@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 from .calibration import apply_binary_temperature_scaling, clip_prob
-from .client import DecisionClient
+from .client import ContentPart, DecisionClient, StateInput
 
 logger = logging.getLogger(__name__)
 
@@ -30,13 +30,23 @@ class _BudgetExceeded(Exception):
 
 @dataclass(frozen=True)
 class SortItem:
-    """ソート対象アイテム。"""
+    """ソート対象アイテム。
+
+    ``content_parts`` は v0.6.0 の後方互換マルチモーダル拡張であり、既定は空タプル。
+    画像・PDF を添付する場合のみ ``ContentPart.image/pdf`` を格納する。
+    """
 
     item_id: str
     title: str
     preview_text: str
     full_text: str
     metadata: Dict[str, Any] = field(default_factory=dict)
+    content_parts: Tuple[ContentPart, ...] = ()
+
+    @property
+    def has_media(self) -> bool:
+        """非テキストの ContentPart を 1 つ以上持つか。"""
+        return any(p.kind != "text" for p in self.content_parts)
 
 
 @dataclass(frozen=True)
@@ -644,7 +654,8 @@ class DecisionSorter:
                     }
                     for idx, p in uncached
                 }
-                resp = self._call_client(state, questions)
+                state_with_media = self._attach_media(state, [item] + [p for _, p in uncached])
+                resp = self._call_client(state_with_media, questions)
                 ambiguous_to_escalate: List[Tuple[int, SortItem]] = []
                 for idx, p in uncached:
                     raw_p = self._extract_noul(resp.answers.get(f"before_{idx}", {}))
@@ -699,7 +710,9 @@ class DecisionSorter:
                 }
                 for i, (a, b) in enumerate(batch)
             }
-            resp = self._call_client(state, questions)
+            media_items = [it for pair in batch for it in pair]
+            state_with_media = self._attach_media(state, media_items)
+            resp = self._call_client(state_with_media, questions)
 
             to_escalate: List[Tuple[SortItem, SortItem]] = []
             for i, (a, b) in enumerate(batch):
@@ -760,7 +773,8 @@ class DecisionSorter:
                 "instructions": f"Under the Criterion, should A '{a.title}' come BEFORE B '{b.title}'?",
             }
         }
-        resp = self._call_client(state, questions)
+        state_with_media = self._attach_media(state, [a, b])
+        resp = self._call_client(state_with_media, questions)
         raw_p = self._extract_noul(resp.answers.get("cmp", {}))
         return self._calibrate_prob(raw_p), stage
 
@@ -806,7 +820,8 @@ class DecisionSorter:
             for i, (a, b) in enumerate(batch)
         }
         try:
-            resp = self._call_client(state, questions)
+            media_items = [it for pair in batch for it in pair]
+            resp = self._call_client(self._attach_media(state, media_items), questions)
         except _BudgetExceeded:
             return
         for i, (a, b) in enumerate(batch):
@@ -851,7 +866,28 @@ class DecisionSorter:
                 return False
         return True
 
-    def _call_client(self, state: str, questions: Dict[str, Dict[str, Any]]) -> Any:
+    @staticmethod
+    def _attach_media(state: str, items: Sequence[SortItem]) -> StateInput:
+        """アイテムに視覚 ContentPart があれば state のテキストパートの後ろへ添付する。
+
+        重複する添付は 1 リクエスト内で 1 回にまとめる（高 M バッチのトークン節約・順序安定）。
+        """
+        seen: set[str] = set()
+        parts: List[ContentPart] = []
+        for item in items:
+            for part in item.content_parts:
+                if part.kind == "text":
+                    continue
+                key = f"{part.kind}:{part.filename or ''}:{len(part.data or b'')}:{hash(part.data or b'')}"
+                if key in seen:
+                    continue
+                seen.add(key)
+                parts.append(part)
+        if not parts:
+            return state
+        return [ContentPart.text_part(state), *parts]
+
+    def _call_client(self, state: StateInput, questions: Dict[str, Dict[str, Any]]) -> Any:
         if self._max_workers > 1:
             with self._lock:
                 if self._api_calls >= self._max_api_calls:

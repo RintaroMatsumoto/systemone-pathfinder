@@ -24,7 +24,7 @@ from .mcp_server import (
 from .providers import create_client, create_stage3_client
 
 MCP_PROTOCOL_VERSION = "2024-11-05"
-SERVER_INFO = {"name": "systemone", "version": "0.5.0"}
+SERVER_INFO = {"name": "systemone", "version": "0.6.0"}
 ALL_PROFILES: Tuple[str, ...] = ("core", "memory", "gate")
 
 CAPABILITIES_TOOL_SCHEMA: Dict[str, Any] = {

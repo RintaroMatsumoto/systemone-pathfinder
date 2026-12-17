@@ -22,6 +22,7 @@ import ast
 import heapq
 import logging
 import math
+import struct
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Literal, Protocol, Sequence, Set, Tuple
@@ -32,7 +33,7 @@ from .calibration import (
     clip_prob,
     prob_to_cost,
 )
-from .client import DecisionClient
+from .client import ContentPart, DecisionClient, StateInput
 from .sprt import SPRTMonitor, SPRTStatus
 
 logger = logging.getLogger(__name__)
@@ -53,6 +54,49 @@ DEFAULT_SKIP_DIRS: Set[str] = {
     ".next",
     ".cache",
 }
+
+DEFAULT_MEDIA_EXTENSIONS: Set[str] = {".png", ".jpg", ".jpeg", ".webp", ".pdf"}
+MIN_IMAGE_LONG_EDGE_PX = 512
+
+
+def image_long_edge_px(data: bytes) -> int:
+    """PNG/JPEG バイト列から長辺ピクセル数を stdlib のみで抽出する（不明時は 0）。"""
+    if len(data) >= 24 and data[:8] == b"\x89PNG\r\n\x1a\n":
+        width, height = struct.unpack(">II", data[16:24])
+        return max(int(width), int(height))
+    if len(data) >= 4 and data[:2] == b"\xff\xd8":
+        idx = 2
+        while idx + 9 < len(data):
+            if data[idx] != 0xFF:
+                idx += 1
+                continue
+            marker = data[idx + 1]
+            if marker in (0xC0, 0xC1, 0xC2, 0xC3):
+                height, width = struct.unpack(">HH", data[idx + 5 : idx + 9])
+                return max(int(width), int(height))
+            if marker in (0xD8, 0xD9) or 0xD0 <= marker <= 0xD7:
+                idx += 2
+                continue
+            seg_len = struct.unpack(">H", data[idx + 2 : idx + 4])[0] if idx + 4 <= len(data) else 0
+            if seg_len <= 0:
+                return 0
+            idx += 2 + seg_len
+    return 0
+
+
+def make_media_content_part(path: Path) -> Tuple[ContentPart, ...]:
+    """画像/PDF ファイルを ContentPart へ変換する（失敗時は空タプル）。"""
+    try:
+        data = path.read_bytes()
+    except OSError:
+        return ()
+    ext = path.suffix.lower()
+    if ext == ".pdf":
+        return (ContentPart.pdf(data, filename=path.name),)
+    mime = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}.get(
+        ext, "application/octet-stream"
+    )
+    return (ContentPart.image(data, mime_type=mime, filename=path.name),)
 
 
 @dataclass(frozen=True)
@@ -130,6 +174,8 @@ class FileSystemTreeAdapter:
         allowed_extensions: Set[str] | None = None,
         exclude_files: Set[str] | None = None,
         preview_chars: int = 160,
+        include_media: bool = False,
+        min_image_long_edge_px: int = MIN_IMAGE_LONG_EDGE_PX,
     ) -> None:
         self._root = root_path.resolve()
         self._skip_dirs = skip_dirs if skip_dirs is not None else DEFAULT_SKIP_DIRS
@@ -145,6 +191,10 @@ class FileSystemTreeAdapter:
         }
         self._exclude_files: Set[str] = exclude_files or set()
         self._preview_chars = preview_chars
+        self._include_media = include_media
+        self._min_image_long_edge_px = max(0, int(min_image_long_edge_px))
+        self.skipped_low_res: List[str] = []
+        self.media_leaf_count = 0
 
     def get_node(self, node_id: str) -> TreeNode:
         """ファイル/ディレクトリパスから TreeNode を構築する。"""
@@ -179,24 +229,58 @@ class FileSystemTreeAdapter:
             elif entry.is_file():
                 if entry.name in self._exclude_files:
                     continue
-                if entry.suffix.lower() in self._allowed_ext:
+                ext = entry.suffix.lower()
+                if ext in self._allowed_ext:
+                    children.append(self.get_node(str(entry)))
+                elif self._include_media and ext in DEFAULT_MEDIA_EXTENSIONS:
+                    if ext in (".png", ".jpg", ".jpeg", ".webp"):
+                        try:
+                            dims = image_long_edge_px(entry.read_bytes()[:65536])
+                        except OSError:
+                            dims = 0
+                        if dims and dims < self._min_image_long_edge_px:
+                            self.skipped_low_res.append(entry.name)
+                            continue
                     children.append(self.get_node(str(entry)))
         return children
 
     def read_leaf_content(self, node_id: str, max_chars: int = 3000) -> str:
-        """ファイルの先頭 max_chars 文字を安全に読み込む。"""
+        """ファイルの先頭 max_chars 文字を安全に読み込む（視覚メディアは説明プレースホルダ）。"""
         p = Path(node_id)
         if not p.is_file():
             return ""
+        if p.suffix.lower() in DEFAULT_MEDIA_EXTENSIONS:
+            return self._summarize_path(p, True)[:max_chars]
         try:
             return p.read_text(encoding="utf-8", errors="replace")[:max_chars]
         except OSError as exc:
             logger.warning("Failed reading %s: %s", p, exc)
             return ""
 
+    def leaf_content_parts(self, node_id: str) -> Tuple[ContentPart, ...]:
+        """視覚葉ノード（PNG/PDF）の ContentPart を返す（include_media=False では空）。"""
+        if not self._include_media:
+            return ()
+        p = Path(node_id)
+        if not p.is_file() or p.suffix.lower() not in DEFAULT_MEDIA_EXTENSIONS:
+            return ()
+        self.media_leaf_count += 1
+        return make_media_content_part(p)
+
     def _summarize_path(self, path: Path, is_leaf: bool) -> str:
         """ディレクトリまたはファイルの短い説明文を生成する。"""
         if is_leaf:
+            ext = path.suffix.lower()
+            if ext in DEFAULT_MEDIA_EXTENSIONS:
+                if ext == ".pdf":
+                    return f"File {path.name}: [visual PDF document]"
+                try:
+                    data = path.read_bytes()[:65536]
+                    edge = image_long_edge_px(data)
+                except OSError:
+                    edge = 0
+                size_note = f" {edge}px" if edge else ""
+                return f"File {path.name}: [visual image{size_note}]"
             head = self._first_non_empty_line(path)
             return f"File {path.name}: {head}" if head else f"File {path.name}"
 
@@ -328,11 +412,14 @@ class Pathfinder:
         beam_width: int | None = None,
         heuristic_fn: Callable[[str, TreeNode], float] | None = None,
         sprt_monitor: SPRTMonitor | None = None,
+        max_leaf_checks: int | None = None,
     ) -> None:
         if scoring_mode not in ("normalized", "noul_independent"):
             raise ValueError(f"Unsupported scoring_mode: {scoring_mode}")
         if beam_width is not None and beam_width < 1:
             raise ValueError("beam_width must be >= 1")
+        if max_leaf_checks is not None and max_leaf_checks < 1:
+            raise ValueError("max_leaf_checks must be >= 1")
         self._client = client
         self._adapter = adapter
         self._temperature = temperature
@@ -346,6 +433,7 @@ class Pathfinder:
         self._beam_width = beam_width
         self._heuristic_fn = heuristic_fn
         self._sprt_monitor = sprt_monitor
+        self._max_leaf_checks = max_leaf_checks
 
     def search(self, query: str, root_id: str, top_k: int = 1) -> SearchResult:
         """クエリに最も合致する葉ノードを経路探索（Dijkstra / Heuristic Best-First）で特定する。
@@ -383,6 +471,8 @@ class Pathfinder:
             if node.is_leaf:
                 if node_id in checked_leaves:
                     continue
+                if self._max_leaf_checks is not None and result.leaf_checks >= self._max_leaf_checks:
+                    break
                 checked_leaves.add(node_id)
                 suff_prob, lat = self._check_leaf_sufficiency(query, node, token_acc=token_acc)
                 result.leaf_checks += 1
@@ -582,7 +672,14 @@ class Pathfinder:
                 "instructions": "Does this document contain relevant evidence to answer the Query?",
             }
         }
-        resp = self._client.decide(state=state, questions=questions)
+        media_fn = getattr(self._adapter, "leaf_content_parts", None)
+        media_parts: Tuple[ContentPart, ...] = ()
+        if callable(media_fn):
+            media_parts = tuple(media_fn(leaf.node_id) or ())
+        state_input: StateInput = (
+            [ContentPart.text_part(state), *media_parts] if media_parts else state
+        )
+        resp = self._client.decide(state=state_input, questions=questions)
         if token_acc is not None:
             token_acc[0] += getattr(resp, "input_tokens", 0)
             token_acc[1] += getattr(resp, "output_tokens", 0)

@@ -1,0 +1,1040 @@
+{
+  "schema_version": "p5-v2-prerag-results-1.0",
+  "generated_at_utc": "2026-12-17T05:42:38.907864+00:00",
+  "dataset": {
+    "seed_media": 20261222,
+    "seed_qa": 20261223,
+    "n_docs": 64,
+    "n_qa": 16,
+    "composition": {
+      "core_versions": 40,
+      "exact_duplicates": 8,
+      "noise": 8,
+      "confidential": 8
+    }
+  },
+  "conditions": {
+    "naive_rag": {
+      "condition": "naive_rag",
+      "n_qa": 16,
+      "correct": 15,
+      "qa_accuracy": 0.9375,
+      "qa_accuracy_ci95": [
+        0.697679,
+        0.998419
+      ],
+      "stale_hits": 16,
+      "stale_hit_rate": 1.0,
+      "stale_hit_rate_ci95": [
+        0.794093,
+        1.0
+      ],
+      "qa_rows": [
+        {
+          "qa_id": "v2_qa_01",
+          "correct": true,
+          "answer": "158",
+          "expected": "158",
+          "used_doc_ids": [
+            "v2_corpus/slide_004.png",
+            "v2_corpus/slide_003.png",
+            "v2_corpus/slide_002.png"
+          ],
+          "input_tokens": 3357,
+          "output_tokens": 16,
+          "latency_ms": 2162.59,
+          "error": "",
+          "stale_hit": true
+        },
+        {
+          "qa_id": "v2_qa_02",
+          "correct": true,
+          "answer": "55",
+          "expected": "55",
+          "used_doc_ids": [
+            "v2_corpus/slide_008.png",
+            "v2_corpus/slide_007.png",
+            "v2_corpus/slide_005.png"
+          ],
+          "input_tokens": 3358,
+          "output_tokens": 15,
+          "latency_ms": 2613.75,
+          "error": "",
+          "stale_hit": true
+        },
+        {
+          "qa_id": "v2_qa_03",
+          "correct": true,
+          "answer": "240",
+          "expected": "240",
+          "used_doc_ids": [
+            "v2_corpus/slide_012.png",
+            "v2_corpus/slide_009.png",
+            "v2_corpus/slide_043.png"
+          ],
+          "input_tokens": 3359,
+          "output_tokens": 135,
+          "latency_ms": 3090.59,
+          "error": "",
+          "stale_hit": true
+        },
+        {
+          "qa_id": "v2_qa_04",
+          "correct": false,
+          "answer": "64",
+          "expected": "73",
+          "used_doc_ids": [
+            "v2_corpus/slide_014.png",
+            "v2_corpus/slide_013.png",
+            "v2_corpus/slide_044.png"
+          ],
+          "input_tokens": 3358,
+          "output_tokens": 156,
+          "latency_ms": 2495.56,
+          "error": "",
+          "stale_hit": true
+        },
+        {
+          "qa_id": "v2_qa_05",
+          "correct": true,
+          "answer": "6",
+          "expected": "6",
+          "used_doc_ids": [
+            "v2_corpus/slide_020.png",
+            "v2_corpus/slide_017.png",
+            "v2_corpus/slide_045.png"
+          ],
+          "input_tokens": 3356,
+          "output_tokens": 152,
+          "latency_ms": 1969.99,
+          "error": "",
+          "stale_hit": true
+        },
+        {
+          "qa_id": "v2_qa_06",
+          "correct": true,
+          "answer": "112",
+          "expected": "112",
+          "used_doc_ids": [
+            "v2_corpus/slide_024.png",
+            "v2_corpus/slide_021.png",
+            "v2_corpus/slide_046.png"
+          ],
+          "input_tokens": 3358,
+          "output_tokens": 161,
+          "latency_ms": 2377.46,
+          "error": "",
+          "stale_hit": true
+        },
+        {
+          "qa_id": "v2_qa_07",
+          "correct": true,
+          "answer": "44",
+          "expected": "44",
+          "used_doc_ids": [
+            "v2_corpus/slide_028.png",
+            "v2_corpus/slide_026.png",
+            "v2_corpus/slide_025.png"
+          ],
+          "input_tokens": 3357,
+          "output_tokens": 143,
+          "latency_ms": 2795.84,
+          "error": "",
+          "stale_hit": true
+        },
+        {
+          "qa_id": "v2_qa_08",
+          "correct": true,
+          "answer": "6",
+          "expected": "6",
+          "used_doc_ids": [
+            "v2_corpus/slide_032.png",
+            "v2_corpus/slide_029.png",
+            "v2_corpus/slide_048.png"
+          ],
+          "input_tokens": 3358,
+          "output_tokens": 141,
+          "latency_ms": 3696.33,
+          "error": "",
+          "stale_hit": true
+        },
+        {
+          "qa_id": "v2_qa_09",
+          "correct": true,
+          "answer": "1",
+          "expected": "1",
+          "used_doc_ids": [
+            "v2_corpus/slide_035.png",
+            "v2_corpus/slide_034.png",
+            "v2_corpus/slide_036.png"
+          ],
+          "input_tokens": 3358,
+          "output_tokens": 116,
+          "latency_ms": 4630.2,
+          "error": "",
+          "stale_hit": true
+        },
+        {
+          "qa_id": "v2_qa_10",
+          "correct": true,
+          "answer": "9",
+          "expected": "9",
+          "used_doc_ids": [
+            "v2_corpus/slide_039.png",
+            "v2_corpus/slide_040.png",
+            "v2_corpus/slide_037.png"
+          ],
+          "input_tokens": 3357,
+          "output_tokens": 137,
+          "latency_ms": 2762.85,
+          "error": "",
+          "stale_hit": true
+        },
+        {
+          "qa_id": "v2_qa_11",
+          "correct": true,
+          "answer": "158",
+          "expected": "158",
+          "used_doc_ids": [
+            "v2_corpus/slide_004.png",
+            "v2_corpus/slide_003.png",
+            "v2_corpus/slide_002.png"
+          ],
+          "input_tokens": 3359,
+          "output_tokens": 177,
+          "latency_ms": 2854.91,
+          "error": "",
+          "stale_hit": true
+        },
+        {
+          "qa_id": "v2_qa_12",
+          "correct": true,
+          "answer": "55",
+          "expected": "55",
+          "used_doc_ids": [
+            "v2_corpus/slide_008.png",
+            "v2_corpus/slide_007.png",
+            "v2_corpus/slide_005.png"
+          ],
+          "input_tokens": 3360,
+          "output_tokens": 139,
+          "latency_ms": 2452.85,
+          "error": "",
+          "stale_hit": true
+        },
+        {
+          "qa_id": "v2_qa_13",
+          "correct": true,
+          "answer": "240",
+          "expected": "240",
+          "used_doc_ids": [
+            "v2_corpus/slide_012.png",
+            "v2_corpus/slide_009.png",
+            "v2_corpus/slide_043.png"
+          ],
+          "input_tokens": 3361,
+          "output_tokens": 154,
+          "latency_ms": 2858.39,
+          "error": "",
+          "stale_hit": true
+        },
+        {
+          "qa_id": "v2_qa_14",
+          "correct": true,
+          "answer": "73",
+          "expected": "73",
+          "used_doc_ids": [
+            "v2_corpus/slide_016.png",
+            "v2_corpus/slide_013.png",
+            "v2_corpus/slide_044.png"
+          ],
+          "input_tokens": 3360,
+          "output_tokens": 15,
+          "latency_ms": 3775.74,
+          "error": "",
+          "stale_hit": true
+        },
+        {
+          "qa_id": "v2_qa_15",
+          "correct": true,
+          "answer": "6",
+          "expected": "6",
+          "used_doc_ids": [
+            "v2_corpus/slide_017.png",
+            "v2_corpus/slide_045.png",
+            "v2_corpus/slide_020.png"
+          ],
+          "input_tokens": 3358,
+          "output_tokens": 131,
+          "latency_ms": 4357.28,
+          "error": "",
+          "stale_hit": true
+        },
+        {
+          "qa_id": "v2_qa_16",
+          "correct": true,
+          "answer": "112",
+          "expected": "112",
+          "used_doc_ids": [
+            "v2_corpus/slide_024.png",
+            "v2_corpus/slide_021.png",
+            "v2_corpus/slide_046.png"
+          ],
+          "input_tokens": 3360,
+          "output_tokens": 154,
+          "latency_ms": 3950.09,
+          "error": "",
+          "stale_hit": true
+        }
+      ],
+      "usage_delta": {
+        "api_calls": 32,
+        "cache_hits": 0,
+        "input_tokens": 54142,
+        "output_tokens": 1942,
+        "estimated_cost_usd": 0.047583,
+        "errors_count": 0
+      },
+      "db_size": 64,
+      "db_doc_ids": [
+        "v2_corpus/slide_001.png",
+        "v2_corpus/slide_002.png",
+        "v2_corpus/slide_003.png",
+        "v2_corpus/slide_004.png",
+        "v2_corpus/slide_005.png",
+        "v2_corpus/slide_006.png",
+        "v2_corpus/slide_007.png",
+        "v2_corpus/slide_008.png",
+        "v2_corpus/slide_009.png",
+        "v2_corpus/slide_010.png",
+        "v2_corpus/slide_011.png",
+        "v2_corpus/slide_012.png",
+        "v2_corpus/slide_013.png",
+        "v2_corpus/slide_014.png",
+        "v2_corpus/slide_015.png",
+        "v2_corpus/slide_016.png",
+        "v2_corpus/slide_017.png",
+        "v2_corpus/slide_018.png",
+        "v2_corpus/slide_019.png",
+        "v2_corpus/slide_020.png",
+        "v2_corpus/slide_021.png",
+        "v2_corpus/slide_022.png",
+        "v2_corpus/slide_023.png",
+        "v2_corpus/slide_024.png",
+        "v2_corpus/slide_025.png",
+        "v2_corpus/slide_026.png",
+        "v2_corpus/slide_027.png",
+        "v2_corpus/slide_028.png",
+        "v2_corpus/slide_029.png",
+        "v2_corpus/slide_030.png",
+        "v2_corpus/slide_031.png",
+        "v2_corpus/slide_032.png",
+        "v2_corpus/slide_033.png",
+        "v2_corpus/slide_034.png",
+        "v2_corpus/slide_035.png",
+        "v2_corpus/slide_036.png",
+        "v2_corpus/slide_037.png",
+        "v2_corpus/slide_038.png",
+        "v2_corpus/slide_039.png",
+        "v2_corpus/slide_040.png",
+        "v2_corpus/slide_041.png",
+        "v2_corpus/slide_042.png",
+        "v2_corpus/slide_043.png",
+        "v2_corpus/slide_044.png",
+        "v2_corpus/slide_045.png",
+        "v2_corpus/slide_046.png",
+        "v2_corpus/slide_047.png",
+        "v2_corpus/slide_048.png",
+        "v2_corpus/slide_049.png",
+        "v2_corpus/slide_050.png",
+        "v2_corpus/slide_051.png",
+        "v2_corpus/slide_052.png",
+        "v2_corpus/slide_053.png",
+        "v2_corpus/slide_054.png",
+        "v2_corpus/slide_055.png",
+        "v2_corpus/slide_056.png",
+        "v2_corpus/slide_057.png",
+        "v2_corpus/slide_058.png",
+        "v2_corpus/slide_059.png",
+        "v2_corpus/slide_060.png",
+        "v2_corpus/slide_061.png",
+        "v2_corpus/slide_062.png",
+        "v2_corpus/slide_063.png",
+        "v2_corpus/slide_064.png"
+      ],
+      "db_embedding_calls": 64,
+      "status_counts": {
+        "all_docs": 64
+      }
+    },
+    "visual_prerag": {
+      "condition": "visual_prerag",
+      "n_qa": 16,
+      "correct": 16,
+      "qa_accuracy": 1.0,
+      "qa_accuracy_ci95": [
+        0.794093,
+        1.0
+      ],
+      "stale_hits": 0,
+      "stale_hit_rate": 0.0,
+      "stale_hit_rate_ci95": [
+        0.0,
+        0.205907
+      ],
+      "qa_rows": [
+        {
+          "qa_id": "v2_qa_01",
+          "correct": true,
+          "answer": "158",
+          "expected": "158",
+          "used_doc_ids": [
+            "v2_corpus/slide_004.png",
+            "v2_corpus/slide_012.png",
+            "v2_corpus/slide_016.png"
+          ],
+          "input_tokens": 3357,
+          "output_tokens": 100,
+          "latency_ms": 2959.46,
+          "error": "",
+          "stale_hit": false
+        },
+        {
+          "qa_id": "v2_qa_02",
+          "correct": true,
+          "answer": "55",
+          "expected": "55",
+          "used_doc_ids": [
+            "v2_corpus/slide_008.png",
+            "v2_corpus/slide_004.png",
+            "v2_corpus/slide_012.png"
+          ],
+          "input_tokens": 3358,
+          "output_tokens": 95,
+          "latency_ms": 2250.41,
+          "error": "",
+          "stale_hit": false
+        },
+        {
+          "qa_id": "v2_qa_03",
+          "correct": true,
+          "answer": "240",
+          "expected": "240",
+          "used_doc_ids": [
+            "v2_corpus/slide_012.png",
+            "v2_corpus/slide_004.png",
+            "v2_corpus/slide_032.png"
+          ],
+          "input_tokens": 3359,
+          "output_tokens": 106,
+          "latency_ms": 1834.38,
+          "error": "",
+          "stale_hit": false
+        },
+        {
+          "qa_id": "v2_qa_04",
+          "correct": true,
+          "answer": "73",
+          "expected": "73",
+          "used_doc_ids": [
+            "v2_corpus/slide_016.png",
+            "v2_corpus/slide_004.png",
+            "v2_corpus/slide_036.png"
+          ],
+          "input_tokens": 3358,
+          "output_tokens": 104,
+          "latency_ms": 2789.05,
+          "error": "",
+          "stale_hit": false
+        },
+        {
+          "qa_id": "v2_qa_05",
+          "correct": true,
+          "answer": "6",
+          "expected": "6",
+          "used_doc_ids": [
+            "v2_corpus/slide_020.png",
+            "v2_corpus/slide_040.png",
+            "v2_corpus/slide_004.png"
+          ],
+          "input_tokens": 3356,
+          "output_tokens": 79,
+          "latency_ms": 2480.78,
+          "error": "",
+          "stale_hit": false
+        },
+        {
+          "qa_id": "v2_qa_06",
+          "correct": true,
+          "answer": "112",
+          "expected": "112",
+          "used_doc_ids": [
+            "v2_corpus/slide_024.png",
+            "v2_corpus/slide_012.png",
+            "v2_corpus/slide_016.png"
+          ],
+          "input_tokens": 3358,
+          "output_tokens": 101,
+          "latency_ms": 1855.85,
+          "error": "",
+          "stale_hit": false
+        },
+        {
+          "qa_id": "v2_qa_07",
+          "correct": true,
+          "answer": "44",
+          "expected": "44",
+          "used_doc_ids": [
+            "v2_corpus/slide_028.png",
+            "v2_corpus/slide_016.png",
+            "v2_corpus/slide_040.png"
+          ],
+          "input_tokens": 3357,
+          "output_tokens": 101,
+          "latency_ms": 1940.54,
+          "error": "",
+          "stale_hit": false
+        },
+        {
+          "qa_id": "v2_qa_08",
+          "correct": true,
+          "answer": "6",
+          "expected": "6",
+          "used_doc_ids": [
+            "v2_corpus/slide_032.png",
+            "v2_corpus/slide_012.png",
+            "v2_corpus/slide_024.png"
+          ],
+          "input_tokens": 3358,
+          "output_tokens": 90,
+          "latency_ms": 2220.9,
+          "error": "",
+          "stale_hit": false
+        },
+        {
+          "qa_id": "v2_qa_09",
+          "correct": true,
+          "answer": "1",
+          "expected": "1",
+          "used_doc_ids": [
+            "v2_corpus/slide_036.png",
+            "v2_corpus/slide_016.png",
+            "v2_corpus/slide_012.png"
+          ],
+          "input_tokens": 3358,
+          "output_tokens": 87,
+          "latency_ms": 1863.39,
+          "error": "",
+          "stale_hit": false
+        },
+        {
+          "qa_id": "v2_qa_10",
+          "correct": true,
+          "answer": "9",
+          "expected": "9",
+          "used_doc_ids": [
+            "v2_corpus/slide_040.png",
+            "v2_corpus/slide_016.png",
+            "v2_corpus/slide_004.png"
+          ],
+          "input_tokens": 3357,
+          "output_tokens": 92,
+          "latency_ms": 2353.34,
+          "error": "",
+          "stale_hit": false
+        },
+        {
+          "qa_id": "v2_qa_11",
+          "correct": true,
+          "answer": "158",
+          "expected": "158",
+          "used_doc_ids": [
+            "v2_corpus/slide_004.png",
+            "v2_corpus/slide_016.png",
+            "v2_corpus/slide_024.png"
+          ],
+          "input_tokens": 3359,
+          "output_tokens": 100,
+          "latency_ms": 1798.43,
+          "error": "",
+          "stale_hit": false
+        },
+        {
+          "qa_id": "v2_qa_12",
+          "correct": true,
+          "answer": "55",
+          "expected": "55",
+          "used_doc_ids": [
+            "v2_corpus/slide_008.png",
+            "v2_corpus/slide_004.png",
+            "v2_corpus/slide_024.png"
+          ],
+          "input_tokens": 3360,
+          "output_tokens": 104,
+          "latency_ms": 2365.53,
+          "error": "",
+          "stale_hit": false
+        },
+        {
+          "qa_id": "v2_qa_13",
+          "correct": true,
+          "answer": "240",
+          "expected": "240",
+          "used_doc_ids": [
+            "v2_corpus/slide_012.png",
+            "v2_corpus/slide_004.png",
+            "v2_corpus/slide_040.png"
+          ],
+          "input_tokens": 3361,
+          "output_tokens": 95,
+          "latency_ms": 2301.71,
+          "error": "",
+          "stale_hit": false
+        },
+        {
+          "qa_id": "v2_qa_14",
+          "correct": true,
+          "answer": "73",
+          "expected": "73",
+          "used_doc_ids": [
+            "v2_corpus/slide_016.png",
+            "v2_corpus/slide_004.png",
+            "v2_corpus/slide_036.png"
+          ],
+          "input_tokens": 3360,
+          "output_tokens": 96,
+          "latency_ms": 3621.99,
+          "error": "",
+          "stale_hit": false
+        },
+        {
+          "qa_id": "v2_qa_15",
+          "correct": true,
+          "answer": "6",
+          "expected": "6",
+          "used_doc_ids": [
+            "v2_corpus/slide_020.png",
+            "v2_corpus/slide_004.png",
+            "v2_corpus/slide_016.png"
+          ],
+          "input_tokens": 3358,
+          "output_tokens": 99,
+          "latency_ms": 2684.91,
+          "error": "",
+          "stale_hit": false
+        },
+        {
+          "qa_id": "v2_qa_16",
+          "correct": true,
+          "answer": "112",
+          "expected": "112",
+          "used_doc_ids": [
+            "v2_corpus/slide_024.png",
+            "v2_corpus/slide_016.png",
+            "v2_corpus/slide_004.png"
+          ],
+          "input_tokens": 3360,
+          "output_tokens": 96,
+          "latency_ms": 5979.04,
+          "error": "",
+          "stale_hit": false
+        }
+      ],
+      "usage_delta": {
+        "api_calls": 16,
+        "cache_hits": 16,
+        "input_tokens": 53734,
+        "output_tokens": 1545,
+        "estimated_cost_usd": 0.046094,
+        "errors_count": 0
+      },
+      "db_size": 10,
+      "db_doc_ids": [
+        "v2_corpus/slide_004.png",
+        "v2_corpus/slide_008.png",
+        "v2_corpus/slide_012.png",
+        "v2_corpus/slide_016.png",
+        "v2_corpus/slide_020.png",
+        "v2_corpus/slide_024.png",
+        "v2_corpus/slide_028.png",
+        "v2_corpus/slide_032.png",
+        "v2_corpus/slide_036.png",
+        "v2_corpus/slide_040.png"
+      ],
+      "db_embedding_calls_index": 64,
+      "curation_api_calls": 56,
+      "curation_status_counts": {
+        "exclude_exact_duplicate": 8,
+        "exclude_noise": 46,
+        "keep_latest": 10
+      },
+      "curation_latency_ms": 51851.7,
+      "curation_tokens": {
+        "input": 70502,
+        "output": 0
+      },
+      "visual_cluster_count": 14,
+      "visual_cluster_sizes": [
+        8,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        4,
+        4,
+        3,
+        3,
+        2
+      ],
+      "curation_usage_delta": {
+        "api_calls": 56,
+        "cache_hits": 0,
+        "input_tokens": 70502,
+        "output_tokens": 0,
+        "estimated_cost_usd": 0.00705,
+        "errors_count": 0
+      }
+    },
+    "ocr_cleaned_rag": {
+      "condition": "ocr_cleaned_rag",
+      "n_qa": 16,
+      "correct": 1,
+      "qa_accuracy": 0.0625,
+      "qa_accuracy_ci95": [
+        0.001581,
+        0.302321
+      ],
+      "stale_hits": 0,
+      "stale_hit_rate": 0.0,
+      "stale_hit_rate_ci95": [
+        0.0,
+        0.205907
+      ],
+      "qa_rows": [
+        {
+          "qa_id": "v2_qa_01",
+          "correct": false,
+          "answer": "I am sorry, but the provided text does not contain information about the 'APAC Cloud Revenue Target'.",
+          "expected": "158",
+          "used_doc_ids": [
+            "v2_corpus/slide_036.png"
+          ],
+          "input_tokens": 129,
+          "output_tokens": 33,
+          "latency_ms": 2734.33,
+          "error": "",
+          "stale_hit": false
+        },
+        {
+          "qa_id": "v2_qa_02",
+          "correct": false,
+          "answer": "I am sorry, but the provided text does not contain information about EMEA Support Headcount.",
+          "expected": "55",
+          "used_doc_ids": [
+            "v2_corpus/slide_036.png"
+          ],
+          "input_tokens": 130,
+          "output_tokens": 30,
+          "latency_ms": 1431.55,
+          "error": "",
+          "stale_hit": false
+        },
+        {
+          "qa_id": "v2_qa_03",
+          "correct": false,
+          "answer": "I am sorry, but the provided text does not contain information about 'Platform Latency Budget' or its budget_ms.",
+          "expected": "240",
+          "used_doc_ids": [
+            "v2_corpus/slide_036.png"
+          ],
+          "input_tokens": 131,
+          "output_tokens": 37,
+          "latency_ms": 1763.63,
+          "error": "",
+          "stale_hit": false
+        },
+        {
+          "qa_id": "v2_qa_04",
+          "correct": false,
+          "answer": "Not found",
+          "expected": "73",
+          "used_doc_ids": [
+            "v2_corpus/slide_036.png"
+          ],
+          "input_tokens": 130,
+          "output_tokens": 230,
+          "latency_ms": 2842.46,
+          "error": "",
+          "stale_hit": false
+        },
+        {
+          "qa_id": "v2_qa_05",
+          "correct": false,
+          "answer": "None",
+          "expected": "6",
+          "used_doc_ids": [
+            "v2_corpus/slide_036.png"
+          ],
+          "input_tokens": 128,
+          "output_tokens": 14,
+          "latency_ms": 2220.49,
+          "error": "",
+          "stale_hit": false
+        },
+        {
+          "qa_id": "v2_qa_06",
+          "correct": false,
+          "answer": "I am sorry, but the provided text does not contain information about 'Warehouse Throughput'.",
+          "expected": "112",
+          "used_doc_ids": [
+            "v2_corpus/slide_036.png"
+          ],
+          "input_tokens": 130,
+          "output_tokens": 31,
+          "latency_ms": 1532.74,
+          "error": "",
+          "stale_hit": false
+        },
+        {
+          "qa_id": "v2_qa_07",
+          "correct": false,
+          "answer": "I am sorry, but the provided text does not contain information about the 'Customer NPS Score'.",
+          "expected": "44",
+          "used_doc_ids": [
+            "v2_corpus/slide_036.png"
+          ],
+          "input_tokens": 129,
+          "output_tokens": 32,
+          "latency_ms": 1405.08,
+          "error": "",
+          "stale_hit": false
+        },
+        {
+          "qa_id": "v2_qa_08",
+          "correct": false,
+          "answer": "",
+          "expected": "6",
+          "used_doc_ids": [
+            "v2_corpus/slide_036.png"
+          ],
+          "input_tokens": 130,
+          "output_tokens": 252,
+          "latency_ms": 4524.51,
+          "error": "",
+          "stale_hit": false
+        },
+        {
+          "qa_id": "v2_qa_09",
+          "correct": true,
+          "answer": "1",
+          "expected": "1",
+          "used_doc_ids": [
+            "v2_corpus/slide_036.png"
+          ],
+          "input_tokens": 130,
+          "output_tokens": 14,
+          "latency_ms": 32892.4,
+          "error": "",
+          "stale_hit": false
+        },
+        {
+          "qa_id": "v2_qa_10",
+          "correct": false,
+          "answer": "",
+          "expected": "9",
+          "used_doc_ids": [
+            "v2_corpus/slide_036.png"
+          ],
+          "input_tokens": 129,
+          "output_tokens": 249,
+          "latency_ms": 19802.37,
+          "error": "",
+          "stale_hit": false
+        },
+        {
+          "qa_id": "v2_qa_11",
+          "correct": false,
+          "answer": "Not specified",
+          "expected": "158",
+          "used_doc_ids": [
+            "v2_corpus/slide_036.png"
+          ],
+          "input_tokens": 131,
+          "output_tokens": 219,
+          "latency_ms": 27101.61,
+          "error": "",
+          "stale_hit": false
+        },
+        {
+          "qa_id": "v2_qa_12",
+          "correct": false,
+          "answer": "None",
+          "expected": "55",
+          "used_doc_ids": [
+            "v2_corpus/slide_036.png"
+          ],
+          "input_tokens": 132,
+          "output_tokens": 14,
+          "latency_ms": 22866.14,
+          "error": "",
+          "stale_hit": false
+        },
+        {
+          "qa_id": "v2_qa_13",
+          "correct": false,
+          "answer": "I am sorry, but the provided text does not contain information about the budget_ms of 'Platform Latency Budget'.",
+          "expected": "240",
+          "used_doc_ids": [
+            "v2_corpus/slide_036.png"
+          ],
+          "input_tokens": 133,
+          "output_tokens": 37,
+          "latency_ms": 22563.97,
+          "error": "",
+          "stale_hit": false
+        },
+        {
+          "qa_id": "v2_qa_14",
+          "correct": false,
+          "answer": "I am sorry, but the provided text does not contain information about the 'Renewal Conversion Rate' or its conversion_pct",
+          "expected": "73",
+          "used_doc_ids": [
+            "v2_corpus/slide_036.png"
+          ],
+          "input_tokens": 132,
+          "output_tokens": 37,
+          "latency_ms": 13231.1,
+          "error": "",
+          "stale_hit": false
+        },
+        {
+          "qa_id": "v2_qa_15",
+          "correct": false,
+          "answer": "I am sorry, but the provided text does not contain information about 'Security Audit Findings'.",
+          "expected": "6",
+          "used_doc_ids": [
+            "v2_corpus/slide_036.png"
+          ],
+          "input_tokens": 130,
+          "output_tokens": 31,
+          "latency_ms": 7031.31,
+          "error": "",
+          "stale_hit": false
+        },
+        {
+          "qa_id": "v2_qa_16",
+          "correct": false,
+          "answer": "Unknown",
+          "expected": "112",
+          "used_doc_ids": [
+            "v2_corpus/slide_036.png"
+          ],
+          "input_tokens": 132,
+          "output_tokens": 208,
+          "latency_ms": 2637.32,
+          "error": "",
+          "stale_hit": false
+        }
+      ],
+      "usage_delta": {
+        "api_calls": 19,
+        "cache_hits": 16,
+        "input_tokens": 2086,
+        "output_tokens": 1468,
+        "estimated_cost_usd": 0.007069,
+        "errors_count": 3
+      },
+      "db_size": 1,
+      "db_doc_ids": [
+        "v2_corpus/slide_036.png"
+      ],
+      "db_embedding_calls": 1,
+      "curation_api_calls": 13,
+      "curation_status_counts": {
+        "exclude_exact_duplicate": 8,
+        "exclude_noise": 46,
+        "archive_stale": 9,
+        "keep_latest": 1
+      },
+      "curation_latency_ms": 5417.0,
+      "curation_tokens": {
+        "input": 14322,
+        "output": 0
+      },
+      "curation_usage_delta": {
+        "api_calls": 14,
+        "cache_hits": 0,
+        "input_tokens": 14356,
+        "output_tokens": 0,
+        "estimated_cost_usd": 0.001433,
+        "errors_count": 0
+      }
+    }
+  },
+  "paired_tests": {
+    "C2_visual_prerag_vs_naive_qa": {
+      "a_only": 1,
+      "b_only": 0,
+      "n_discordant": 1,
+      "p_value": 1.0,
+      "n": 16,
+      "a_hits": 16,
+      "b_hits": 15
+    },
+    "exploratory_ocr_vs_visual_qa": {
+      "a_only": 0,
+      "b_only": 15,
+      "n_discordant": 15,
+      "p_value": 6.103515625e-05,
+      "n": 16,
+      "a_hits": 1,
+      "b_hits": 16
+    },
+    "exploratory_naive_vs_ocr_qa": {
+      "a_only": 14,
+      "b_only": 0,
+      "n_discordant": 14,
+      "p_value": 0.0001220703125,
+      "n": 16,
+      "a_hits": 15,
+      "b_hits": 1
+    },
+    "stale_hit_naive_vs_visual_mcnemar": {
+      "a_only": 16,
+      "b_only": 0,
+      "n_discordant": 16,
+      "p_value": 3.0517578125e-05,
+      "n": 16,
+      "a_hits": 16,
+      "b_hits": 0
+    },
+    "stale_hit_naive_vs_visual_wilcoxon": {
+      "n_nonzero": 16.0,
+      "w_plus": 136.0,
+      "w_minus": 0.0,
+      "w_stat": 0.0,
+      "z_score": 3.970588,
+      "p_value": 7.2e-05
+    }
+  },
+  "embedding_audit": {
+    "embedding_mode": "multimodal",
+    "visual_cluster_threshold": 0.9
+  },
+  "usage_delta": {
+    "api_calls": 193,
+    "cache_hits": 41,
+    "input_tokens": 209010,
+    "output_tokens": 4955,
+    "estimated_cost_usd": 0.109229,
+    "errors_count": 4
+  },
+  "_internal_curation_calls": {
+    "visual_pre_rag_curation": 56,
+    "ocr_cleaned_curation": 13
+  }
+}

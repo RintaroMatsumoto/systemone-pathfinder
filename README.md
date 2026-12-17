@@ -1,4 +1,4 @@
-# System 1 Pathfinder (`v0.5.0`)
+# System 1 Pathfinder (`v0.6.0`)
 
 <!-- mcp-name: io.github.RintaroMatsumoto/systemone-pathfinder -->
 
@@ -18,7 +18,7 @@
 
 ## What It Does — Zero Indexes, Zero Rules, Zero External Dependencies
 
-Instead of asking a slow generative LLM (System 2) to write text, System 1 decision models return **calibrated probabilities with 0 output tokens**. `systemone-pathfinder v0.5.0` embeds those probabilities inside classical algorithms across the full document, memory, and multimodal approval lifecycle—with 4-quadrant (Decider × Caller LLM) capability routing so text-only and multimodal models never collide:
+Instead of asking a slow generative LLM (System 2) to write text, System 1 decision models return **calibrated probabilities with 0 output tokens**. `systemone-pathfinder v0.6.0` embeds those probabilities inside classical algorithms across the full document, memory, multimodal approval, and visual document search/filing/Pre-RAG lifecycle—with 4-quadrant (Decider × Caller LLM) capability routing so text-only and multimodal models never collide:
 
 ```mermaid
 flowchart LR
@@ -38,6 +38,7 @@ flowchart LR
 | **4. Zero-Manifest Pre-RAG Curation** | `sys1-curate`<br>MCP: `curate_for_rag` | Non-destructive pre-ingestion cleaning: filters junk/confidential files, clusters revisions without metadata, and isolates the canonical latest version. Cuts stale RAG poisoning **65% $\to$ 5%**, boosts latest R@1 **35% $\to$ 95%** ($p = 2.84\times 10^{-10}$), shrinks DB size by **71.4%**, and cuts net embedding time by **74.8%**. |
 | **5. Sleep-Time Memory Curation** | `sys1-memory`<br>MCP: `curate_memory`, `memory_manifest`, `undo_memory` | Offline, reversible agent-memory hygiene with explicit deletion semantics (`derived_from` DAG). Preserves **0.882** latest evidence on LongMemEval (vs **0.412** cloud-only) and up to **0.980** on MemoryAgentBench (`sh_6k`), with **0 confidential cloud leaks** via local 2B screening. |
 | **6. Calibrated Multimodal Gatekeeper** | `sys1-gate`<br>MCP: `gate_evaluate`, `gate_teach`, `gate_trust_report`, `gate_undo` | Four-layer multimodal approval gatekeeper (PNG/PDF/audio) with asymmetric Conformal FAR control ($\alpha = 0.05$), Trust Certificates, three-layer privacy boundary (fail-closed), and Beta-SPRT automatic demotion cutting post-drift false approvals **80 $\to$ 28** (Holm $p = 1.8\times 10^{-15}$). |
+| **7. Native Visual Document Search, Filing & Pre-RAG (v0.6.0)** | MCP: `search_tree`, `sort_documents`, `triage_files`, `curate_for_rag` with `include_media="auto"`<br>`sys1 doctor` | Modality-First visual leaf search, Open-Set visual filing, and visual revision curation (PNG ≥512 px / PDF direct) on `gemini-decision-2`; text-only deciders safely fall back with `skipped_media` / `skipped_low_resolution` reports (see `docs/30_paper5_benchmark_report.md`). |
 
 ---
 
@@ -126,5 +127,6 @@ No global install? Use `uvx` instead of `sys1`:
 - **Paper 2 (Sort, Open-Set Filing, Elicitation & Pre-RAG)**: [paper/paper2_sort_filing_prerag.tex](paper/paper2_sort_filing_prerag.tex) | [Concept DOI: 10.5281/zenodo.25001970](https://doi.org/10.5281/zenodo.25001970) | [Revalidated Report](docs/11_phase5_6_benchmark_report.md)
 - **Paper 3 (Sleep-Time Memory Curation)**: [paper/paper3_sleep_memory.tex](paper/paper3_sleep_memory.tex) | [Concept DOI: 10.5281/zenodo.25267409](https://doi.org/10.5281/zenodo.25267409) | [LongMemEval](docs/21_longmemeval_condition_comparison.md) | [MemoryAgentBench](docs/20_memoryagentbench_report.md)
 - **Paper 4 (Calibrated Multimodal Decision Gatekeeper)**: [paper/paper4_multimodal_gatekeeper.tex](paper/paper4_multimodal_gatekeeper.tex) | [PDF](paper/paper4_multimodal_gatekeeper.pdf) | [Concept DOI: 10.5281/zenodo.25314795](https://doi.org/10.5281/zenodo.25314795) ([v1.0: 25314796](https://doi.org/10.5281/zenodo.25314796)) | [Benchmark Report](docs/25_paper4_benchmark_report.md)
+- **Paper 5 (Vectorless Visual Document Search, Open-Set Visual Filing & Multimodal Pre-RAG Curation)**: [paper/paper5_visual_search_prerag.tex](paper/paper5_visual_search_prerag.tex) | [PDF](paper/paper5_visual_search_prerag.pdf) | [Spec](docs/28_paper5_visual_search_prerag_spec.md) | [Preregistration](docs/29_paper5_eval_prereg.md) | [Benchmark Report](docs/30_paper5_benchmark_report.md) (preprint; DOI pending approval)
 - **Unified UX / Capability Spec (v0.5.0)**: [docs/26_unified_ux_mcp_skills_spec.md](docs/26_unified_ux_mcp_skills_spec.md)
 - **Test Suite**: Run all 222 stdlib unit tests + 6 pytest tests via `py -m unittest discover -s experiments -p "test_*.py"` and `py -m pytest experiments/test_memoryagentbench_harness.py`.

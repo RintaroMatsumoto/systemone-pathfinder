@@ -1,0 +1,125 @@
+{
+  "schema_version": "p5-stage3-estimate-1.0",
+  "dry_run": true,
+  "generated_at_utc": "2026-12-17T05:11:43.321858+00:00",
+  "seeds": {
+    "pilot": 20261215,
+    "v1_media": 20261220,
+    "v1_query": 20261221,
+    "v2_media": 20261222,
+    "v2_qa": 20261223,
+    "v3_media": 20261224,
+    "v4_media": 20261225,
+    "v4_latency": 20261226,
+    "v4_split": 20261227
+  },
+  "dataset_counts": {
+    "v1_files": 150,
+    "v1_visual": 60,
+    "v1_text": 90,
+    "v1_queries": 32,
+    "v2_docs": 64,
+    "v2_qa": 16,
+    "v3_inbox": 45,
+    "v3_samples": 12,
+    "v4_boundary1_cases": 12,
+    "v4_boundary2_pairs": 10,
+    "v4_boundary3_probes": 20,
+    "v4_cross_vendor_queries": 8,
+    "latency_probe_calls": 60
+  },
+  "estimated_calls_total": 1968,
+  "estimated_calls_by_experiment": {
+    "V1_search": {
+      "gemini-decision-2": 652,
+      "gemini-3.8-flash": 32,
+      "gemini-3.5-flash-lite": 12,
+      "gemini-embedding-2": 183
+    },
+    "V2_prerag_qa": {
+      "gemini-decision-2": 166,
+      "gemini-3.8-flash": 48,
+      "gemini-embedding-2": 110
+    },
+    "V3_filing": {
+      "gemini-decision-2": 540,
+      "gemini-embedding-2": 57
+    },
+    "V4_boundaries": {
+      "gemini-decision-2": 44,
+      "gpt-6-luna-decision": 64
+    },
+    "V4_latency_probe": {
+      "gemini-decision-2": 20,
+      "gemini-3.8-flash": 20,
+      "gemini-embedding-2": 20
+    }
+  },
+  "estimated_tokens_and_cost_by_model": {
+    "gemini-decision-2": {
+      "calls": 1422,
+      "input_tokens": 2701800,
+      "output_tokens": 0,
+      "usd": 0.27018
+    },
+    "gemini-3.8-flash": {
+      "calls": 100,
+      "input_tokens": 420000,
+      "output_tokens": 26000,
+      "usd": 0.4125
+    },
+    "gemini-3.5-flash-lite": {
+      "calls": 12,
+      "input_tokens": 45600,
+      "output_tokens": 2880,
+      "usd": 0.005712
+    },
+    "gemini-embedding-2": {
+      "calls": 370,
+      "input_tokens": 129500,
+      "output_tokens": 0,
+      "usd": 0.0
+    },
+    "gpt-6-luna-decision": {
+      "calls": 64,
+      "input_tokens": 160000,
+      "output_tokens": 0,
+      "usd": 0.0
+    }
+  },
+  "estimated_cost_vertex_billable_usd": 0.418212,
+  "estimated_cost_list_price_total_usd": 0.688392,
+  "pricing_note": "OpenCode Go (gemini-decision-2 / gpt-6-luna-decision) は Go Plus 枠で $0（list-price 参考換算のみ）。gemini-embedding-2 は単価未確定のため 0 計上・未取得。Vertex billable は gemini-3.8-flash / gemini-3.5-flash-lite のみ。",
+  "estimated_runtime_min_at_workers": 18.6,
+  "workers": 4,
+  "max_api_calls": 6000,
+  "budget_ceiling_note": "推定コール数の約 3 倍を max_api_calls 既定 6000 として上限管理。超過時は BudgetExceeded で停止。",
+  "within_budget": true,
+  "approval_required": true,
+  "approval_note": "実 API 実行にはユーザーの明示承認が必要（ハーネスは --execute / --resume 指定時のみ実行）。",
+  "model_allowlist": [
+    "gemini-decision-2",
+    "gpt-6-luna-decision",
+    "gemini-3.8-flash",
+    "gemini-3.5-flash-lite",
+    "gemini-embedding-2"
+  ],
+  "leak_check": {
+    "schema_version": "p5-leak-check-1.0",
+    "main_seed": 20261220,
+    "pilot_seed": 20261215,
+    "main_media_sha256_count": 241,
+    "p4_main_media_sha256_count": 382,
+    "p4_pilot_media_sha256_count": 40,
+    "p5_pilot_fixture_sha256_count": 20,
+    "sha256_overlap_count": 0,
+    "overlap_hashes": [],
+    "id_prefix_main": [
+      "v1_tree",
+      "v2_corpus",
+      "v3_inbox",
+      "v4_boundary"
+    ],
+    "passed": true
+  }
+}

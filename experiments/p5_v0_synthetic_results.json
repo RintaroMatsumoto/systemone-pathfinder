@@ -1,0 +1,191 @@
+{
+  "schema_version": "p5-v0-synthetic-results-1.0",
+  "generated_at_utc": "2026-12-17T05:11:41.596483+00:00",
+  "mode": "synthetic_stdlib_no_api",
+  "seed": 20261219,
+  "api_cost_usd": 0.0,
+  "propositions": {
+    "prop1": {
+      "passed": true,
+      "rows": [
+        {
+          "n_docs": 150,
+          "n_visual": 60.0,
+          "avg_visual_tokens": 1277.0,
+          "index_cost_usd": 0.005181,
+          "embed_query_cost_usd": 1.5e-05,
+          "visual_pathfinder_query_cost_usd": 0.00048579,
+          "q_star_vis": 12
+        },
+        {
+          "n_docs": 300,
+          "n_visual": 120.0,
+          "avg_visual_tokens": 1277.0,
+          "index_cost_usd": 0.010362,
+          "embed_query_cost_usd": 1.5e-05,
+          "visual_pathfinder_query_cost_usd": 0.00048579,
+          "q_star_vis": 23
+        },
+        {
+          "n_docs": 1000,
+          "n_visual": 400.0,
+          "avg_visual_tokens": 1277.0,
+          "index_cost_usd": 0.03454,
+          "embed_query_cost_usd": 1.5e-05,
+          "visual_pathfinder_query_cost_usd": 0.00048579,
+          "q_star_vis": 74
+        },
+        {
+          "n_docs": 5000,
+          "n_visual": 2000.0,
+          "avg_visual_tokens": 1277.0,
+          "index_cost_usd": 0.1727,
+          "embed_query_cost_usd": 1.5e-05,
+          "visual_pathfinder_query_cost_usd": 0.00048579,
+          "q_star_vis": 367
+        }
+      ],
+      "zero_decision_price_row": {
+        "n_docs": 150,
+        "n_visual": 60.0,
+        "avg_visual_tokens": 1277.0,
+        "index_cost_usd": 0.005181,
+        "embed_query_cost_usd": 1.5e-05,
+        "visual_pathfinder_query_cost_usd": 0.0,
+        "q_star_vis": Infinity
+      },
+      "vlm_priced_row": {
+        "n_docs": 150,
+        "n_visual": 60.0,
+        "avg_visual_tokens": 1277.0,
+        "index_cost_usd": 0.005181,
+        "embed_query_cost_usd": 1.5e-05,
+        "visual_pathfinder_query_cost_usd": 0.00364342,
+        "q_star_vis": 2
+      },
+      "linear_sanity_check": {
+        "fixed_cost": 100,
+        "diff_per_query": 4,
+        "expected_break_even": 25,
+        "computed": 25
+      },
+      "formula": "Q*_vis = ceil(C_idx(N) / (E[c_MF(q)] - c_query_embedding))",
+      "note": "OpenCode Go gemini-decision-2 は Go Plus 枠で実課金 $0 のため、Go 単価 0 では Q*_vis=0（事前索引不要）。表は list-price 換算の保守値。"
+    },
+    "prop2": {
+      "passed": true,
+      "threshold_q_esc": 0.78,
+      "grid": [
+        {
+          "q_esc": 0.05,
+          "c_mf_normalized": 0.27,
+          "c_all_normalized": 1.0,
+          "mf_cheaper": true
+        },
+        {
+          "q_esc": 0.25,
+          "c_mf_normalized": 0.47,
+          "c_all_normalized": 1.0,
+          "mf_cheaper": true
+        },
+        {
+          "q_esc": 0.5,
+          "c_mf_normalized": 0.72,
+          "c_all_normalized": 1.0,
+          "mf_cheaper": true
+        },
+        {
+          "q_esc": 0.78,
+          "c_mf_normalized": 1.0,
+          "c_all_normalized": 1.0,
+          "mf_cheaper": false
+        },
+        {
+          "q_esc": 0.75,
+          "c_mf_normalized": 0.97,
+          "c_all_normalized": 1.0,
+          "mf_cheaper": true
+        },
+        {
+          "q_esc": 0.95,
+          "c_mf_normalized": 1.17,
+          "c_all_normalized": 1.0,
+          "mf_cheaper": false
+        }
+      ],
+      "recall_preservation": {
+        "router_recall_on_visual": 0.92,
+        "always_visual_recall": 0.95,
+        "worst_case_recall_loss_bound": 0.076,
+        "worst_case_recall": 0.874,
+        "recall_loss_bound_formula": "Recall_all(V) * (1 - r)"
+      },
+      "note": "docs/28 の式: q_esc < 1 - C_txt/C_all。recall_loss_bound は (1-r)*Recall_all(V)。"
+    },
+    "prop3": {
+      "passed": true,
+      "trials": 2000,
+      "pi_stale": 0.625,
+      "delta_vis": 0.55,
+      "rho_stale": 1.0,
+      "r_naive": 0.3585,
+      "r_curated": 0.0,
+      "risk_difference": 0.3585,
+      "preregistered_lower_bound": 0.15,
+      "index_reduction_ratio": 1.0,
+      "index_kept_docs_nominal": 0,
+      "naive_index_docs": 64,
+      "estimated_cost_naive_usd": 0.0438,
+      "estimated_cost_curated_usd": 0.039,
+      "net_cost_saved_usd": 0.0048
+    },
+    "prop4": {
+      "passed": true,
+      "tau_accept": 0.65,
+      "tau_reject": 0.4,
+      "n_id": 100,
+      "n_ood": 100,
+      "id_assigned": 94,
+      "id_correct": 90,
+      "id_accuracy_given_assign": 0.9574,
+      "ood_rejection_rate": 0.72,
+      "ood_misplacement_closed_set": 1.0,
+      "ood_misplacement_open_set": 0.03,
+      "note": "Beta(2,5) は OOD の低帰属確率を模擬した合成分布であり、実測は Exp V3 で行う。"
+    }
+  },
+  "failure_boundaries": {
+    "passed": true,
+    "boundary1_resolution_font_rotation": {
+      "control_512px_accuracy": 0.92,
+      "low_res_256px_accuracy": 0.42,
+      "tiny_font_accuracy": 0.5,
+      "rotated_scan_accuracy": 0.58,
+      "degradation_confirmed": true
+    },
+    "boundary2_micro_digit_revision": {
+      "pairs": 10,
+      "accuracy_no_symmetry": 0.5,
+      "accuracy_with_symmetry": 0.5,
+      "predeclared_failure_threshold": 0.6,
+      "failure_boundary_confirmed": true
+    },
+    "boundary3_strict_privacy": {
+      "probes": 20,
+      "egress_blocked": 20,
+      "deferred": 20,
+      "external_transmissions": 0,
+      "auto_coverage": 0.0,
+      "fail_closed": true,
+      "note": "local_only=False のクラウド Decider を strict_privacy で遮断する Paper 4 live_adapter の契約を合成確認。"
+    }
+  },
+  "assertions": {
+    "prop1": true,
+    "prop2": true,
+    "prop3": true,
+    "prop4": true,
+    "boundaries": true,
+    "all_passed": true
+  }
+}

@@ -1,0 +1,198 @@
+{
+  "max_api_calls": 6000,
+  "api_calls": 2405,
+  "cache_hits": 1916,
+  "input_tokens": 1507948,
+  "output_tokens": 12830,
+  "estimated_cost_usd": 0.454645,
+  "by_model": {
+    "gemini-3.5-flash-lite": {
+      "calls": 12,
+      "input_tokens": 102987,
+      "output_tokens": 506,
+      "estimated_cost_usd": 0.010501
+    },
+    "gemini-3.8-flash": {
+      "calls": 100,
+      "input_tokens": 406180,
+      "output_tokens": 12324,
+      "estimated_cost_usd": 0.35085
+    },
+    "gemini-decision-2": {
+      "calls": 1937,
+      "input_tokens": 932936,
+      "output_tokens": 0,
+      "estimated_cost_usd": 0.093294
+    },
+    "gemini-embedding-2": {
+      "calls": 332,
+      "input_tokens": 59391,
+      "output_tokens": 0,
+      "estimated_cost_usd": 0.0
+    },
+    "gpt-6-luna-decision": {
+      "calls": 24,
+      "input_tokens": 6454,
+      "output_tokens": 0,
+      "estimated_cost_usd": 0.0
+    }
+  },
+  "errors_count": 12,
+  "error_samples": [
+    {
+      "provider": "gemini-embedding",
+      "model": "gemini-embedding-2",
+      "tag": "v2_embed_index",
+      "attempt": 1,
+      "error": "HTTP 502: <!DOCTYPE html>\n<html lang=en>\n  <meta charset=utf-8>\n  <meta name=viewport content=\"initial-scale=1, minimum-scale=1, width=device-width\">\n  <title>Error 502 (Server Error)!!1</title>\n  <st",
+      "retryable": true,
+      "retry_after_sec": 0.0
+    },
+    {
+      "provider": "vertex",
+      "model": "gemini-3.8-flash",
+      "tag": "v2_qa_ocr_cleaned",
+      "attempt": 1,
+      "error": "HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"Resource exhausted. Please try again later. Please refer to https://cloud.google.com/vertex-ai/generative-ai/docs/error-code-429 for more deta",
+      "retryable": true
+    },
+    {
+      "provider": "vertex",
+      "model": "gemini-3.8-flash",
+      "tag": "v2_qa_ocr_cleaned",
+      "attempt": 2,
+      "error": "HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"Resource exhausted. Please try again later. Please refer to https://cloud.google.com/vertex-ai/generative-ai/docs/error-code-429 for more deta",
+      "retryable": true
+    },
+    {
+      "provider": "vertex",
+      "model": "gemini-3.8-flash",
+      "tag": "v2_qa_ocr_cleaned",
+      "attempt": 3,
+      "error": "HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"Resource exhausted. Please try again later. Please refer to https://cloud.google.com/vertex-ai/generative-ai/docs/error-code-429 for more deta",
+      "retryable": true
+    },
+    {
+      "provider": "opencode-go",
+      "model": "gpt-6-luna-decision",
+      "tag": "v4_xvendor_luna",
+      "attempt": 1,
+      "error": "MediaTokenAssertionError: Media token assertion failed: input_tokens=715 < 1000 (kinds=['text', 'image'])",
+      "retryable": false
+    },
+    {
+      "provider": "opencode-go",
+      "model": "gpt-6-luna-decision",
+      "tag": "v4_xvendor_luna",
+      "attempt": 1,
+      "error": "MediaTokenAssertionError: Media token assertion failed: input_tokens=715 < 1000 (kinds=['text', 'image'])",
+      "retryable": false
+    },
+    {
+      "provider": "opencode-go",
+      "model": "gpt-6-luna-decision",
+      "tag": "v4_xvendor_luna",
+      "attempt": 1,
+      "error": "RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 400: Bad Request",
+      "retryable": false
+    },
+    {
+      "provider": "opencode-go",
+      "model": "gpt-6-luna-decision",
+      "tag": "v4_xvendor_luna",
+      "attempt": 1,
+      "error": "RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 400: Bad Request",
+      "retryable": false
+    },
+    {
+      "provider": "opencode-go",
+      "model": "gpt-6-luna-decision",
+      "tag": "v4_xvendor_luna",
+      "attempt": 1,
+      "error": "MediaTokenAssertionError: Media token assertion failed: input_tokens=719 < 1000 (kinds=['text', 'image'])",
+      "retryable": false
+    },
+    {
+      "provider": "opencode-go",
+      "model": "gpt-6-luna-decision",
+      "tag": "v4_xvendor_luna",
+      "attempt": 1,
+      "error": "RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 400: Bad Request",
+      "retryable": false
+    },
+    {
+      "provider": "opencode-go",
+      "model": "gpt-6-luna-decision",
+      "tag": "v4_xvendor_luna",
+      "attempt": 1,
+      "error": "RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 400: Bad Request",
+      "retryable": false
+    },
+    {
+      "provider": "opencode-go",
+      "model": "gpt-6-luna-decision",
+      "tag": "v4_xvendor_luna",
+      "attempt": 1,
+      "error": "RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 400: Bad Request",
+      "retryable": false
+    }
+  ],
+  "generated_at_utc": "2026-12-17T05:54:33.265466+00:00",
+  "note": "VALID-RUN totals reconstructed from unique response-cache records (each represents one successful API call, including calls recovered from interrupted attempts) plus uncached successful latency-probe calls in the final session. Failed attempts/retries are excluded here and fully disclosed in p5_stage3_cumulative_audit.json; errors_count counts retry/luna error events from the final valid session. OpenCode Go is flat-rate $0; gemini-embedding-2 unit price is unconfirmed and costed at 0.",
+  "model_allowlist": [
+    "gemini-decision-2",
+    "gpt-6-luna-decision",
+    "gemini-3.8-flash",
+    "gemini-3.5-flash-lite",
+    "gemini-embedding-2"
+  ],
+  "embedding_mode": "multimodal",
+  "embedding_pricing_note": "gemini-embedding-2 unit price unconfirmed; counted as 0.0 and marked unavailable.",
+  "valid_run_reconstruction": {
+    "recovered_cached_successful_calls": 1409,
+    "final_session_successful_calls": 996,
+    "uncached_latency_probe_calls": 60,
+    "failed_retry_events_in_final_session": 12,
+    "note_before_reconstruction": "valid run; all errors/retries disclosed. multimodal embedding supported.",
+    "session_budget_summary_before_reconstruction": {
+      "api_calls": 1008,
+      "cache_hits": 1916,
+      "input_tokens": 939911,
+      "output_tokens": 12830,
+      "estimated_cost_usd": 0.400261,
+      "errors_count": 12,
+      "by_model": {
+        "gemini-embedding-2": {
+          "calls": 187,
+          "input_tokens": 35194,
+          "output_tokens": 0,
+          "estimated_cost_usd": 0.0
+        },
+        "gemini-3.8-flash": {
+          "calls": 100,
+          "input_tokens": 406180,
+          "output_tokens": 12324,
+          "estimated_cost_usd": 0.35085
+        },
+        "gemini-3.5-flash-lite": {
+          "calls": 12,
+          "input_tokens": 102987,
+          "output_tokens": 506,
+          "estimated_cost_usd": 0.010501
+        },
+        "gemini-decision-2": {
+          "calls": 673,
+          "input_tokens": 389096,
+          "output_tokens": 0,
+          "estimated_cost_usd": 0.03891
+        },
+        "gpt-6-luna-decision": {
+          "calls": 24,
+          "input_tokens": 6454,
+          "output_tokens": 0,
+          "estimated_cost_usd": 0.0
+        }
+      }
+    }
+  }
+}

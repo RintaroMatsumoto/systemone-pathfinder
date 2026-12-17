@@ -431,10 +431,37 @@ def build_capability_report(
         },
         "routing": quadrant.to_dict(),
         "tool_boundaries": {
-            "search_and_bisect": "ragless-tree-search (text files & git/changelog)",
-            "sort_triage_prerag": "decision-organizer (text files; skipped media are reported transparently)",
+            "search_and_bisect": (
+                "ragless-tree-search (text files & git/changelog; v0.6.0 native visual leaf search via "
+                "include_media='auto' when the decider is multimodal, otherwise text-only + skipped_media)"
+            ),
+            "sort_triage_prerag": (
+                "decision-organizer (text files by default; v0.6.0 native PNG/PDF triage & visual revision "
+                "curation via include_media='auto' on a multimodal decider, otherwise safe text-only fallback)"
+            ),
             "agent_memory": "memory-hygiene (bitemporal memory store; use temporal_mode='metadata_only' for append-only logs)",
             "multimodal_approval_gate": "decision-gatekeeper (PNG/PDF/audio approval gate with Conformal FAR control & Trust Certificates)",
+        },
+        "visual_search": {
+            "version": "0.6.0",
+            "decider_native_vision": decider_caps.supports("image") and decider_caps.supports("pdf"),
+            "image_min_long_edge_px": decider_caps.min_image_long_edge_px,
+            "tools": {
+                "search_tree": "native_visual" if decider_caps.is_multimodal else "text_only_fallback",
+                "sort_documents": "native_visual" if decider_caps.is_multimodal else "text_only_fallback",
+                "triage_files": "native_visual" if decider_caps.is_multimodal else "text_only_fallback",
+                "curate_for_rag": "native_visual" if decider_caps.is_multimodal else "text_only_fallback",
+            },
+            "include_media_modes": {
+                "auto": "load media only when decider is multimodal; text-only deciders safely skip and report skipped_media",
+                "true": "force-load media (text-only decider will fail closed at the modality guard / backend)",
+                "false": "skip media and report skipped_media (default for backward compatibility)",
+            },
+            "text_only_boundary": (
+                "With a text-only decider (e.g. strands-decider-e2b), PNG/PDF are never sent natively; "
+                "include_media='auto' keeps text-only loading, reports skipped_media, and requires local OCR "
+                "or a parent VLM / multimodal decider for visual content."
+            ),
         },
         "ux_summary": quadrant.summary_ja,
     }

@@ -1,4 +1,4 @@
-"""System 1 Pathfinder v0.5.0: Zero-index search, content-based sort, Open-Set filing, Pre-RAG curation, and capability routing."""
+"""System 1 Pathfinder v0.6.0: Zero-index search, content-based sort, Open-Set filing, Pre-RAG curation, native visual search, and capability routing."""
 
 from .akinator import AkinatorResult, AkinatorSearcher, Hypothesis
 from .binary_bayes import BinarySearchResult, ProbabilisticBinarySearch
@@ -65,11 +65,12 @@ from .ux_ops import (
     format_skipped_media_note,
     format_sort_plan_friendly,
     load_directory_items,
+    load_directory_items_report,
     scan_skipped_media,
     undo_last_transaction,
 )
 
-__version__ = "0.5.0"
+__version__ = "0.6.0"
 
 __all__ = [
     "__version__",
@@ -143,6 +144,7 @@ __all__ = [
     "keyword_overlap_heuristic",
     "load_config",
     "load_directory_items",
+    "load_directory_items_report",
     "mcnemar_exact_test",
     "prob_to_cost",
     "spearman_rho",

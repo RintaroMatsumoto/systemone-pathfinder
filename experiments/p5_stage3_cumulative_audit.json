@@ -1,0 +1,637 @@
+{
+  "schema_version": "p5-stage3-cumulative-audit-1.0",
+  "updated_at_utc": "2026-12-17T05:54:33.276748+00:00",
+  "runs": [
+    {
+      "generated_at_utc": "2026-12-17T05:24:49.156601+00:00",
+      "mode": "failed execute attempt (pre-V1 harness TypeError)",
+      "max_api_calls": 6000,
+      "api_calls": 1,
+      "cache_hits": 0,
+      "input_tokens": 258,
+      "output_tokens": 0,
+      "estimated_cost_usd": 0.0,
+      "by_model": {
+        "gemini-embedding-2": {
+          "calls": 1,
+          "input_tokens": 258,
+          "output_tokens": 0,
+          "estimated_cost_usd": 0.0
+        }
+      },
+      "errors_count": 1,
+      "invalid_or_failed_attempts": 1,
+      "error_samples": [
+        {
+          "provider": "harness",
+          "model": "n/a",
+          "tag": "v1_bootstrap",
+          "error": "TypeError: Stage3Api.make_opencode_client() got an unexpected keyword argument tag; fixed before rerun"
+        }
+      ],
+      "note": "failed before V1 API calls after a 1-call multimodal embedding probe (258 tokens); harness make_opencode_client tag bug fixed before rerun.",
+      "status": "failed attempt (disclosed)"
+    },
+    {
+      "generated_at_utc": "2026-12-17T05:26:30+00:00",
+      "mode": "diagnostic probe (not cached)",
+      "status": "success",
+      "api_calls": 1,
+      "cache_hits": 0,
+      "input_tokens": 1281,
+      "output_tokens": 0,
+      "estimated_cost_usd": 0.000128,
+      "by_model": {
+        "gemini-decision-2": {
+          "calls": 1,
+          "input_tokens": 1281,
+          "output_tokens": 0,
+          "estimated_cost_usd": 0.000128
+        }
+      },
+      "errors_count": 0,
+      "invalid_or_failed_attempts": 0,
+      "note": "one-call diagnostic after 2-page PDF regeneration confirmed input_tokens=1281 >= 1000 for decision2 PDF payload."
+    },
+    {
+      "generated_at_utc": "2026-12-17T05:25:45.740467+00:00",
+      "mode": "execute/resume",
+      "max_api_calls": 6000,
+      "api_calls": 305,
+      "cache_hits": 1,
+      "input_tokens": 117378,
+      "output_tokens": 0,
+      "estimated_cost_usd": 0.011738,
+      "by_model": {
+        "gemini-decision-2": {
+          "calls": 274,
+          "input_tokens": 117378,
+          "output_tokens": 0,
+          "estimated_cost_usd": 0.011738
+        }
+      },
+      "errors_count": 31,
+      "invalid_or_failed_attempts": 31,
+      "error_samples": [
+        {
+          "provider": "opencode-go",
+          "model": "gemini-decision-2",
+          "tag": "v1_proposed",
+          "attempt": 1,
+          "error": "MediaTokenAssertionError: Media token assertion failed: input_tokens=725 < 1000 (kinds=['text', 'pdf'])",
+          "retryable": false
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gemini-decision-2",
+          "tag": "v1_proposed",
+          "attempt": 1,
+          "error": "MediaTokenAssertionError: Media token assertion failed: input_tokens=725 < 1000 (kinds=['text', 'pdf'])",
+          "retryable": false
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gemini-decision-2",
+          "tag": "v1_proposed",
+          "attempt": 1,
+          "error": "MediaTokenAssertionError: Media token assertion failed: input_tokens=726 < 1000 (kinds=['text', 'pdf'])",
+          "retryable": false
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gemini-decision-2",
+          "tag": "v1_proposed",
+          "attempt": 1,
+          "error": "MediaTokenAssertionError: Media token assertion failed: input_tokens=725 < 1000 (kinds=['text', 'pdf'])",
+          "retryable": false
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gemini-decision-2",
+          "tag": "v1_proposed",
+          "attempt": 1,
+          "error": "MediaTokenAssertionError: Media token assertion failed: input_tokens=729 < 1000 (kinds=['text', 'pdf'])",
+          "retryable": false
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gemini-decision-2",
+          "tag": "v1_proposed",
+          "attempt": 1,
+          "error": "MediaTokenAssertionError: Media token assertion failed: input_tokens=725 < 1000 (kinds=['text', 'pdf'])",
+          "retryable": false
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gemini-decision-2",
+          "tag": "v1_proposed",
+          "attempt": 1,
+          "error": "MediaTokenAssertionError: Media token assertion failed: input_tokens=727 < 1000 (kinds=['text', 'pdf'])",
+          "retryable": false
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gemini-decision-2",
+          "tag": "v1_proposed",
+          "attempt": 1,
+          "error": "MediaTokenAssertionError: Media token assertion failed: input_tokens=725 < 1000 (kinds=['text', 'pdf'])",
+          "retryable": false
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gemini-decision-2",
+          "tag": "v1_proposed",
+          "attempt": 1,
+          "error": "MediaTokenAssertionError: Media token assertion failed: input_tokens=725 < 1000 (kinds=['text', 'pdf'])",
+          "retryable": false
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gemini-decision-2",
+          "tag": "v1_proposed",
+          "attempt": 1,
+          "error": "MediaTokenAssertionError: Media token assertion failed: input_tokens=728 < 1000 (kinds=['text', 'pdf'])",
+          "retryable": false
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gemini-decision-2",
+          "tag": "v1_proposed",
+          "attempt": 1,
+          "error": "MediaTokenAssertionError: Media token assertion failed: input_tokens=718 < 1000 (kinds=['text', 'pdf'])",
+          "retryable": false
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gemini-decision-2",
+          "tag": "v1_proposed",
+          "attempt": 1,
+          "error": "MediaTokenAssertionError: Media token assertion failed: input_tokens=717 < 1000 (kinds=['text', 'pdf'])",
+          "retryable": false
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gemini-decision-2",
+          "tag": "v1_proposed",
+          "attempt": 1,
+          "error": "MediaTokenAssertionError: Media token assertion failed: input_tokens=729 < 1000 (kinds=['text', 'pdf'])",
+          "retryable": false
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gemini-decision-2",
+          "tag": "v1_proposed",
+          "attempt": 1,
+          "error": "MediaTokenAssertionError: Media token assertion failed: input_tokens=720 < 1000 (kinds=['text', 'pdf'])",
+          "retryable": false
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gemini-decision-2",
+          "tag": "v1_proposed",
+          "attempt": 1,
+          "error": "MediaTokenAssertionError: Media token assertion failed: input_tokens=716 < 1000 (kinds=['text', 'pdf'])",
+          "retryable": false
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gemini-decision-2",
+          "tag": "v1_proposed",
+          "attempt": 1,
+          "error": "MediaTokenAssertionError: Media token assertion failed: input_tokens=718 < 1000 (kinds=['text', 'pdf'])",
+          "retryable": false
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gemini-decision-2",
+          "tag": "v1_proposed",
+          "attempt": 1,
+          "error": "MediaTokenAssertionError: Media token assertion failed: input_tokens=718 < 1000 (kinds=['text', 'pdf'])",
+          "retryable": false
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gemini-decision-2",
+          "tag": "v1_proposed",
+          "attempt": 1,
+          "error": "MediaTokenAssertionError: Media token assertion failed: input_tokens=716 < 1000 (kinds=['text', 'pdf'])",
+          "retryable": false
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gemini-decision-2",
+          "tag": "v1_proposed",
+          "attempt": 1,
+          "error": "MediaTokenAssertionError: Media token assertion failed: input_tokens=716 < 1000 (kinds=['text', 'pdf'])",
+          "retryable": false
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gemini-decision-2",
+          "tag": "v1_proposed",
+          "attempt": 1,
+          "error": "MediaTokenAssertionError: Media token assertion failed: input_tokens=720 < 1000 (kinds=['text', 'pdf'])",
+          "retryable": false
+        }
+      ],
+      "status": "failed attempt (disclosed)",
+      "note": "failed V1 run: 305 calls / 31 MediaTokenAssertionError errors on 1-page image PDFs (input_tokens 716-729 < 1000); fixed by regenerating 2-page visual PDFs."
+    },
+    {
+      "generated_at_utc": "2026-12-17T05:30:42.812184+00:00",
+      "mode": "execute/resume",
+      "max_api_calls": 6000,
+      "api_calls": 1175,
+      "cache_hits": 741,
+      "input_tokens": 450401,
+      "output_tokens": 0,
+      "estimated_cost_usd": 0.042646,
+      "by_model": {
+        "gemini-decision-2": {
+          "calls": 990,
+          "input_tokens": 426462,
+          "output_tokens": 0,
+          "estimated_cost_usd": 0.042646
+        },
+        "gemini-embedding-2": {
+          "calls": 144,
+          "input_tokens": 23939,
+          "output_tokens": 0,
+          "estimated_cost_usd": 0.0
+        }
+      },
+      "errors_count": 41,
+      "invalid_or_failed_attempts": 41,
+      "error_samples": [
+        {
+          "provider": "gemini-embedding",
+          "model": "gemini-embedding-2",
+          "tag": "v1_embed_index",
+          "attempt": 1,
+          "error": "HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.goo",
+          "retryable": true
+        },
+        {
+          "provider": "gemini-embedding",
+          "model": "gemini-embedding-2",
+          "tag": "v1_embed_index",
+          "attempt": 1,
+          "error": "HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.goo",
+          "retryable": true
+        },
+        {
+          "provider": "gemini-embedding",
+          "model": "gemini-embedding-2",
+          "tag": "v1_embed_index",
+          "attempt": 1,
+          "error": "HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.goo",
+          "retryable": true
+        },
+        {
+          "provider": "gemini-embedding",
+          "model": "gemini-embedding-2",
+          "tag": "v1_embed_index",
+          "attempt": 2,
+          "error": "HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.goo",
+          "retryable": true
+        },
+        {
+          "provider": "gemini-embedding",
+          "model": "gemini-embedding-2",
+          "tag": "v1_embed_index",
+          "attempt": 2,
+          "error": "HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.goo",
+          "retryable": true
+        },
+        {
+          "provider": "gemini-embedding",
+          "model": "gemini-embedding-2",
+          "tag": "v1_embed_index",
+          "attempt": 1,
+          "error": "HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.goo",
+          "retryable": true
+        },
+        {
+          "provider": "gemini-embedding",
+          "model": "gemini-embedding-2",
+          "tag": "v1_embed_index",
+          "attempt": 2,
+          "error": "HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.goo",
+          "retryable": true
+        },
+        {
+          "provider": "gemini-embedding",
+          "model": "gemini-embedding-2",
+          "tag": "v1_embed_index",
+          "attempt": 2,
+          "error": "HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.goo",
+          "retryable": true
+        },
+        {
+          "provider": "gemini-embedding",
+          "model": "gemini-embedding-2",
+          "tag": "v1_embed_index",
+          "attempt": 3,
+          "error": "HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.goo",
+          "retryable": true
+        },
+        {
+          "provider": "gemini-embedding",
+          "model": "gemini-embedding-2",
+          "tag": "v1_embed_index",
+          "attempt": 3,
+          "error": "HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.goo",
+          "retryable": true
+        },
+        {
+          "provider": "gemini-embedding",
+          "model": "gemini-embedding-2",
+          "tag": "v1_embed_index",
+          "attempt": 3,
+          "error": "HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.goo",
+          "retryable": true
+        },
+        {
+          "provider": "gemini-embedding",
+          "model": "gemini-embedding-2",
+          "tag": "v1_embed_index",
+          "attempt": 3,
+          "error": "HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.goo",
+          "retryable": true
+        },
+        {
+          "provider": "gemini-embedding",
+          "model": "gemini-embedding-2",
+          "tag": "v1_embed_index",
+          "attempt": 4,
+          "error": "HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.goo",
+          "retryable": true
+        },
+        {
+          "provider": "gemini-embedding",
+          "model": "gemini-embedding-2",
+          "tag": "v1_embed_index",
+          "attempt": 4,
+          "error": "HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.goo",
+          "retryable": true
+        },
+        {
+          "provider": "gemini-embedding",
+          "model": "gemini-embedding-2",
+          "tag": "v1_embed_index",
+          "attempt": 1,
+          "error": "HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.goo",
+          "retryable": true
+        },
+        {
+          "provider": "gemini-embedding",
+          "model": "gemini-embedding-2",
+          "tag": "v1_embed_index",
+          "attempt": 1,
+          "error": "HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.goo",
+          "retryable": true
+        },
+        {
+          "provider": "gemini-embedding",
+          "model": "gemini-embedding-2",
+          "tag": "v1_embed_index",
+          "attempt": 4,
+          "error": "HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.goo",
+          "retryable": true
+        },
+        {
+          "provider": "gemini-embedding",
+          "model": "gemini-embedding-2",
+          "tag": "v1_embed_index",
+          "attempt": 1,
+          "error": "HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.goo",
+          "retryable": true
+        },
+        {
+          "provider": "gemini-embedding",
+          "model": "gemini-embedding-2",
+          "tag": "v1_embed_index",
+          "attempt": 2,
+          "error": "HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.goo",
+          "retryable": true
+        },
+        {
+          "provider": "gemini-embedding",
+          "model": "gemini-embedding-2",
+          "tag": "v1_embed_index",
+          "attempt": 4,
+          "error": "HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.goo",
+          "retryable": true
+        }
+      ],
+      "status": "failed attempt (disclosed)",
+      "note": "failed V1 run: 1,175 calls / 41 errors (embedding HTTP 429 rate-limit burst at concurrency 4); fixed with serialized embedding calls (0.8s spacing) + Retry-After backoff."
+    },
+    {
+      "generated_at_utc": "2026-12-17T05:48:49.434734+00:00",
+      "mode": "execute/resume",
+      "max_api_calls": 6000,
+      "api_calls": 1008,
+      "cache_hits": 1916,
+      "input_tokens": 939911,
+      "output_tokens": 12830,
+      "estimated_cost_usd": 0.400261,
+      "by_model": {
+        "gemini-embedding-2": {
+          "calls": 187,
+          "input_tokens": 35194,
+          "output_tokens": 0,
+          "estimated_cost_usd": 0.0
+        },
+        "gemini-3.8-flash": {
+          "calls": 100,
+          "input_tokens": 406180,
+          "output_tokens": 12324,
+          "estimated_cost_usd": 0.35085
+        },
+        "gemini-3.5-flash-lite": {
+          "calls": 12,
+          "input_tokens": 102987,
+          "output_tokens": 506,
+          "estimated_cost_usd": 0.010501
+        },
+        "gemini-decision-2": {
+          "calls": 673,
+          "input_tokens": 389096,
+          "output_tokens": 0,
+          "estimated_cost_usd": 0.03891
+        },
+        "gpt-6-luna-decision": {
+          "calls": 24,
+          "input_tokens": 6454,
+          "output_tokens": 0,
+          "estimated_cost_usd": 0.0
+        }
+      },
+      "errors_count": 12,
+      "invalid_or_failed_attempts": 12,
+      "error_samples": [
+        {
+          "provider": "gemini-embedding",
+          "model": "gemini-embedding-2",
+          "tag": "v2_embed_index",
+          "attempt": 1,
+          "error": "HTTP 502: <!DOCTYPE html>\n<html lang=en>\n  <meta charset=utf-8>\n  <meta name=viewport content=\"initial-scale=1, minimum-scale=1, width=device-width\">\n  <title>Error 502 (Server Error)!!1</title>\n  <st",
+          "retryable": true,
+          "retry_after_sec": 0.0
+        },
+        {
+          "provider": "vertex",
+          "model": "gemini-3.8-flash",
+          "tag": "v2_qa_ocr_cleaned",
+          "attempt": 1,
+          "error": "HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"Resource exhausted. Please try again later. Please refer to https://cloud.google.com/vertex-ai/generative-ai/docs/error-code-429 for more deta",
+          "retryable": true
+        },
+        {
+          "provider": "vertex",
+          "model": "gemini-3.8-flash",
+          "tag": "v2_qa_ocr_cleaned",
+          "attempt": 2,
+          "error": "HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"Resource exhausted. Please try again later. Please refer to https://cloud.google.com/vertex-ai/generative-ai/docs/error-code-429 for more deta",
+          "retryable": true
+        },
+        {
+          "provider": "vertex",
+          "model": "gemini-3.8-flash",
+          "tag": "v2_qa_ocr_cleaned",
+          "attempt": 3,
+          "error": "HTTP 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"Resource exhausted. Please try again later. Please refer to https://cloud.google.com/vertex-ai/generative-ai/docs/error-code-429 for more deta",
+          "retryable": true
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gpt-6-luna-decision",
+          "tag": "v4_xvendor_luna",
+          "attempt": 1,
+          "error": "MediaTokenAssertionError: Media token assertion failed: input_tokens=715 < 1000 (kinds=['text', 'image'])",
+          "retryable": false
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gpt-6-luna-decision",
+          "tag": "v4_xvendor_luna",
+          "attempt": 1,
+          "error": "MediaTokenAssertionError: Media token assertion failed: input_tokens=715 < 1000 (kinds=['text', 'image'])",
+          "retryable": false
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gpt-6-luna-decision",
+          "tag": "v4_xvendor_luna",
+          "attempt": 1,
+          "error": "RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 400: Bad Request",
+          "retryable": false
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gpt-6-luna-decision",
+          "tag": "v4_xvendor_luna",
+          "attempt": 1,
+          "error": "RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 400: Bad Request",
+          "retryable": false
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gpt-6-luna-decision",
+          "tag": "v4_xvendor_luna",
+          "attempt": 1,
+          "error": "MediaTokenAssertionError: Media token assertion failed: input_tokens=719 < 1000 (kinds=['text', 'image'])",
+          "retryable": false
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gpt-6-luna-decision",
+          "tag": "v4_xvendor_luna",
+          "attempt": 1,
+          "error": "RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 400: Bad Request",
+          "retryable": false
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gpt-6-luna-decision",
+          "tag": "v4_xvendor_luna",
+          "attempt": 1,
+          "error": "RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 400: Bad Request",
+          "retryable": false
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gpt-6-luna-decision",
+          "tag": "v4_xvendor_luna",
+          "attempt": 1,
+          "error": "RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 400: Bad Request",
+          "retryable": false
+        }
+      ],
+      "status": "success (final session; see valid_run_reconstruction)",
+      "note": "final valid session before valid-run reconstruction (cache hits for earlier valid calls, new calls from V1 completion through V4); 12 error events: embedding 502 retry x1, Vertex 429 retries x3, Luna media errors x8."
+    },
+    {
+      "generated_at_utc": "2026-12-17T14:30:00+08:00",
+      "mode": "diagnostic probe (not cached)",
+      "status": "success",
+      "api_calls": 1,
+      "cache_hits": 0,
+      "input_tokens": 2,
+      "output_tokens": 0,
+      "estimated_cost_usd": 0.0,
+      "by_model": {
+        "gemini-embedding-2": {
+          "calls": 1,
+          "input_tokens": 2,
+          "output_tokens": 0,
+          "estimated_cost_usd": 0.0
+        }
+      },
+      "errors_count": 0,
+      "invalid_or_failed_attempts": 0,
+      "note": "one-call quota probe after embedding 429 fix confirmed gemini-embedding-2 available."
+    }
+  ],
+  "note": "全実行試行（失敗・リトライ・レート制限 429・PDF メディアトークンアサーション失敗・診断 probe を含む）を開示。有効実行の集計は p5_stage3_api_usage.json の valid_run_reconstruction を参照。",
+  "valid_run_reconstructed": {
+    "api_calls_successful_unique": 2405,
+    "input_tokens": 1507948,
+    "output_tokens": 12830,
+    "estimated_cost_usd": 0.454645,
+    "by_model": {
+      "gemini-3.5-flash-lite": {
+        "calls": 12,
+        "input_tokens": 102987,
+        "output_tokens": 506,
+        "estimated_cost_usd": 0.010501
+      },
+      "gemini-3.8-flash": {
+        "calls": 100,
+        "input_tokens": 406180,
+        "output_tokens": 12324,
+        "estimated_cost_usd": 0.35085
+      },
+      "gemini-decision-2": {
+        "calls": 1937,
+        "input_tokens": 932936,
+        "output_tokens": 0,
+        "estimated_cost_usd": 0.093294
+      },
+      "gemini-embedding-2": {
+        "calls": 332,
+        "input_tokens": 59391,
+        "output_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "gpt-6-luna-decision": {
+        "calls": 24,
+        "input_tokens": 6454,
+        "output_tokens": 0,
+        "estimated_cost_usd": 0.0
+      }
+    },
+    "note": "valid-run totals reconstructed from unique response cache + uncached latency calls; all failed attempts are in runs above."
+  }
+}

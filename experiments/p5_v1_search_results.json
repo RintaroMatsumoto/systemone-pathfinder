@@ -1,0 +1,3400 @@
+{
+  "schema_version": "p5-v1-search-results-1.0",
+  "generated_at_utc": "2026-12-17T05:33:50.766005+00:00",
+  "dataset": {
+    "seed_media": 20261220,
+    "seed_query": 20261221,
+    "n_files": 150,
+    "n_visual": 60,
+    "n_text": 90,
+    "n_queries": 32,
+    "layers": {
+      "visual": 12,
+      "text": 12,
+      "negative": 8
+    }
+  },
+  "conditions": {
+    "proposed_visual_system1": {
+      "summaries": {
+        "all": {
+          "n": 32,
+          "hit1": 26,
+          "r_at_1": 0.8125,
+          "r_at_1_ci95": [
+            0.635608,
+            0.927924
+          ],
+          "hit3": 26,
+          "r_at_3": 0.8125,
+          "r_at_3_ci95": [
+            0.635608,
+            0.927924
+          ],
+          "mean_api_calls": 25.22,
+          "mean_input_tokens": 13395.2,
+          "total_latency_ms": 516362.5,
+          "errors": 0
+        },
+        "visual": {
+          "n": 12,
+          "hit1": 11,
+          "r_at_1": 0.9167,
+          "r_at_1_ci95": [
+            0.615204,
+            0.997892
+          ],
+          "hit3": 11,
+          "r_at_3": 0.9167,
+          "r_at_3_ci95": [
+            0.615204,
+            0.997892
+          ],
+          "mean_api_calls": 28.92,
+          "mean_input_tokens": 14933.2,
+          "total_latency_ms": 188689.1,
+          "errors": 0
+        },
+        "text": {
+          "n": 12,
+          "hit1": 7,
+          "r_at_1": 0.5833,
+          "r_at_1_ci95": [
+            0.27667,
+            0.848348
+          ],
+          "hit3": 7,
+          "r_at_3": 0.5833,
+          "r_at_3_ci95": [
+            0.27667,
+            0.848348
+          ],
+          "mean_api_calls": 23.0,
+          "mean_input_tokens": 12515.4,
+          "total_latency_ms": 187436.1,
+          "errors": 0
+        },
+        "negative": {
+          "n": 8,
+          "hit1": 8,
+          "r_at_1": 1.0,
+          "r_at_1_ci95": [
+            0.630583,
+            1.0
+          ],
+          "hit3": 8,
+          "r_at_3": 1.0,
+          "r_at_3_ci95": [
+            0.630583,
+            1.0
+          ],
+          "mean_api_calls": 23.0,
+          "mean_input_tokens": 12407.9,
+          "total_latency_ms": 140237.3,
+          "errors": 0
+        }
+      },
+      "rows": [
+        {
+          "query_id": "v1_nq_01",
+          "layer": "negative",
+          "target": null,
+          "expected_abstain": true,
+          "hits": [],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 29,
+          "leaf_checks": 12,
+          "expansions": 17,
+          "input_tokens": 12048,
+          "output_tokens": 0,
+          "latency_ms": 24944.83,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_nq_02",
+          "layer": "negative",
+          "target": null,
+          "expected_abstain": true,
+          "hits": [],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 19,
+          "leaf_checks": 12,
+          "expansions": 7,
+          "input_tokens": 13531,
+          "output_tokens": 0,
+          "latency_ms": 21647.8,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_nq_03",
+          "layer": "negative",
+          "target": null,
+          "expected_abstain": true,
+          "hits": [],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 20,
+          "leaf_checks": 12,
+          "expansions": 8,
+          "input_tokens": 12808,
+          "output_tokens": 0,
+          "latency_ms": 17424.63,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_nq_04",
+          "layer": "negative",
+          "target": null,
+          "expected_abstain": true,
+          "hits": [],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 22,
+          "leaf_checks": 12,
+          "expansions": 10,
+          "input_tokens": 9979,
+          "output_tokens": 0,
+          "latency_ms": 13816.49,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_nq_05",
+          "layer": "negative",
+          "target": null,
+          "expected_abstain": true,
+          "hits": [],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 26,
+          "leaf_checks": 12,
+          "expansions": 14,
+          "input_tokens": 13558,
+          "output_tokens": 0,
+          "latency_ms": 18767.62,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_nq_06",
+          "layer": "negative",
+          "target": null,
+          "expected_abstain": true,
+          "hits": [],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 28,
+          "leaf_checks": 12,
+          "expansions": 16,
+          "input_tokens": 12921,
+          "output_tokens": 0,
+          "latency_ms": 17895.49,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_nq_07",
+          "layer": "negative",
+          "target": null,
+          "expected_abstain": true,
+          "hits": [],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 21,
+          "leaf_checks": 12,
+          "expansions": 9,
+          "input_tokens": 12942,
+          "output_tokens": 0,
+          "latency_ms": 14010.85,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_nq_08",
+          "layer": "negative",
+          "target": null,
+          "expected_abstain": true,
+          "hits": [],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 19,
+          "leaf_checks": 12,
+          "expansions": 7,
+          "input_tokens": 11476,
+          "output_tokens": 0,
+          "latency_ms": 11729.57,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_tq_01",
+          "layer": "text",
+          "target": "v1_tree/sales/pipeline/note_007.md",
+          "expected_abstain": false,
+          "hits": [],
+          "hit1": false,
+          "hit3": false,
+          "error": "",
+          "api_calls": 30,
+          "leaf_checks": 12,
+          "expansions": 18,
+          "input_tokens": 15571,
+          "output_tokens": 0,
+          "latency_ms": 16046.95,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_tq_02",
+          "layer": "text",
+          "target": "v1_tree/finance/budgets/note_013.md",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/finance/budgets/note_013.md"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 22,
+          "leaf_checks": 12,
+          "expansions": 10,
+          "input_tokens": 12292,
+          "output_tokens": 0,
+          "latency_ms": 13428.26,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_tq_03",
+          "layer": "text",
+          "target": "v1_tree/finance/audits/note_018.md",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/finance/audits/note_018.md"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 23,
+          "leaf_checks": 12,
+          "expansions": 11,
+          "input_tokens": 10300,
+          "output_tokens": 0,
+          "latency_ms": 11224.2,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_tq_04",
+          "layer": "text",
+          "target": "v1_tree/engineering/runbooks/note_028.md",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/engineering/runbooks/note_028.md"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 19,
+          "leaf_checks": 12,
+          "expansions": 7,
+          "input_tokens": 11480,
+          "output_tokens": 0,
+          "latency_ms": 13718.97,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_tq_05",
+          "layer": "text",
+          "target": "v1_tree/engineering/diagrams/note_023.md",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/engineering/diagrams/note_023.md"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 22,
+          "leaf_checks": 12,
+          "expansions": 10,
+          "input_tokens": 13260,
+          "output_tokens": 0,
+          "latency_ms": 12784.22,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_tq_06",
+          "layer": "text",
+          "target": "v1_tree/hr/policies/note_033.md",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/hr/policies/note_033.md"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 21,
+          "leaf_checks": 12,
+          "expansions": 9,
+          "input_tokens": 13071,
+          "output_tokens": 0,
+          "latency_ms": 13590.23,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_tq_07",
+          "layer": "text",
+          "target": "v1_tree/legal/compliance/note_048.md",
+          "expected_abstain": false,
+          "hits": [],
+          "hit1": false,
+          "hit3": false,
+          "error": "",
+          "api_calls": 23,
+          "leaf_checks": 12,
+          "expansions": 11,
+          "input_tokens": 12560,
+          "output_tokens": 0,
+          "latency_ms": 15781.07,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_tq_08",
+          "layer": "text",
+          "target": "v1_tree/operations/incidents/note_053.md",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/operations/incidents/note_053.md"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 19,
+          "leaf_checks": 12,
+          "expansions": 7,
+          "input_tokens": 12537,
+          "output_tokens": 0,
+          "latency_ms": 12582.99,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_tq_09",
+          "layer": "text",
+          "target": "v1_tree/operations/sop/note_058.md",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/operations/sop/note_058.md"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 25,
+          "leaf_checks": 12,
+          "expansions": 13,
+          "input_tokens": 9549,
+          "output_tokens": 0,
+          "latency_ms": 15373.59,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_tq_10",
+          "layer": "text",
+          "target": "v1_tree/product/roadmap/note_068.md",
+          "expected_abstain": false,
+          "hits": [],
+          "hit1": false,
+          "hit3": false,
+          "error": "",
+          "api_calls": 20,
+          "leaf_checks": 12,
+          "expansions": 8,
+          "input_tokens": 12688,
+          "output_tokens": 0,
+          "latency_ms": 13169.44,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_tq_11",
+          "layer": "text",
+          "target": "v1_tree/research/charts/note_073.md",
+          "expected_abstain": false,
+          "hits": [],
+          "hit1": false,
+          "hit3": false,
+          "error": "",
+          "api_calls": 22,
+          "leaf_checks": 12,
+          "expansions": 10,
+          "input_tokens": 13433,
+          "output_tokens": 0,
+          "latency_ms": 23426.96,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_tq_12",
+          "layer": "text",
+          "target": "v1_tree/research/archive/note_078.md",
+          "expected_abstain": false,
+          "hits": [],
+          "hit1": false,
+          "hit3": false,
+          "error": "",
+          "api_calls": 30,
+          "leaf_checks": 12,
+          "expansions": 18,
+          "input_tokens": 13444,
+          "output_tokens": 0,
+          "latency_ms": 26309.18,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_vq_01",
+          "layer": "visual",
+          "target": "v1_tree/sales/dashboards/img_001.png",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/sales/dashboards/img_001.png"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 31,
+          "leaf_checks": 12,
+          "expansions": 19,
+          "input_tokens": 16872,
+          "output_tokens": 0,
+          "latency_ms": 16690.93,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_vq_02",
+          "layer": "visual",
+          "target": "v1_tree/sales/pipeline/img_005.png",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/sales/pipeline/img_005.png"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 33,
+          "leaf_checks": 12,
+          "expansions": 21,
+          "input_tokens": 17606,
+          "output_tokens": 0,
+          "latency_ms": 18270.69,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_vq_03",
+          "layer": "visual",
+          "target": "v1_tree/finance/budgets/doc_009.pdf",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/finance/budgets/doc_009.pdf"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 29,
+          "leaf_checks": 12,
+          "expansions": 17,
+          "input_tokens": 13166,
+          "output_tokens": 0,
+          "latency_ms": 15348.35,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_vq_04",
+          "layer": "visual",
+          "target": "v1_tree/finance/audits/img_013.png",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/finance/audits/img_013.png"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 30,
+          "leaf_checks": 12,
+          "expansions": 18,
+          "input_tokens": 13506,
+          "output_tokens": 0,
+          "latency_ms": 15797.89,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_vq_05",
+          "layer": "visual",
+          "target": "v1_tree/engineering/diagrams/img_017.png",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/engineering/diagrams/img_017.png"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 28,
+          "leaf_checks": 12,
+          "expansions": 16,
+          "input_tokens": 12749,
+          "output_tokens": 0,
+          "latency_ms": 15111.22,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_vq_06",
+          "layer": "visual",
+          "target": "v1_tree/engineering/runbooks/doc_021.pdf",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/engineering/runbooks/doc_021.pdf"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 26,
+          "leaf_checks": 12,
+          "expansions": 14,
+          "input_tokens": 13389,
+          "output_tokens": 0,
+          "latency_ms": 15315.9,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_vq_07",
+          "layer": "visual",
+          "target": "v1_tree/hr/onboarding/img_029.png",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/hr/onboarding/img_029.png"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 24,
+          "leaf_checks": 12,
+          "expansions": 12,
+          "input_tokens": 11706,
+          "output_tokens": 0,
+          "latency_ms": 13391.07,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_vq_08",
+          "layer": "visual",
+          "target": "v1_tree/legal/contracts/doc_033.pdf",
+          "expected_abstain": false,
+          "hits": [],
+          "hit1": false,
+          "hit3": false,
+          "error": "",
+          "api_calls": 19,
+          "leaf_checks": 12,
+          "expansions": 7,
+          "input_tokens": 11268,
+          "output_tokens": 0,
+          "latency_ms": 13464.8,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_vq_09",
+          "layer": "visual",
+          "target": "v1_tree/operations/incidents/img_041.png",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/operations/incidents/img_041.png"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 31,
+          "leaf_checks": 12,
+          "expansions": 19,
+          "input_tokens": 13776,
+          "output_tokens": 0,
+          "latency_ms": 15751.66,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_vq_10",
+          "layer": "visual",
+          "target": "v1_tree/product/ui_screens/img_049.png",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/product/ui_screens/img_049.png"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 31,
+          "leaf_checks": 12,
+          "expansions": 19,
+          "input_tokens": 17059,
+          "output_tokens": 0,
+          "latency_ms": 16015.47,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_vq_11",
+          "layer": "visual",
+          "target": "v1_tree/product/roadmap/img_052.png",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/product/roadmap/img_052.png"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 31,
+          "leaf_checks": 12,
+          "expansions": 19,
+          "input_tokens": 20081,
+          "output_tokens": 0,
+          "latency_ms": 15218.82,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_vq_12",
+          "layer": "visual",
+          "target": "v1_tree/research/archive/img_058.png",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/research/archive/img_058.png"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 34,
+          "leaf_checks": 12,
+          "expansions": 22,
+          "input_tokens": 18020,
+          "output_tokens": 0,
+          "latency_ms": 18312.32,
+          "stopped_by_sprt": false
+        }
+      ]
+    },
+    "ocr_text_system1": {
+      "summaries": {
+        "all": {
+          "n": 32,
+          "hit1": 23,
+          "r_at_1": 0.7188,
+          "r_at_1_ci95": [
+            0.532529,
+            0.862543
+          ],
+          "hit3": 23,
+          "r_at_3": 0.7188,
+          "r_at_3_ci95": [
+            0.532529,
+            0.862543
+          ],
+          "mean_api_calls": 24.88,
+          "mean_input_tokens": 5557.0,
+          "total_latency_ms": 304165.1,
+          "errors": 0
+        },
+        "visual": {
+          "n": 12,
+          "hit1": 7,
+          "r_at_1": 0.5833,
+          "r_at_1_ci95": [
+            0.27667,
+            0.848348
+          ],
+          "hit3": 7,
+          "r_at_3": 0.5833,
+          "r_at_3_ci95": [
+            0.27667,
+            0.848348
+          ],
+          "mean_api_calls": 28.5,
+          "mean_input_tokens": 6859.2,
+          "total_latency_ms": 127986.6,
+          "errors": 0
+        },
+        "text": {
+          "n": 12,
+          "hit1": 8,
+          "r_at_1": 0.6667,
+          "r_at_1_ci95": [
+            0.348876,
+            0.900754
+          ],
+          "hit3": 8,
+          "r_at_3": 0.6667,
+          "r_at_3_ci95": [
+            0.348876,
+            0.900754
+          ],
+          "mean_api_calls": 22.67,
+          "mean_input_tokens": 4798.5,
+          "total_latency_ms": 106613.8,
+          "errors": 0
+        },
+        "negative": {
+          "n": 8,
+          "hit1": 8,
+          "r_at_1": 1.0,
+          "r_at_1_ci95": [
+            0.630583,
+            1.0
+          ],
+          "hit3": 8,
+          "r_at_3": 1.0,
+          "r_at_3_ci95": [
+            0.630583,
+            1.0
+          ],
+          "mean_api_calls": 22.75,
+          "mean_input_tokens": 4741.4,
+          "total_latency_ms": 69564.7,
+          "errors": 0
+        }
+      },
+      "rows": [
+        {
+          "query_id": "v1_nq_01",
+          "layer": "negative",
+          "target": null,
+          "expected_abstain": true,
+          "hits": [],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 32,
+          "leaf_checks": 12,
+          "expansions": 20,
+          "input_tokens": 7578,
+          "output_tokens": 0,
+          "latency_ms": 13414.31,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_nq_02",
+          "layer": "negative",
+          "target": null,
+          "expected_abstain": true,
+          "hits": [],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 19,
+          "leaf_checks": 12,
+          "expansions": 7,
+          "input_tokens": 3531,
+          "output_tokens": 0,
+          "latency_ms": 8540.34,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_nq_03",
+          "layer": "negative",
+          "target": null,
+          "expected_abstain": true,
+          "hits": [],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 20,
+          "leaf_checks": 12,
+          "expansions": 8,
+          "input_tokens": 3912,
+          "output_tokens": 0,
+          "latency_ms": 7500.36,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_nq_04",
+          "layer": "negative",
+          "target": null,
+          "expected_abstain": true,
+          "hits": [],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 19,
+          "leaf_checks": 12,
+          "expansions": 7,
+          "input_tokens": 3727,
+          "output_tokens": 0,
+          "latency_ms": 7057.01,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_nq_05",
+          "layer": "negative",
+          "target": null,
+          "expected_abstain": true,
+          "hits": [],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 25,
+          "leaf_checks": 12,
+          "expansions": 13,
+          "input_tokens": 5704,
+          "output_tokens": 0,
+          "latency_ms": 9066.67,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_nq_06",
+          "layer": "negative",
+          "target": null,
+          "expected_abstain": true,
+          "hits": [],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 26,
+          "leaf_checks": 12,
+          "expansions": 14,
+          "input_tokens": 5404,
+          "output_tokens": 0,
+          "latency_ms": 9517.87,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_nq_07",
+          "layer": "negative",
+          "target": null,
+          "expected_abstain": true,
+          "hits": [],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 21,
+          "leaf_checks": 12,
+          "expansions": 9,
+          "input_tokens": 4160,
+          "output_tokens": 0,
+          "latency_ms": 7407.95,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_nq_08",
+          "layer": "negative",
+          "target": null,
+          "expected_abstain": true,
+          "hits": [],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 20,
+          "leaf_checks": 12,
+          "expansions": 8,
+          "input_tokens": 3915,
+          "output_tokens": 0,
+          "latency_ms": 7060.15,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_tq_01",
+          "layer": "text",
+          "target": "v1_tree/sales/pipeline/note_007.md",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/sales/pipeline/note_007.md"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 30,
+          "leaf_checks": 12,
+          "expansions": 18,
+          "input_tokens": 7052,
+          "output_tokens": 0,
+          "latency_ms": 10898.95,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_tq_02",
+          "layer": "text",
+          "target": "v1_tree/finance/budgets/note_013.md",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/finance/budgets/note_013.md"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 21,
+          "leaf_checks": 12,
+          "expansions": 9,
+          "input_tokens": 4396,
+          "output_tokens": 0,
+          "latency_ms": 7522.96,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_tq_03",
+          "layer": "text",
+          "target": "v1_tree/finance/audits/note_018.md",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/finance/audits/note_018.md"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 23,
+          "leaf_checks": 12,
+          "expansions": 11,
+          "input_tokens": 4935,
+          "output_tokens": 0,
+          "latency_ms": 8539.26,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_tq_04",
+          "layer": "text",
+          "target": "v1_tree/engineering/runbooks/note_028.md",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/engineering/runbooks/note_028.md"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 19,
+          "leaf_checks": 12,
+          "expansions": 7,
+          "input_tokens": 3775,
+          "output_tokens": 0,
+          "latency_ms": 7398.39,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_tq_05",
+          "layer": "text",
+          "target": "v1_tree/engineering/diagrams/note_023.md",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/engineering/diagrams/note_023.md"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 21,
+          "leaf_checks": 12,
+          "expansions": 9,
+          "input_tokens": 4402,
+          "output_tokens": 0,
+          "latency_ms": 7638.38,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_tq_06",
+          "layer": "text",
+          "target": "v1_tree/hr/policies/note_033.md",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/hr/policies/note_033.md"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 21,
+          "leaf_checks": 12,
+          "expansions": 9,
+          "input_tokens": 4361,
+          "output_tokens": 0,
+          "latency_ms": 7736.42,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_tq_07",
+          "layer": "text",
+          "target": "v1_tree/legal/compliance/note_048.md",
+          "expected_abstain": false,
+          "hits": [],
+          "hit1": false,
+          "hit3": false,
+          "error": "",
+          "api_calls": 24,
+          "leaf_checks": 12,
+          "expansions": 12,
+          "input_tokens": 5060,
+          "output_tokens": 0,
+          "latency_ms": 10457.0,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_tq_08",
+          "layer": "text",
+          "target": "v1_tree/operations/incidents/note_053.md",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/operations/incidents/note_053.md"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 19,
+          "leaf_checks": 12,
+          "expansions": 7,
+          "input_tokens": 3894,
+          "output_tokens": 0,
+          "latency_ms": 7154.5,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_tq_09",
+          "layer": "text",
+          "target": "v1_tree/operations/sop/note_058.md",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/operations/sop/note_058.md"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 21,
+          "leaf_checks": 12,
+          "expansions": 9,
+          "input_tokens": 4365,
+          "output_tokens": 0,
+          "latency_ms": 7937.89,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_tq_10",
+          "layer": "text",
+          "target": "v1_tree/product/roadmap/note_068.md",
+          "expected_abstain": false,
+          "hits": [],
+          "hit1": false,
+          "hit3": false,
+          "error": "",
+          "api_calls": 22,
+          "leaf_checks": 12,
+          "expansions": 10,
+          "input_tokens": 4438,
+          "output_tokens": 0,
+          "latency_ms": 8718.5,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_tq_11",
+          "layer": "text",
+          "target": "v1_tree/research/charts/note_073.md",
+          "expected_abstain": false,
+          "hits": [],
+          "hit1": false,
+          "hit3": false,
+          "error": "",
+          "api_calls": 21,
+          "leaf_checks": 12,
+          "expansions": 9,
+          "input_tokens": 4115,
+          "output_tokens": 0,
+          "latency_ms": 9147.53,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_tq_12",
+          "layer": "text",
+          "target": "v1_tree/research/archive/note_078.md",
+          "expected_abstain": false,
+          "hits": [],
+          "hit1": false,
+          "hit3": false,
+          "error": "",
+          "api_calls": 30,
+          "leaf_checks": 12,
+          "expansions": 18,
+          "input_tokens": 6789,
+          "output_tokens": 0,
+          "latency_ms": 13464.05,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_vq_01",
+          "layer": "visual",
+          "target": "v1_tree/sales/dashboards/img_001.png",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/sales/dashboards/img_001.png"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 32,
+          "leaf_checks": 12,
+          "expansions": 20,
+          "input_tokens": 7941,
+          "output_tokens": 0,
+          "latency_ms": 12302.4,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_vq_02",
+          "layer": "visual",
+          "target": "v1_tree/sales/pipeline/img_005.png",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/sales/pipeline/img_005.png"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 30,
+          "leaf_checks": 12,
+          "expansions": 18,
+          "input_tokens": 7192,
+          "output_tokens": 0,
+          "latency_ms": 11920.92,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_vq_03",
+          "layer": "visual",
+          "target": "v1_tree/finance/budgets/doc_009.pdf",
+          "expected_abstain": false,
+          "hits": [],
+          "hit1": false,
+          "hit3": false,
+          "error": "",
+          "api_calls": 29,
+          "leaf_checks": 12,
+          "expansions": 17,
+          "input_tokens": 6892,
+          "output_tokens": 0,
+          "latency_ms": 11199.21,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_vq_04",
+          "layer": "visual",
+          "target": "v1_tree/finance/audits/img_013.png",
+          "expected_abstain": false,
+          "hits": [],
+          "hit1": false,
+          "hit3": false,
+          "error": "",
+          "api_calls": 29,
+          "leaf_checks": 12,
+          "expansions": 17,
+          "input_tokens": 7260,
+          "output_tokens": 0,
+          "latency_ms": 11715.33,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_vq_05",
+          "layer": "visual",
+          "target": "v1_tree/engineering/diagrams/img_017.png",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/engineering/diagrams/img_017.png"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 27,
+          "leaf_checks": 12,
+          "expansions": 15,
+          "input_tokens": 6437,
+          "output_tokens": 0,
+          "latency_ms": 9996.41,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_vq_06",
+          "layer": "visual",
+          "target": "v1_tree/engineering/runbooks/doc_021.pdf",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/engineering/runbooks/img_023.png"
+          ],
+          "hit1": false,
+          "hit3": false,
+          "error": "",
+          "api_calls": 27,
+          "leaf_checks": 12,
+          "expansions": 15,
+          "input_tokens": 6460,
+          "output_tokens": 0,
+          "latency_ms": 9878.11,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_vq_07",
+          "layer": "visual",
+          "target": "v1_tree/hr/onboarding/img_029.png",
+          "expected_abstain": false,
+          "hits": [],
+          "hit1": false,
+          "hit3": false,
+          "error": "",
+          "api_calls": 26,
+          "leaf_checks": 12,
+          "expansions": 14,
+          "input_tokens": 6297,
+          "output_tokens": 0,
+          "latency_ms": 9736.88,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_vq_08",
+          "layer": "visual",
+          "target": "v1_tree/legal/contracts/doc_033.pdf",
+          "expected_abstain": false,
+          "hits": [],
+          "hit1": false,
+          "hit3": false,
+          "error": "",
+          "api_calls": 21,
+          "leaf_checks": 12,
+          "expansions": 9,
+          "input_tokens": 3987,
+          "output_tokens": 0,
+          "latency_ms": 7698.74,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_vq_09",
+          "layer": "visual",
+          "target": "v1_tree/operations/incidents/img_041.png",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/operations/incidents/img_041.png"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 27,
+          "leaf_checks": 12,
+          "expansions": 15,
+          "input_tokens": 6389,
+          "output_tokens": 0,
+          "latency_ms": 9683.55,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_vq_10",
+          "layer": "visual",
+          "target": "v1_tree/product/ui_screens/img_049.png",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/product/ui_screens/img_049.png",
+            "v1_tree/product/ui_screens/img_050.png"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 29,
+          "leaf_checks": 12,
+          "expansions": 17,
+          "input_tokens": 7151,
+          "output_tokens": 0,
+          "latency_ms": 10377.13,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_vq_11",
+          "layer": "visual",
+          "target": "v1_tree/product/roadmap/img_052.png",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/product/roadmap/img_052.png",
+            "v1_tree/product/roadmap/img_053.png"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 32,
+          "leaf_checks": 12,
+          "expansions": 20,
+          "input_tokens": 7966,
+          "output_tokens": 0,
+          "latency_ms": 11615.5,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_vq_12",
+          "layer": "visual",
+          "target": "v1_tree/research/archive/img_058.png",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/research/archive/img_058.png"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 33,
+          "leaf_checks": 12,
+          "expansions": 21,
+          "input_tokens": 8338,
+          "output_tokens": 0,
+          "latency_ms": 11862.43,
+          "stopped_by_sprt": false
+        }
+      ]
+    },
+    "embedding_rag": {
+      "summaries": {
+        "all": {
+          "n": 32,
+          "hit1": 12,
+          "r_at_1": 0.375,
+          "r_at_1_ci95": [
+            0.211,
+            0.563078
+          ],
+          "hit3": 12,
+          "r_at_3": 0.375,
+          "r_at_3_ci95": [
+            0.211,
+            0.563078
+          ],
+          "mean_api_calls": 1.0,
+          "mean_input_tokens": 0.0,
+          "total_latency_ms": 0.0,
+          "errors": 0
+        },
+        "visual": {
+          "n": 12,
+          "hit1": 0,
+          "r_at_1": 0.0,
+          "r_at_1_ci95": [
+            0.0,
+            0.264648
+          ],
+          "hit3": 0,
+          "r_at_3": 0.0,
+          "r_at_3_ci95": [
+            0.0,
+            0.264648
+          ],
+          "mean_api_calls": 1.0,
+          "mean_input_tokens": 0.0,
+          "total_latency_ms": 0.0,
+          "errors": 0
+        },
+        "text": {
+          "n": 12,
+          "hit1": 12,
+          "r_at_1": 1.0,
+          "r_at_1_ci95": [
+            0.735352,
+            1.0
+          ],
+          "hit3": 12,
+          "r_at_3": 1.0,
+          "r_at_3_ci95": [
+            0.735352,
+            1.0
+          ],
+          "mean_api_calls": 1.0,
+          "mean_input_tokens": 0.0,
+          "total_latency_ms": 0.0,
+          "errors": 0
+        },
+        "negative": {
+          "n": 8,
+          "hit1": 0,
+          "r_at_1": 0.0,
+          "r_at_1_ci95": [
+            0.0,
+            0.369417
+          ],
+          "hit3": 0,
+          "r_at_3": 0.0,
+          "r_at_3_ci95": [
+            0.0,
+            0.369417
+          ],
+          "mean_api_calls": 1.0,
+          "mean_input_tokens": 0.0,
+          "total_latency_ms": 0.0,
+          "errors": 0
+        }
+      },
+      "rows": [
+        {
+          "query_id": "v1_vq_01",
+          "layer": "visual",
+          "target": "v1_tree/sales/dashboards/img_001.png",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/sales/README.md",
+            "v1_tree/sales/dashboards/note_006.md",
+            "v1_tree/finance/README.md"
+          ],
+          "hit1": false,
+          "hit3": false,
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "top1_cosine": 0.7488
+        },
+        {
+          "query_id": "v1_vq_02",
+          "layer": "visual",
+          "target": "v1_tree/sales/pipeline/img_005.png",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/sales/README.md",
+            "v1_tree/sales/pipeline/note_010.md",
+            "v1_tree/sales/pipeline/note_011.md"
+          ],
+          "hit1": false,
+          "hit3": false,
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "top1_cosine": 0.6397
+        },
+        {
+          "query_id": "v1_vq_03",
+          "layer": "visual",
+          "target": "v1_tree/finance/budgets/doc_009.pdf",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/finance/README.md",
+            "v1_tree/sales/README.md",
+            "v1_tree/finance/budgets/note_014.md"
+          ],
+          "hit1": false,
+          "hit3": false,
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "top1_cosine": 0.7391
+        },
+        {
+          "query_id": "v1_vq_04",
+          "layer": "visual",
+          "target": "v1_tree/finance/audits/img_013.png",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/finance/README.md",
+            "v1_tree/legal/README.md",
+            "v1_tree/finance/audits/note_019.md"
+          ],
+          "hit1": false,
+          "hit3": false,
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "top1_cosine": 0.7187
+        },
+        {
+          "query_id": "v1_vq_05",
+          "layer": "visual",
+          "target": "v1_tree/engineering/diagrams/img_017.png",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/engineering/README.md",
+            "v1_tree/engineering/diagrams/note_025.md",
+            "v1_tree/engineering/diagrams/note_024.md"
+          ],
+          "hit1": false,
+          "hit3": false,
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "top1_cosine": 0.7045
+        },
+        {
+          "query_id": "v1_vq_06",
+          "layer": "visual",
+          "target": "v1_tree/engineering/runbooks/doc_021.pdf",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/engineering/README.md",
+            "v1_tree/operations/README.md",
+            "v1_tree/engineering/runbooks/note_030.md"
+          ],
+          "hit1": false,
+          "hit3": false,
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "top1_cosine": 0.7017
+        },
+        {
+          "query_id": "v1_vq_07",
+          "layer": "visual",
+          "target": "v1_tree/hr/onboarding/img_029.png",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/hr/README.md",
+            "v1_tree/legal/README.md",
+            "v1_tree/hr/onboarding/note_041.md"
+          ],
+          "hit1": false,
+          "hit3": false,
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "top1_cosine": 0.7542
+        },
+        {
+          "query_id": "v1_vq_08",
+          "layer": "visual",
+          "target": "v1_tree/legal/contracts/doc_033.pdf",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/legal/README.md",
+            "v1_tree/hr/README.md",
+            "v1_tree/legal/contracts/note_047.md"
+          ],
+          "hit1": false,
+          "hit3": false,
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "top1_cosine": 0.8068
+        },
+        {
+          "query_id": "v1_vq_09",
+          "layer": "visual",
+          "target": "v1_tree/operations/incidents/img_041.png",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/operations/README.md",
+            "v1_tree/operations/incidents/note_053.md",
+            "v1_tree/engineering/README.md"
+          ],
+          "hit1": false,
+          "hit3": false,
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "top1_cosine": 0.7435
+        },
+        {
+          "query_id": "v1_vq_10",
+          "layer": "visual",
+          "target": "v1_tree/product/ui_screens/img_049.png",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/product/README.md",
+            "v1_tree/operations/README.md",
+            "v1_tree/product/ui_screens/note_066.md"
+          ],
+          "hit1": false,
+          "hit3": false,
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "top1_cosine": 0.7192
+        },
+        {
+          "query_id": "v1_vq_11",
+          "layer": "visual",
+          "target": "v1_tree/product/roadmap/img_052.png",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/sales/README.md",
+            "v1_tree/product/README.md",
+            "v1_tree/finance/README.md"
+          ],
+          "hit1": false,
+          "hit3": false,
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "top1_cosine": 0.7124
+        },
+        {
+          "query_id": "v1_vq_12",
+          "layer": "visual",
+          "target": "v1_tree/research/archive/img_058.png",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/research/README.md",
+            "v1_tree/legal/README.md",
+            "v1_tree/research/charts/note_074.md"
+          ],
+          "hit1": false,
+          "hit3": false,
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "top1_cosine": 0.7557
+        },
+        {
+          "query_id": "v1_tq_01",
+          "layer": "text",
+          "target": "v1_tree/sales/pipeline/note_007.md",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/sales/pipeline/note_007.md",
+            "v1_tree/operations/README.md",
+            "v1_tree/operations/incidents/note_053.md"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "top1_cosine": 0.8496
+        },
+        {
+          "query_id": "v1_tq_02",
+          "layer": "text",
+          "target": "v1_tree/finance/budgets/note_013.md",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/finance/budgets/note_013.md",
+            "v1_tree/finance/README.md",
+            "v1_tree/finance/budgets/note_014.md"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "top1_cosine": 0.8578
+        },
+        {
+          "query_id": "v1_tq_03",
+          "layer": "text",
+          "target": "v1_tree/finance/audits/note_018.md",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/finance/audits/note_018.md",
+            "v1_tree/legal/README.md",
+            "v1_tree/legal/compliance/note_048.md"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "top1_cosine": 0.8465
+        },
+        {
+          "query_id": "v1_tq_04",
+          "layer": "text",
+          "target": "v1_tree/engineering/runbooks/note_028.md",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/engineering/runbooks/note_028.md",
+            "v1_tree/engineering/diagrams/note_023.md",
+            "v1_tree/operations/incidents/note_053.md"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "top1_cosine": 0.8402
+        },
+        {
+          "query_id": "v1_tq_05",
+          "layer": "text",
+          "target": "v1_tree/engineering/diagrams/note_023.md",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/engineering/diagrams/note_023.md",
+            "v1_tree/finance/budgets/note_013.md",
+            "v1_tree/operations/incidents/note_053.md"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "top1_cosine": 0.8476
+        },
+        {
+          "query_id": "v1_tq_06",
+          "layer": "text",
+          "target": "v1_tree/hr/policies/note_033.md",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/hr/policies/note_033.md",
+            "v1_tree/hr/README.md",
+            "v1_tree/finance/budgets/note_013.md"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "top1_cosine": 0.7911
+        },
+        {
+          "query_id": "v1_tq_07",
+          "layer": "text",
+          "target": "v1_tree/legal/compliance/note_048.md",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/legal/compliance/note_048.md",
+            "v1_tree/legal/README.md",
+            "v1_tree/finance/audits/note_018.md"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "top1_cosine": 0.8398
+        },
+        {
+          "query_id": "v1_tq_08",
+          "layer": "text",
+          "target": "v1_tree/operations/incidents/note_053.md",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/operations/incidents/note_053.md",
+            "v1_tree/operations/README.md",
+            "v1_tree/engineering/diagrams/note_023.md"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "top1_cosine": 0.8532
+        },
+        {
+          "query_id": "v1_tq_09",
+          "layer": "text",
+          "target": "v1_tree/operations/sop/note_058.md",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/operations/sop/note_058.md",
+            "v1_tree/operations/README.md",
+            "v1_tree/sales/pipeline/note_007.md"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "top1_cosine": 0.8369
+        },
+        {
+          "query_id": "v1_tq_10",
+          "layer": "text",
+          "target": "v1_tree/product/roadmap/note_068.md",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/product/roadmap/note_068.md",
+            "v1_tree/product/roadmap/note_070.md",
+            "v1_tree/product/roadmap/note_072.md"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "top1_cosine": 0.8289
+        },
+        {
+          "query_id": "v1_tq_11",
+          "layer": "text",
+          "target": "v1_tree/research/charts/note_073.md",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/research/charts/note_073.md",
+            "v1_tree/research/archive/note_078.md",
+            "v1_tree/finance/budgets/note_013.md"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "top1_cosine": 0.8439
+        },
+        {
+          "query_id": "v1_tq_12",
+          "layer": "text",
+          "target": "v1_tree/research/archive/note_078.md",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/research/archive/note_078.md",
+            "v1_tree/research/README.md",
+            "v1_tree/research/archive/note_081.md"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "top1_cosine": 0.8181
+        },
+        {
+          "query_id": "v1_nq_01",
+          "layer": "negative",
+          "target": null,
+          "expected_abstain": true,
+          "hits": [
+            "v1_tree/finance/audits/note_018.md",
+            "v1_tree/legal/compliance/note_048.md",
+            "v1_tree/research/charts/note_073.md"
+          ],
+          "hit1": false,
+          "hit3": false,
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "top1_cosine": 0.6126
+        },
+        {
+          "query_id": "v1_nq_02",
+          "layer": "negative",
+          "target": null,
+          "expected_abstain": true,
+          "hits": [
+            "v1_tree/research/charts/note_073.md",
+            "v1_tree/legal/README.md",
+            "v1_tree/finance/budgets/note_013.md"
+          ],
+          "hit1": false,
+          "hit3": false,
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "top1_cosine": 0.6355
+        },
+        {
+          "query_id": "v1_nq_03",
+          "layer": "negative",
+          "target": null,
+          "expected_abstain": true,
+          "hits": [
+            "v1_tree/research/README.md",
+            "v1_tree/research/charts/note_073.md",
+            "v1_tree/operations/README.md"
+          ],
+          "hit1": false,
+          "hit3": false,
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "top1_cosine": 0.6112
+        },
+        {
+          "query_id": "v1_nq_04",
+          "layer": "negative",
+          "target": null,
+          "expected_abstain": true,
+          "hits": [
+            "v1_tree/research/README.md",
+            "v1_tree/legal/README.md",
+            "v1_tree/operations/README.md"
+          ],
+          "hit1": false,
+          "hit3": false,
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "top1_cosine": 0.6051
+        },
+        {
+          "query_id": "v1_nq_05",
+          "layer": "negative",
+          "target": null,
+          "expected_abstain": true,
+          "hits": [
+            "v1_tree/finance/README.md",
+            "v1_tree/finance/budgets/note_014.md",
+            "v1_tree/finance/budgets/note_013.md"
+          ],
+          "hit1": false,
+          "hit3": false,
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "top1_cosine": 0.6308
+        },
+        {
+          "query_id": "v1_nq_06",
+          "layer": "negative",
+          "target": null,
+          "expected_abstain": true,
+          "hits": [
+            "v1_tree/research/README.md",
+            "v1_tree/legal/README.md",
+            "v1_tree/research/archive/note_080.md"
+          ],
+          "hit1": false,
+          "hit3": false,
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "top1_cosine": 0.5933
+        },
+        {
+          "query_id": "v1_nq_07",
+          "layer": "negative",
+          "target": null,
+          "expected_abstain": true,
+          "hits": [
+            "v1_tree/legal/README.md",
+            "v1_tree/research/README.md",
+            "v1_tree/research/archive/note_078.md"
+          ],
+          "hit1": false,
+          "hit3": false,
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "top1_cosine": 0.6238
+        },
+        {
+          "query_id": "v1_nq_08",
+          "layer": "negative",
+          "target": null,
+          "expected_abstain": true,
+          "hits": [
+            "v1_tree/research/charts/note_073.md",
+            "v1_tree/engineering/runbooks/note_031.md",
+            "v1_tree/research/archive/note_081.md"
+          ],
+          "hit1": false,
+          "hit3": false,
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "top1_cosine": 0.619
+        }
+      ]
+    },
+    "vlm_direct_3_8_flash": {
+      "summaries": {
+        "all": {
+          "n": 32,
+          "hit1": 20,
+          "r_at_1": 0.625,
+          "r_at_1_ci95": [
+            0.436922,
+            0.789
+          ],
+          "hit3": 20,
+          "r_at_3": 0.625,
+          "r_at_3_ci95": [
+            0.436922,
+            0.789
+          ],
+          "mean_api_calls": 1.0,
+          "mean_input_tokens": 8577.1,
+          "total_latency_ms": 125201.8,
+          "errors": 0
+        },
+        "visual": {
+          "n": 12,
+          "hit1": 6,
+          "r_at_1": 0.5,
+          "r_at_1_ci95": [
+            0.210945,
+            0.789055
+          ],
+          "hit3": 6,
+          "r_at_3": 0.5,
+          "r_at_3_ci95": [
+            0.210945,
+            0.789055
+          ],
+          "mean_api_calls": 1.0,
+          "mean_input_tokens": 8582.2,
+          "total_latency_ms": 48015.8,
+          "errors": 0
+        },
+        "text": {
+          "n": 12,
+          "hit1": 6,
+          "r_at_1": 0.5,
+          "r_at_1_ci95": [
+            0.210945,
+            0.789055
+          ],
+          "hit3": 6,
+          "r_at_3": 0.5,
+          "r_at_3_ci95": [
+            0.210945,
+            0.789055
+          ],
+          "mean_api_calls": 1.0,
+          "mean_input_tokens": 8573.5,
+          "total_latency_ms": 48837.3,
+          "errors": 0
+        },
+        "negative": {
+          "n": 8,
+          "hit1": 8,
+          "r_at_1": 1.0,
+          "r_at_1_ci95": [
+            0.630583,
+            1.0
+          ],
+          "hit3": 8,
+          "r_at_3": 1.0,
+          "r_at_3_ci95": [
+            0.630583,
+            1.0
+          ],
+          "mean_api_calls": 1.0,
+          "mean_input_tokens": 8574.6,
+          "total_latency_ms": 28348.7,
+          "errors": 0
+        }
+      },
+      "rows": [
+        {
+          "query_id": "v1_nq_01",
+          "layer": "negative",
+          "target": null,
+          "expected_abstain": true,
+          "hits": [],
+          "hit1": true,
+          "hit3": true,
+          "raw_target_id": "abstain",
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 8575,
+          "output_tokens": 131,
+          "latency_ms": 2596.28
+        },
+        {
+          "query_id": "v1_nq_02",
+          "layer": "negative",
+          "target": null,
+          "expected_abstain": true,
+          "hits": [],
+          "hit1": true,
+          "hit3": true,
+          "raw_target_id": "abstain",
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 8572,
+          "output_tokens": 114,
+          "latency_ms": 3087.2
+        },
+        {
+          "query_id": "v1_nq_03",
+          "layer": "negative",
+          "target": null,
+          "expected_abstain": true,
+          "hits": [],
+          "hit1": true,
+          "hit3": true,
+          "raw_target_id": "abstain",
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 8574,
+          "output_tokens": 124,
+          "latency_ms": 3877.13
+        },
+        {
+          "query_id": "v1_nq_04",
+          "layer": "negative",
+          "target": null,
+          "expected_abstain": true,
+          "hits": [],
+          "hit1": true,
+          "hit3": true,
+          "raw_target_id": "abstain",
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 8576,
+          "output_tokens": 107,
+          "latency_ms": 3317.96
+        },
+        {
+          "query_id": "v1_nq_05",
+          "layer": "negative",
+          "target": null,
+          "expected_abstain": true,
+          "hits": [],
+          "hit1": true,
+          "hit3": true,
+          "raw_target_id": "abstain",
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 8577,
+          "output_tokens": 102,
+          "latency_ms": 3498.67
+        },
+        {
+          "query_id": "v1_nq_06",
+          "layer": "negative",
+          "target": null,
+          "expected_abstain": true,
+          "hits": [],
+          "hit1": true,
+          "hit3": true,
+          "raw_target_id": "abstain",
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 8572,
+          "output_tokens": 143,
+          "latency_ms": 3416.73
+        },
+        {
+          "query_id": "v1_nq_07",
+          "layer": "negative",
+          "target": null,
+          "expected_abstain": true,
+          "hits": [],
+          "hit1": true,
+          "hit3": true,
+          "raw_target_id": "abstain",
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 8574,
+          "output_tokens": 24,
+          "latency_ms": 4039.13
+        },
+        {
+          "query_id": "v1_nq_08",
+          "layer": "negative",
+          "target": null,
+          "expected_abstain": true,
+          "hits": [],
+          "hit1": true,
+          "hit3": true,
+          "raw_target_id": "abstain",
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 8577,
+          "output_tokens": 219,
+          "latency_ms": 4515.59
+        },
+        {
+          "query_id": "v1_tq_01",
+          "layer": "text",
+          "target": "v1_tree/sales/pipeline/note_007.md",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/sales/pipeline/note_007.md"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "raw_target_id": "v1_tree/sales/pipeline/note_007.md",
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 8576,
+          "output_tokens": 144,
+          "latency_ms": 2957.47
+        },
+        {
+          "query_id": "v1_tq_02",
+          "layer": "text",
+          "target": "v1_tree/finance/budgets/note_013.md",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/finance/budgets/note_013.md"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "raw_target_id": "v1_tree/finance/budgets/note_013.md",
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 8574,
+          "output_tokens": 135,
+          "latency_ms": 2200.54
+        },
+        {
+          "query_id": "v1_tq_03",
+          "layer": "text",
+          "target": "v1_tree/finance/audits/note_018.md",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/finance/audits/note_018.md"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "raw_target_id": "v1_tree/finance/audits/note_018.md",
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 8573,
+          "output_tokens": 140,
+          "latency_ms": 2666.2
+        },
+        {
+          "query_id": "v1_tq_04",
+          "layer": "text",
+          "target": "v1_tree/engineering/runbooks/note_028.md",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/engineering/runbooks/note_028.md"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "raw_target_id": "v1_tree/engineering/runbooks/note_028.md",
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 8572,
+          "output_tokens": 134,
+          "latency_ms": 2432.18
+        },
+        {
+          "query_id": "v1_tq_05",
+          "layer": "text",
+          "target": "v1_tree/engineering/diagrams/note_023.md",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/engineering/diagrams/note_023.md"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "raw_target_id": "v1_tree/engineering/diagrams/note_023.md",
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 8574,
+          "output_tokens": 145,
+          "latency_ms": 11842.22
+        },
+        {
+          "query_id": "v1_tq_06",
+          "layer": "text",
+          "target": "v1_tree/hr/policies/note_033.md",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/hr/policies/note_033.md"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "raw_target_id": "v1_tree/hr/policies/note_033.md",
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 8574,
+          "output_tokens": 119,
+          "latency_ms": 2649.6
+        },
+        {
+          "query_id": "v1_tq_07",
+          "layer": "text",
+          "target": "v1_tree/legal/compliance/note_048.md",
+          "expected_abstain": false,
+          "hits": [],
+          "hit1": false,
+          "hit3": false,
+          "raw_target_id": "",
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 8572,
+          "output_tokens": 249,
+          "latency_ms": 5584.74
+        },
+        {
+          "query_id": "v1_tq_08",
+          "layer": "text",
+          "target": "v1_tree/operations/incidents/note_053.md",
+          "expected_abstain": false,
+          "hits": [],
+          "hit1": false,
+          "hit3": false,
+          "raw_target_id": "",
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 8576,
+          "output_tokens": 249,
+          "latency_ms": 3138.46
+        },
+        {
+          "query_id": "v1_tq_09",
+          "layer": "text",
+          "target": "v1_tree/operations/sop/note_058.md",
+          "expected_abstain": false,
+          "hits": [],
+          "hit1": false,
+          "hit3": false,
+          "raw_target_id": "",
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 8572,
+          "output_tokens": 252,
+          "latency_ms": 3973.18
+        },
+        {
+          "query_id": "v1_tq_10",
+          "layer": "text",
+          "target": "v1_tree/product/roadmap/note_068.md",
+          "expected_abstain": false,
+          "hits": [],
+          "hit1": false,
+          "hit3": false,
+          "raw_target_id": "",
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 8574,
+          "output_tokens": 249,
+          "latency_ms": 3748.52
+        },
+        {
+          "query_id": "v1_tq_11",
+          "layer": "text",
+          "target": "v1_tree/research/charts/note_073.md",
+          "expected_abstain": false,
+          "hits": [],
+          "hit1": false,
+          "hit3": false,
+          "raw_target_id": "",
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 8572,
+          "output_tokens": 249,
+          "latency_ms": 3821.41
+        },
+        {
+          "query_id": "v1_tq_12",
+          "layer": "text",
+          "target": "v1_tree/research/archive/note_078.md",
+          "expected_abstain": false,
+          "hits": [],
+          "hit1": false,
+          "hit3": false,
+          "raw_target_id": "",
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 8573,
+          "output_tokens": 249,
+          "latency_ms": 3822.78
+        },
+        {
+          "query_id": "v1_vq_01",
+          "layer": "visual",
+          "target": "v1_tree/sales/dashboards/img_001.png",
+          "expected_abstain": false,
+          "hits": [],
+          "hit1": false,
+          "hit3": false,
+          "raw_target_id": "",
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 8581,
+          "output_tokens": 249,
+          "latency_ms": 3133.95
+        },
+        {
+          "query_id": "v1_vq_02",
+          "layer": "visual",
+          "target": "v1_tree/sales/pipeline/img_005.png",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/sales/pipeline/img_005.png"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "raw_target_id": "img_005.png",
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 8582,
+          "output_tokens": 229,
+          "latency_ms": 9081.72
+        },
+        {
+          "query_id": "v1_vq_03",
+          "layer": "visual",
+          "target": "v1_tree/finance/budgets/doc_009.pdf",
+          "expected_abstain": false,
+          "hits": [],
+          "hit1": false,
+          "hit3": false,
+          "raw_target_id": "",
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 8581,
+          "output_tokens": 249,
+          "latency_ms": 4712.82
+        },
+        {
+          "query_id": "v1_vq_04",
+          "layer": "visual",
+          "target": "v1_tree/finance/audits/img_013.png",
+          "expected_abstain": false,
+          "hits": [],
+          "hit1": false,
+          "hit3": false,
+          "raw_target_id": "",
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 8581,
+          "output_tokens": 249,
+          "latency_ms": 3666.33
+        },
+        {
+          "query_id": "v1_vq_05",
+          "layer": "visual",
+          "target": "v1_tree/engineering/diagrams/img_017.png",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/engineering/diagrams/img_017.png"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "raw_target_id": "v1_tree/engineering/diagrams/img_017.png",
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 8584,
+          "output_tokens": 235,
+          "latency_ms": 3155.82
+        },
+        {
+          "query_id": "v1_vq_06",
+          "layer": "visual",
+          "target": "v1_tree/engineering/runbooks/doc_021.pdf",
+          "expected_abstain": false,
+          "hits": [],
+          "hit1": false,
+          "hit3": false,
+          "raw_target_id": "",
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 8585,
+          "output_tokens": 249,
+          "latency_ms": 3231.19
+        },
+        {
+          "query_id": "v1_vq_07",
+          "layer": "visual",
+          "target": "v1_tree/hr/onboarding/img_029.png",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/hr/onboarding/img_029.png"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "raw_target_id": "img_029.png",
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 8581,
+          "output_tokens": 236,
+          "latency_ms": 3303.78
+        },
+        {
+          "query_id": "v1_vq_08",
+          "layer": "visual",
+          "target": "v1_tree/legal/contracts/doc_033.pdf",
+          "expected_abstain": false,
+          "hits": [],
+          "hit1": false,
+          "hit3": false,
+          "raw_target_id": "",
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 8581,
+          "output_tokens": 249,
+          "latency_ms": 3732.34
+        },
+        {
+          "query_id": "v1_vq_09",
+          "layer": "visual",
+          "target": "v1_tree/operations/incidents/img_041.png",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/operations/incidents/img_041.png"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "raw_target_id": "img_041.png",
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 8584,
+          "output_tokens": 230,
+          "latency_ms": 3363.01
+        },
+        {
+          "query_id": "v1_vq_10",
+          "layer": "visual",
+          "target": "v1_tree/product/ui_screens/img_049.png",
+          "expected_abstain": false,
+          "hits": [],
+          "hit1": false,
+          "hit3": false,
+          "raw_target_id": "",
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 8585,
+          "output_tokens": 249,
+          "latency_ms": 3135.17
+        },
+        {
+          "query_id": "v1_vq_11",
+          "layer": "visual",
+          "target": "v1_tree/product/roadmap/img_052.png",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/product/roadmap/img_052.png"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "raw_target_id": "img_052.png",
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 8581,
+          "output_tokens": 231,
+          "latency_ms": 3243.24
+        },
+        {
+          "query_id": "v1_vq_12",
+          "layer": "visual",
+          "target": "v1_tree/research/archive/img_058.png",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/research/archive/img_058.png"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "raw_target_id": "img_058.png",
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 8581,
+          "output_tokens": 218,
+          "latency_ms": 4256.42
+        }
+      ]
+    },
+    "vlm_direct_3_5_flash_lite_visual_subset": {
+      "summaries": {
+        "all": {
+          "n": 12,
+          "hit1": 11,
+          "r_at_1": 0.9167,
+          "r_at_1_ci95": [
+            0.615204,
+            0.997892
+          ],
+          "hit3": 11,
+          "r_at_3": 0.9167,
+          "r_at_3_ci95": [
+            0.615204,
+            0.997892
+          ],
+          "mean_api_calls": 1.0,
+          "mean_input_tokens": 8582.2,
+          "total_latency_ms": 26561.0,
+          "errors": 0
+        },
+        "visual": {
+          "n": 12,
+          "hit1": 11,
+          "r_at_1": 0.9167,
+          "r_at_1_ci95": [
+            0.615204,
+            0.997892
+          ],
+          "hit3": 11,
+          "r_at_3": 0.9167,
+          "r_at_3_ci95": [
+            0.615204,
+            0.997892
+          ],
+          "mean_api_calls": 1.0,
+          "mean_input_tokens": 8582.2,
+          "total_latency_ms": 26561.0,
+          "errors": 0
+        },
+        "text": {
+          "n": 0,
+          "hit1": 0,
+          "r_at_1": null,
+          "r_at_1_ci95": [
+            0.0,
+            0.0
+          ],
+          "hit3": 0,
+          "r_at_3": null,
+          "mean_api_calls": null,
+          "mean_input_tokens": null,
+          "total_latency_ms": 0.0,
+          "errors": 0
+        },
+        "negative": {
+          "n": 0,
+          "hit1": 0,
+          "r_at_1": null,
+          "r_at_1_ci95": [
+            0.0,
+            0.0
+          ],
+          "hit3": 0,
+          "r_at_3": null,
+          "mean_api_calls": null,
+          "mean_input_tokens": null,
+          "total_latency_ms": 0.0,
+          "errors": 0
+        }
+      },
+      "rows": [
+        {
+          "query_id": "v1_vq_01",
+          "layer": "visual",
+          "target": "v1_tree/sales/dashboards/img_001.png",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/sales/dashboards/img_001.png"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "raw_target_id": "v1_tree/sales/dashboards/img_001.png",
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 8581,
+          "output_tokens": 46,
+          "latency_ms": 1941.17
+        },
+        {
+          "query_id": "v1_vq_02",
+          "layer": "visual",
+          "target": "v1_tree/sales/pipeline/img_005.png",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/sales/pipeline/img_005.png"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "raw_target_id": "v1_tree/sales/pipeline/img_005.png",
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 8582,
+          "output_tokens": 45,
+          "latency_ms": 2416.91
+        },
+        {
+          "query_id": "v1_vq_03",
+          "layer": "visual",
+          "target": "v1_tree/finance/budgets/doc_009.pdf",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/finance/budgets/doc_009.pdf"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "raw_target_id": "doc_009.pdf",
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 8581,
+          "output_tokens": 28,
+          "latency_ms": 1560.38
+        },
+        {
+          "query_id": "v1_vq_04",
+          "layer": "visual",
+          "target": "v1_tree/finance/audits/img_013.png",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/finance/audits/img_013.png"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "raw_target_id": "v1_tree/finance/audits/img_013.png",
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 8581,
+          "output_tokens": 46,
+          "latency_ms": 1288.1
+        },
+        {
+          "query_id": "v1_vq_05",
+          "layer": "visual",
+          "target": "v1_tree/engineering/diagrams/img_017.png",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/engineering/diagrams/img_017.png"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "raw_target_id": "v1_tree/engineering/diagrams/img_017.png",
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 8584,
+          "output_tokens": 46,
+          "latency_ms": 1192.61
+        },
+        {
+          "query_id": "v1_vq_06",
+          "layer": "visual",
+          "target": "v1_tree/engineering/runbooks/doc_021.pdf",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/engineering/runbooks/img_023.png"
+          ],
+          "hit1": false,
+          "hit3": false,
+          "raw_target_id": "img_023.png",
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 8585,
+          "output_tokens": 36,
+          "latency_ms": 1922.06
+        },
+        {
+          "query_id": "v1_vq_07",
+          "layer": "visual",
+          "target": "v1_tree/hr/onboarding/img_029.png",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/hr/onboarding/img_029.png"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "raw_target_id": "v1_tree/hr/onboarding/img_029.png",
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 8581,
+          "output_tokens": 38,
+          "latency_ms": 2169.31
+        },
+        {
+          "query_id": "v1_vq_08",
+          "layer": "visual",
+          "target": "v1_tree/legal/contracts/doc_033.pdf",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/legal/contracts/doc_033.pdf"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "raw_target_id": "v1_tree/legal/contracts/doc_033.pdf",
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 8581,
+          "output_tokens": 45,
+          "latency_ms": 1425.48
+        },
+        {
+          "query_id": "v1_vq_09",
+          "layer": "visual",
+          "target": "v1_tree/operations/incidents/img_041.png",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/operations/incidents/img_041.png"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "raw_target_id": "v1_tree/operations/incidents/img_041.png",
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 8584,
+          "output_tokens": 46,
+          "latency_ms": 3715.62
+        },
+        {
+          "query_id": "v1_vq_10",
+          "layer": "visual",
+          "target": "v1_tree/product/ui_screens/img_049.png",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/product/ui_screens/img_049.png"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "raw_target_id": "v1_tree/product/ui_screens/img_049.png",
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 8585,
+          "output_tokens": 48,
+          "latency_ms": 4251.52
+        },
+        {
+          "query_id": "v1_vq_11",
+          "layer": "visual",
+          "target": "v1_tree/product/roadmap/img_052.png",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/product/roadmap/img_052.png"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "raw_target_id": "v1_tree/product/roadmap/img_052.png",
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 8581,
+          "output_tokens": 45,
+          "latency_ms": 2391.77
+        },
+        {
+          "query_id": "v1_vq_12",
+          "layer": "visual",
+          "target": "v1_tree/research/archive/img_058.png",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/research/archive/img_058.png"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "raw_target_id": "v1_tree/research/archive/img_058.png",
+          "error": "",
+          "api_calls": 1,
+          "input_tokens": 8581,
+          "output_tokens": 37,
+          "latency_ms": 2286.06
+        }
+      ]
+    },
+    "proposed_sprt_ablation_subset": {
+      "summaries": {
+        "all": {
+          "n": 20,
+          "hit1": 9,
+          "r_at_1": 0.45,
+          "r_at_1_ci95": [
+            0.230578,
+            0.684722
+          ],
+          "hit3": 9,
+          "r_at_3": 0.45,
+          "r_at_3_ci95": [
+            0.230578,
+            0.684722
+          ],
+          "mean_api_calls": 6.35,
+          "mean_input_tokens": 2627.2,
+          "total_latency_ms": 65132.0,
+          "errors": 0
+        },
+        "visual": {
+          "n": 12,
+          "hit1": 1,
+          "r_at_1": 0.0833,
+          "r_at_1_ci95": [
+            0.002108,
+            0.384796
+          ],
+          "hit3": 1,
+          "r_at_3": 0.0833,
+          "r_at_3_ci95": [
+            0.002108,
+            0.384796
+          ],
+          "mean_api_calls": 6.58,
+          "mean_input_tokens": 3179.6,
+          "total_latency_ms": 42869.8,
+          "errors": 0
+        },
+        "text": {
+          "n": 0,
+          "hit1": 0,
+          "r_at_1": null,
+          "r_at_1_ci95": [
+            0.0,
+            0.0
+          ],
+          "hit3": 0,
+          "r_at_3": null,
+          "mean_api_calls": null,
+          "mean_input_tokens": null,
+          "total_latency_ms": 0.0,
+          "errors": 0
+        },
+        "negative": {
+          "n": 8,
+          "hit1": 8,
+          "r_at_1": 1.0,
+          "r_at_1_ci95": [
+            0.630583,
+            1.0
+          ],
+          "hit3": 8,
+          "r_at_3": 1.0,
+          "r_at_3_ci95": [
+            0.630583,
+            1.0
+          ],
+          "mean_api_calls": 6.0,
+          "mean_input_tokens": 1798.6,
+          "total_latency_ms": 22262.2,
+          "errors": 0
+        }
+      },
+      "rows": [
+        {
+          "query_id": "v1_nq_01",
+          "layer": "negative",
+          "target": null,
+          "expected_abstain": true,
+          "hits": [],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 9,
+          "leaf_checks": 1,
+          "expansions": 8,
+          "input_tokens": 2227,
+          "output_tokens": 0,
+          "latency_ms": 3656.7,
+          "stopped_by_sprt": true
+        },
+        {
+          "query_id": "v1_nq_02",
+          "layer": "negative",
+          "target": null,
+          "expected_abstain": true,
+          "hits": [],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 5,
+          "leaf_checks": 1,
+          "expansions": 4,
+          "input_tokens": 2432,
+          "output_tokens": 0,
+          "latency_ms": 4342.39,
+          "stopped_by_sprt": true
+        },
+        {
+          "query_id": "v1_nq_03",
+          "layer": "negative",
+          "target": null,
+          "expected_abstain": true,
+          "hits": [],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 7,
+          "leaf_checks": 1,
+          "expansions": 6,
+          "input_tokens": 1804,
+          "output_tokens": 0,
+          "latency_ms": 2606.23,
+          "stopped_by_sprt": true
+        },
+        {
+          "query_id": "v1_nq_04",
+          "layer": "negative",
+          "target": null,
+          "expected_abstain": true,
+          "hits": [],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 4,
+          "leaf_checks": 1,
+          "expansions": 3,
+          "input_tokens": 929,
+          "output_tokens": 0,
+          "latency_ms": 1471.77,
+          "stopped_by_sprt": true
+        },
+        {
+          "query_id": "v1_nq_05",
+          "layer": "negative",
+          "target": null,
+          "expected_abstain": true,
+          "hits": [],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 4,
+          "leaf_checks": 1,
+          "expansions": 3,
+          "input_tokens": 933,
+          "output_tokens": 0,
+          "latency_ms": 1434.61,
+          "stopped_by_sprt": true
+        },
+        {
+          "query_id": "v1_nq_06",
+          "layer": "negative",
+          "target": null,
+          "expected_abstain": true,
+          "hits": [],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 7,
+          "leaf_checks": 1,
+          "expansions": 6,
+          "input_tokens": 1795,
+          "output_tokens": 0,
+          "latency_ms": 2504.98,
+          "stopped_by_sprt": true
+        },
+        {
+          "query_id": "v1_nq_07",
+          "layer": "negative",
+          "target": null,
+          "expected_abstain": true,
+          "hits": [],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 5,
+          "leaf_checks": 1,
+          "expansions": 4,
+          "input_tokens": 2439,
+          "output_tokens": 0,
+          "latency_ms": 3578.09,
+          "stopped_by_sprt": true
+        },
+        {
+          "query_id": "v1_nq_08",
+          "layer": "negative",
+          "target": null,
+          "expected_abstain": true,
+          "hits": [],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 7,
+          "leaf_checks": 1,
+          "expansions": 6,
+          "input_tokens": 1830,
+          "output_tokens": 0,
+          "latency_ms": 2667.43,
+          "stopped_by_sprt": true
+        },
+        {
+          "query_id": "v1_vq_01",
+          "layer": "visual",
+          "target": "v1_tree/sales/dashboards/img_001.png",
+          "expected_abstain": false,
+          "hits": [],
+          "hit1": false,
+          "hit3": false,
+          "error": "",
+          "api_calls": 4,
+          "leaf_checks": 1,
+          "expansions": 3,
+          "input_tokens": 2055,
+          "output_tokens": 0,
+          "latency_ms": 2297.95,
+          "stopped_by_sprt": true
+        },
+        {
+          "query_id": "v1_vq_02",
+          "layer": "visual",
+          "target": "v1_tree/sales/pipeline/img_005.png",
+          "expected_abstain": false,
+          "hits": [],
+          "hit1": false,
+          "hit3": false,
+          "error": "",
+          "api_calls": 4,
+          "leaf_checks": 1,
+          "expansions": 3,
+          "input_tokens": 2059,
+          "output_tokens": 0,
+          "latency_ms": 2588.89,
+          "stopped_by_sprt": true
+        },
+        {
+          "query_id": "v1_vq_03",
+          "layer": "visual",
+          "target": "v1_tree/finance/budgets/doc_009.pdf",
+          "expected_abstain": false,
+          "hits": [],
+          "hit1": false,
+          "hit3": false,
+          "error": "",
+          "api_calls": 4,
+          "leaf_checks": 1,
+          "expansions": 3,
+          "input_tokens": 2029,
+          "output_tokens": 0,
+          "latency_ms": 2736.9,
+          "stopped_by_sprt": true
+        },
+        {
+          "query_id": "v1_vq_04",
+          "layer": "visual",
+          "target": "v1_tree/finance/audits/img_013.png",
+          "expected_abstain": false,
+          "hits": [],
+          "hit1": false,
+          "hit3": false,
+          "error": "",
+          "api_calls": 4,
+          "leaf_checks": 1,
+          "expansions": 3,
+          "input_tokens": 2033,
+          "output_tokens": 0,
+          "latency_ms": 2500.71,
+          "stopped_by_sprt": true
+        },
+        {
+          "query_id": "v1_vq_05",
+          "layer": "visual",
+          "target": "v1_tree/engineering/diagrams/img_017.png",
+          "expected_abstain": false,
+          "hits": [],
+          "hit1": false,
+          "hit3": false,
+          "error": "",
+          "api_calls": 4,
+          "leaf_checks": 1,
+          "expansions": 3,
+          "input_tokens": 2042,
+          "output_tokens": 0,
+          "latency_ms": 2056.49,
+          "stopped_by_sprt": true
+        },
+        {
+          "query_id": "v1_vq_06",
+          "layer": "visual",
+          "target": "v1_tree/engineering/runbooks/doc_021.pdf",
+          "expected_abstain": false,
+          "hits": [],
+          "hit1": false,
+          "hit3": false,
+          "error": "",
+          "api_calls": 4,
+          "leaf_checks": 1,
+          "expansions": 3,
+          "input_tokens": 2048,
+          "output_tokens": 0,
+          "latency_ms": 2352.2,
+          "stopped_by_sprt": true
+        },
+        {
+          "query_id": "v1_vq_07",
+          "layer": "visual",
+          "target": "v1_tree/hr/onboarding/img_029.png",
+          "expected_abstain": false,
+          "hits": [],
+          "hit1": false,
+          "hit3": false,
+          "error": "",
+          "api_calls": 4,
+          "leaf_checks": 1,
+          "expansions": 3,
+          "input_tokens": 2033,
+          "output_tokens": 0,
+          "latency_ms": 2227.32,
+          "stopped_by_sprt": true
+        },
+        {
+          "query_id": "v1_vq_08",
+          "layer": "visual",
+          "target": "v1_tree/legal/contracts/doc_033.pdf",
+          "expected_abstain": false,
+          "hits": [],
+          "hit1": false,
+          "hit3": false,
+          "error": "",
+          "api_calls": 5,
+          "leaf_checks": 2,
+          "expansions": 3,
+          "input_tokens": 3248,
+          "output_tokens": 0,
+          "latency_ms": 2976.72,
+          "stopped_by_sprt": true
+        },
+        {
+          "query_id": "v1_vq_09",
+          "layer": "visual",
+          "target": "v1_tree/operations/incidents/img_041.png",
+          "expected_abstain": false,
+          "hits": [
+            "v1_tree/operations/incidents/img_041.png"
+          ],
+          "hit1": true,
+          "hit3": true,
+          "error": "",
+          "api_calls": 31,
+          "leaf_checks": 12,
+          "expansions": 19,
+          "input_tokens": 13776,
+          "output_tokens": 0,
+          "latency_ms": 15751.66,
+          "stopped_by_sprt": false
+        },
+        {
+          "query_id": "v1_vq_10",
+          "layer": "visual",
+          "target": "v1_tree/product/ui_screens/img_049.png",
+          "expected_abstain": false,
+          "hits": [],
+          "hit1": false,
+          "hit3": false,
+          "error": "",
+          "api_calls": 4,
+          "leaf_checks": 1,
+          "expansions": 3,
+          "input_tokens": 2029,
+          "output_tokens": 0,
+          "latency_ms": 2193.55,
+          "stopped_by_sprt": true
+        },
+        {
+          "query_id": "v1_vq_11",
+          "layer": "visual",
+          "target": "v1_tree/product/roadmap/img_052.png",
+          "expected_abstain": false,
+          "hits": [],
+          "hit1": false,
+          "hit3": false,
+          "error": "",
+          "api_calls": 7,
+          "leaf_checks": 1,
+          "expansions": 6,
+          "input_tokens": 2796,
+          "output_tokens": 0,
+          "latency_ms": 3250.76,
+          "stopped_by_sprt": true
+        },
+        {
+          "query_id": "v1_vq_12",
+          "layer": "visual",
+          "target": "v1_tree/research/archive/img_058.png",
+          "expected_abstain": false,
+          "hits": [],
+          "hit1": false,
+          "hit3": false,
+          "error": "",
+          "api_calls": 4,
+          "leaf_checks": 1,
+          "expansions": 3,
+          "input_tokens": 2007,
+          "output_tokens": 0,
+          "latency_ms": 1936.65,
+          "stopped_by_sprt": true
+        }
+      ]
+    }
+  },
+  "paired_tests": {
+    "C1_proposed_vs_ocr_visual": {
+      "a_only": 4,
+      "b_only": 0,
+      "n_discordant": 4,
+      "p_value": 0.125,
+      "n": 12,
+      "a_hits": 11,
+      "b_hits": 7
+    },
+    "exploratory_proposed_vs_ocr_text_layer": {
+      "a_only": 0,
+      "b_only": 1,
+      "n_discordant": 1,
+      "p_value": 1.0,
+      "n": 12,
+      "a_hits": 7,
+      "b_hits": 8
+    },
+    "exploratory_proposed_vs_embedding_visual": {
+      "a_only": 11,
+      "b_only": 0,
+      "n_discordant": 11,
+      "p_value": 0.0009765625,
+      "n": 12,
+      "a_hits": 11,
+      "b_hits": 0
+    },
+    "exploratory_proposed_vs_vlm_direct_visual": {
+      "a_only": 5,
+      "b_only": 0,
+      "n_discordant": 5,
+      "p_value": 0.0625,
+      "n": 12,
+      "a_hits": 11,
+      "b_hits": 6
+    },
+    "exploratory_proposed_vs_embedding_answerable": {
+      "a_only": 11,
+      "b_only": 5,
+      "n_discordant": 16,
+      "p_value": 0.210113525390625,
+      "n": 24,
+      "a_hits": 18,
+      "b_hits": 12
+    },
+    "exploratory_proposed_vs_vlm_direct_answerable": {
+      "a_only": 7,
+      "b_only": 1,
+      "n_discordant": 8,
+      "p_value": 0.0703125,
+      "n": 24,
+      "a_hits": 18,
+      "b_hits": 12
+    },
+    "exploratory_ocr_vs_vlm_direct_answerable": {
+      "a_only": 4,
+      "b_only": 1,
+      "n_discordant": 5,
+      "p_value": 0.375,
+      "n": 24,
+      "a_hits": 15,
+      "b_hits": 12
+    },
+    "exploratory_sprt_vs_nosprt_subset": {
+      "a_only": 0,
+      "b_only": 10,
+      "n_discordant": 10,
+      "p_value": 0.001953125,
+      "n": 20,
+      "a_hits": 9,
+      "b_hits": 19
+    }
+  },
+  "sprt_cost_ablation": {
+    "negative_mean_calls_with_sprt": 6,
+    "negative_mean_calls_without_sprt": 23,
+    "wilcoxon": {
+      "n_nonzero": 8.0,
+      "w_plus": 0.0,
+      "w_minus": 36.0,
+      "w_stat": 0.0,
+      "z_score": 2.45049,
+      "p_value": 0.014266
+    },
+    "stopped_by_sprt_count": 19
+  },
+  "q_star_vis": {
+    "index_tokens_measured": 24187,
+    "index_docs_measured": 150,
+    "mean_embedding_query_tokens": 14.0,
+    "mean_proposed_visual_query_input_tokens": 14933.2,
+    "assumed_embedding_price_usd_per_m": 0.05,
+    "decision2_list_price_usd_per_m": 0.1,
+    "index_cost_usd_sensitivity": 0.00120935,
+    "proposed_query_cost_usd_sensitivity": 0.00149332,
+    "embedding_query_cost_usd_sensitivity": 7e-07,
+    "q_star_vis_list_price_sensitivity": 1,
+    "q_star_vis_go_plus_zero_price": "inf (decision model $0 plan; any positive embedding query cost makes vectorless strictly cheaper)",
+    "formula": "Q*_vis = ceil(C_idx(N) / (c_pathfinder_vis_query - c_embedding_query))"
+  },
+  "embedding_audit": {
+    "embedding_mode": "multimodal",
+    "multimodal_supported": true,
+    "indexed_docs": 150,
+    "index_input_tokens": 24187,
+    "mean_query_input_tokens": 14,
+    "note": "gemini-embedding-2 media embedding used for visual docs."
+  },
+  "usage_delta": {
+    "api_calls": 82,
+    "cache_hits": 1874,
+    "input_tokens": 378149,
+    "output_tokens": 6657,
+    "estimated_cost_usd": 0.239417,
+    "errors_count": 0
+  }
+}

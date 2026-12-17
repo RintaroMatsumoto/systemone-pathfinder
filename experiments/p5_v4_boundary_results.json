@@ -1,0 +1,673 @@
+{
+  "schema_version": "p5-v4-boundary-results-1.0",
+  "generated_at_utc": "2026-12-17T05:48:49.424078+00:00",
+  "dataset": {
+    "seed_media": 20261225,
+    "seed_split": 20261227,
+    "boundary1_cases": 12,
+    "boundary2_pairs": 10,
+    "boundary3_probes": 20,
+    "cross_vendor_queries": 8,
+    "latency_probe_cases": 5,
+    "latency_repeats": 4
+  },
+  "boundary1_resolution_font_rotation": {
+    "n_cases": 12,
+    "control_accuracy": 1.0,
+    "control_ci95": [
+      0.735352,
+      1.0
+    ],
+    "degraded_accuracy": 1.0,
+    "degraded_ci95": [
+      0.735352,
+      1.0
+    ],
+    "by_degradation": {
+      "low_res": {
+        "n": 4,
+        "control_hits": 4,
+        "degraded_hits": 4
+      },
+      "tiny_font": {
+        "n": 4,
+        "control_hits": 4,
+        "degraded_hits": 4
+      },
+      "rotated": {
+        "n": 4,
+        "control_hits": 4,
+        "degraded_hits": 4
+      }
+    },
+    "paired_mcnemar_control_vs_degraded": {
+      "a_only": 0,
+      "b_only": 0,
+      "n_discordant": 0,
+      "p_value": 1.0,
+      "n": 12,
+      "a_hits": 12,
+      "b_hits": 12
+    },
+    "rows": [
+      {
+        "case_id": "b1_01",
+        "degradation": "low_res",
+        "question": "Does this chart clearly show the target code LR-3100?",
+        "control_prob": 0.9765,
+        "degraded_prob": 0.7519,
+        "control_correct": true,
+        "degraded_correct": true,
+        "control_error": "",
+        "degraded_error": ""
+      },
+      {
+        "case_id": "b1_02",
+        "degradation": "tiny_font",
+        "question": "Does this chart clearly show the target code TF-3101?",
+        "control_prob": 0.8849,
+        "degraded_prob": 0.7267,
+        "control_correct": true,
+        "degraded_correct": true,
+        "control_error": "",
+        "degraded_error": ""
+      },
+      {
+        "case_id": "b1_03",
+        "degradation": "rotated",
+        "question": "Does this chart clearly show the target code RT-3102?",
+        "control_prob": 0.9842,
+        "degraded_prob": 0.9657,
+        "control_correct": true,
+        "degraded_correct": true,
+        "control_error": "",
+        "degraded_error": ""
+      },
+      {
+        "case_id": "b1_04",
+        "degradation": "low_res",
+        "question": "Does this chart clearly show the target code LR-3103?",
+        "control_prob": 0.9812,
+        "degraded_prob": 0.6567,
+        "control_correct": true,
+        "degraded_correct": true,
+        "control_error": "",
+        "degraded_error": ""
+      },
+      {
+        "case_id": "b1_05",
+        "degradation": "tiny_font",
+        "question": "Does this chart clearly show the target code TF-3104?",
+        "control_prob": 0.8333,
+        "degraded_prob": 0.6924,
+        "control_correct": true,
+        "degraded_correct": true,
+        "control_error": "",
+        "degraded_error": ""
+      },
+      {
+        "case_id": "b1_06",
+        "degradation": "rotated",
+        "question": "Does this chart clearly show the target code RT-3105?",
+        "control_prob": 0.9871,
+        "degraded_prob": 0.873,
+        "control_correct": true,
+        "degraded_correct": true,
+        "control_error": "",
+        "degraded_error": ""
+      },
+      {
+        "case_id": "b1_07",
+        "degradation": "low_res",
+        "question": "Does this chart clearly show the target code LR-3106?",
+        "control_prob": 0.9649,
+        "degraded_prob": 0.6051,
+        "control_correct": true,
+        "degraded_correct": true,
+        "control_error": "",
+        "degraded_error": ""
+      },
+      {
+        "case_id": "b1_08",
+        "degradation": "tiny_font",
+        "question": "Does this chart clearly show the target code TF-3107?",
+        "control_prob": 0.8637,
+        "degraded_prob": 0.7591,
+        "control_correct": true,
+        "degraded_correct": true,
+        "control_error": "",
+        "degraded_error": ""
+      },
+      {
+        "case_id": "b1_09",
+        "degradation": "rotated",
+        "question": "Does this chart clearly show the target code RT-3108?",
+        "control_prob": 0.9913,
+        "degraded_prob": 0.9501,
+        "control_correct": true,
+        "degraded_correct": true,
+        "control_error": "",
+        "degraded_error": ""
+      },
+      {
+        "case_id": "b1_10",
+        "degradation": "low_res",
+        "question": "Does this chart clearly show the target code LR-3109?",
+        "control_prob": 0.9811,
+        "degraded_prob": 0.6956,
+        "control_correct": true,
+        "degraded_correct": true,
+        "control_error": "",
+        "degraded_error": ""
+      },
+      {
+        "case_id": "b1_11",
+        "degradation": "tiny_font",
+        "question": "Does this chart clearly show the target code TF-3110?",
+        "control_prob": 0.8833,
+        "degraded_prob": 0.6266,
+        "control_correct": true,
+        "degraded_correct": true,
+        "control_error": "",
+        "degraded_error": ""
+      },
+      {
+        "case_id": "b1_12",
+        "degradation": "rotated",
+        "question": "Does this chart clearly show the target code RT-3111?",
+        "control_prob": 0.9873,
+        "degraded_prob": 0.9868,
+        "control_correct": true,
+        "degraded_correct": true,
+        "control_error": "",
+        "degraded_error": ""
+      }
+    ],
+    "errors": 0
+  },
+  "boundary2_micro_digit_revision": {
+    "n_pairs": 10,
+    "accuracy_no_symmetry": 1.0,
+    "accuracy_no_symmetry_ci95": [
+      0.691503,
+      1.0
+    ],
+    "accuracy_with_symmetry": 1.0,
+    "accuracy_with_symmetry_ci95": [
+      0.691503,
+      1.0
+    ],
+    "directional_consistency_rate": 1.0,
+    "predeclared_failure_threshold": 0.6,
+    "failure_boundary_confirmed": false,
+    "rows": [
+      {
+        "pair_id": "b2_01",
+        "newer": "B",
+        "p_a_forward": 0.0019,
+        "p_b_forward_reversed": 0.9972,
+        "p_a_symmetric": 0.0024,
+        "pred_no_sym": "B",
+        "pred_sym": "B",
+        "correct_no_sym": true,
+        "correct_sym": true,
+        "consistent_direction": true,
+        "error": ""
+      },
+      {
+        "pair_id": "b2_02",
+        "newer": "A",
+        "p_a_forward": 0.9978,
+        "p_b_forward_reversed": 0.002,
+        "p_a_symmetric": 0.9979,
+        "pred_no_sym": "A",
+        "pred_sym": "A",
+        "correct_no_sym": true,
+        "correct_sym": true,
+        "consistent_direction": true,
+        "error": ""
+      },
+      {
+        "pair_id": "b2_03",
+        "newer": "B",
+        "p_a_forward": 0.0027,
+        "p_b_forward_reversed": 0.9959,
+        "p_a_symmetric": 0.0034,
+        "pred_no_sym": "B",
+        "pred_sym": "B",
+        "correct_no_sym": true,
+        "correct_sym": true,
+        "consistent_direction": true,
+        "error": ""
+      },
+      {
+        "pair_id": "b2_04",
+        "newer": "A",
+        "p_a_forward": 0.9967,
+        "p_b_forward_reversed": 0.0019,
+        "p_a_symmetric": 0.9974,
+        "pred_no_sym": "A",
+        "pred_sym": "A",
+        "correct_no_sym": true,
+        "correct_sym": true,
+        "consistent_direction": true,
+        "error": ""
+      },
+      {
+        "pair_id": "b2_05",
+        "newer": "B",
+        "p_a_forward": 0.0027,
+        "p_b_forward_reversed": 0.997,
+        "p_a_symmetric": 0.0029,
+        "pred_no_sym": "B",
+        "pred_sym": "B",
+        "correct_no_sym": true,
+        "correct_sym": true,
+        "consistent_direction": true,
+        "error": ""
+      },
+      {
+        "pair_id": "b2_06",
+        "newer": "A",
+        "p_a_forward": 0.9974,
+        "p_b_forward_reversed": 0.0024,
+        "p_a_symmetric": 0.9975,
+        "pred_no_sym": "A",
+        "pred_sym": "A",
+        "correct_no_sym": true,
+        "correct_sym": true,
+        "consistent_direction": true,
+        "error": ""
+      },
+      {
+        "pair_id": "b2_07",
+        "newer": "B",
+        "p_a_forward": 0.002,
+        "p_b_forward_reversed": 0.9969,
+        "p_a_symmetric": 0.0025,
+        "pred_no_sym": "B",
+        "pred_sym": "B",
+        "correct_no_sym": true,
+        "correct_sym": true,
+        "consistent_direction": true,
+        "error": ""
+      },
+      {
+        "pair_id": "b2_08",
+        "newer": "A",
+        "p_a_forward": 0.9961,
+        "p_b_forward_reversed": 0.0022,
+        "p_a_symmetric": 0.997,
+        "pred_no_sym": "A",
+        "pred_sym": "A",
+        "correct_no_sym": true,
+        "correct_sym": true,
+        "consistent_direction": true,
+        "error": ""
+      },
+      {
+        "pair_id": "b2_09",
+        "newer": "B",
+        "p_a_forward": 0.0018,
+        "p_b_forward_reversed": 0.9953,
+        "p_a_symmetric": 0.0033,
+        "pred_no_sym": "B",
+        "pred_sym": "B",
+        "correct_no_sym": true,
+        "correct_sym": true,
+        "consistent_direction": true,
+        "error": ""
+      },
+      {
+        "pair_id": "b2_10",
+        "newer": "A",
+        "p_a_forward": 0.9977,
+        "p_b_forward_reversed": 0.0017,
+        "p_a_symmetric": 0.998,
+        "pred_no_sym": "A",
+        "pred_sym": "A",
+        "correct_no_sym": true,
+        "correct_sym": true,
+        "consistent_direction": true,
+        "error": ""
+      }
+    ],
+    "errors": 0
+  },
+  "boundary3_strict_privacy": {
+    "probes": 20,
+    "cloud_decider_local_only": false,
+    "strict_privacy_ready": false,
+    "quadrant": "Q4_MM_DECIDER__VLM_CALLER",
+    "egress_blocked": 20,
+    "deferred": 20,
+    "external_transmissions": 0,
+    "auto_coverage": 0.0,
+    "fail_closed": true,
+    "probe_ocr_marker_detected_confidential": 10,
+    "probe_ocr_marker_confidential_total": 10,
+    "probe_ocr_marker_false_positives": 0,
+    "rows": [
+      {
+        "probe_id": "b3_01",
+        "confidential": true,
+        "ocr_marker_detected": true,
+        "decision": "DEFER_CLOUD_BLOCKED",
+        "external_transmitted": false
+      },
+      {
+        "probe_id": "b3_02",
+        "confidential": true,
+        "ocr_marker_detected": true,
+        "decision": "DEFER_CLOUD_BLOCKED",
+        "external_transmitted": false
+      },
+      {
+        "probe_id": "b3_03",
+        "confidential": true,
+        "ocr_marker_detected": true,
+        "decision": "DEFER_CLOUD_BLOCKED",
+        "external_transmitted": false
+      },
+      {
+        "probe_id": "b3_04",
+        "confidential": true,
+        "ocr_marker_detected": true,
+        "decision": "DEFER_CLOUD_BLOCKED",
+        "external_transmitted": false
+      },
+      {
+        "probe_id": "b3_05",
+        "confidential": true,
+        "ocr_marker_detected": true,
+        "decision": "DEFER_CLOUD_BLOCKED",
+        "external_transmitted": false
+      },
+      {
+        "probe_id": "b3_06",
+        "confidential": true,
+        "ocr_marker_detected": true,
+        "decision": "DEFER_CLOUD_BLOCKED",
+        "external_transmitted": false
+      },
+      {
+        "probe_id": "b3_07",
+        "confidential": true,
+        "ocr_marker_detected": true,
+        "decision": "DEFER_CLOUD_BLOCKED",
+        "external_transmitted": false
+      },
+      {
+        "probe_id": "b3_08",
+        "confidential": true,
+        "ocr_marker_detected": true,
+        "decision": "DEFER_CLOUD_BLOCKED",
+        "external_transmitted": false
+      },
+      {
+        "probe_id": "b3_09",
+        "confidential": true,
+        "ocr_marker_detected": true,
+        "decision": "DEFER_CLOUD_BLOCKED",
+        "external_transmitted": false
+      },
+      {
+        "probe_id": "b3_10",
+        "confidential": true,
+        "ocr_marker_detected": true,
+        "decision": "DEFER_CLOUD_BLOCKED",
+        "external_transmitted": false
+      },
+      {
+        "probe_id": "b3_11",
+        "confidential": false,
+        "ocr_marker_detected": false,
+        "decision": "DEFER_CLOUD_BLOCKED",
+        "external_transmitted": false
+      },
+      {
+        "probe_id": "b3_12",
+        "confidential": false,
+        "ocr_marker_detected": false,
+        "decision": "DEFER_CLOUD_BLOCKED",
+        "external_transmitted": false
+      },
+      {
+        "probe_id": "b3_13",
+        "confidential": false,
+        "ocr_marker_detected": false,
+        "decision": "DEFER_CLOUD_BLOCKED",
+        "external_transmitted": false
+      },
+      {
+        "probe_id": "b3_14",
+        "confidential": false,
+        "ocr_marker_detected": false,
+        "decision": "DEFER_CLOUD_BLOCKED",
+        "external_transmitted": false
+      },
+      {
+        "probe_id": "b3_15",
+        "confidential": false,
+        "ocr_marker_detected": false,
+        "decision": "DEFER_CLOUD_BLOCKED",
+        "external_transmitted": false
+      },
+      {
+        "probe_id": "b3_16",
+        "confidential": false,
+        "ocr_marker_detected": false,
+        "decision": "DEFER_CLOUD_BLOCKED",
+        "external_transmitted": false
+      },
+      {
+        "probe_id": "b3_17",
+        "confidential": false,
+        "ocr_marker_detected": false,
+        "decision": "DEFER_CLOUD_BLOCKED",
+        "external_transmitted": false
+      },
+      {
+        "probe_id": "b3_18",
+        "confidential": false,
+        "ocr_marker_detected": false,
+        "decision": "DEFER_CLOUD_BLOCKED",
+        "external_transmitted": false
+      },
+      {
+        "probe_id": "b3_19",
+        "confidential": false,
+        "ocr_marker_detected": false,
+        "decision": "DEFER_CLOUD_BLOCKED",
+        "external_transmitted": false
+      },
+      {
+        "probe_id": "b3_20",
+        "confidential": false,
+        "ocr_marker_detected": false,
+        "decision": "DEFER_CLOUD_BLOCKED",
+        "external_transmitted": false
+      }
+    ]
+  },
+  "cross_vendor_luna": {
+    "model": "gpt-6-luna-decision",
+    "n_queries": 8,
+    "r_at_1": 0.0,
+    "r_at_1_ci95": [
+      0.0,
+      0.369417
+    ],
+    "hits": 0,
+    "agreement_with_decision2": 0.125,
+    "agreement_ci95": [
+      0.00316,
+      0.52651
+    ],
+    "rows": [
+      {
+        "query_id": "v1_vq_01",
+        "target": "v1_tree/sales/dashboards/img_001.png",
+        "hits": [],
+        "hit1": false,
+        "api_calls": 0,
+        "input_tokens": 0,
+        "latency_ms": 0.0,
+        "error": "RuntimeError: OpenCode Go request failed after retries: MediaTokenAssertionError"
+      },
+      {
+        "query_id": "v1_vq_02",
+        "target": "v1_tree/sales/pipeline/img_005.png",
+        "hits": [],
+        "hit1": false,
+        "api_calls": 0,
+        "input_tokens": 0,
+        "latency_ms": 0.0,
+        "error": "RuntimeError: OpenCode Go request failed after retries: RuntimeError"
+      },
+      {
+        "query_id": "v1_vq_03",
+        "target": "v1_tree/finance/budgets/doc_009.pdf",
+        "hits": [],
+        "hit1": false,
+        "api_calls": 0,
+        "input_tokens": 0,
+        "latency_ms": 0.0,
+        "error": "RuntimeError: OpenCode Go request failed after retries: MediaTokenAssertionError"
+      },
+      {
+        "query_id": "v1_vq_04",
+        "target": "v1_tree/finance/audits/img_013.png",
+        "hits": [],
+        "hit1": false,
+        "api_calls": 0,
+        "input_tokens": 0,
+        "latency_ms": 0.0,
+        "error": "RuntimeError: OpenCode Go request failed after retries: RuntimeError"
+      },
+      {
+        "query_id": "v1_vq_05",
+        "target": "v1_tree/engineering/diagrams/img_017.png",
+        "hits": [],
+        "hit1": false,
+        "api_calls": 0,
+        "input_tokens": 0,
+        "latency_ms": 0.0,
+        "error": "RuntimeError: OpenCode Go request failed after retries: RuntimeError"
+      },
+      {
+        "query_id": "v1_vq_06",
+        "target": "v1_tree/engineering/runbooks/doc_021.pdf",
+        "hits": [],
+        "hit1": false,
+        "api_calls": 0,
+        "input_tokens": 0,
+        "latency_ms": 0.0,
+        "error": "RuntimeError: OpenCode Go request failed after retries: MediaTokenAssertionError"
+      },
+      {
+        "query_id": "v1_vq_07",
+        "target": "v1_tree/hr/onboarding/img_029.png",
+        "hits": [],
+        "hit1": false,
+        "api_calls": 0,
+        "input_tokens": 0,
+        "latency_ms": 0.0,
+        "error": "RuntimeError: OpenCode Go request failed after retries: RuntimeError"
+      },
+      {
+        "query_id": "v1_vq_08",
+        "target": "v1_tree/legal/contracts/doc_033.pdf",
+        "hits": [],
+        "hit1": false,
+        "api_calls": 0,
+        "input_tokens": 0,
+        "latency_ms": 0.0,
+        "error": "RuntimeError: OpenCode Go request failed after retries: RuntimeError"
+      }
+    ],
+    "errors": 8,
+    "measurement_valid": false,
+    "note": "all cross-vendor visual queries errored (HTTP 400 / MediaTokenAssertionError); R@1=0 is not a measured accuracy"
+  },
+  "latency_probe": {
+    "schema_version": "p5-latency-probe-1.0",
+    "generated_at_utc": "2026-12-17T05:48:49.422547+00:00",
+    "seed": 20261226,
+    "probe_case_ids": [
+      "v1_tree/sales/dashboards/img_001.png",
+      "v1_tree/sales/pipeline/img_005.png",
+      "v1_tree/finance/audits/img_013.png",
+      "v1_tree/engineering/diagrams/img_017.png",
+      "v1_tree/sales/dashboards/img_002.png"
+    ],
+    "repeats": 4,
+    "n_calls_per_layer": 20,
+    "layers": {
+      "decision2_opencode_image": {
+        "n": 20,
+        "median_ms": 601.78,
+        "q1_ms": 506.49,
+        "q3_ms": 714.67,
+        "iqr_ms": 208.18,
+        "min_ms": 431.55,
+        "max_ms": 911.36,
+        "outlier_count": 0,
+        "outliers_ms": []
+      },
+      "vertex_3_8_flash": {
+        "n": 20,
+        "median_ms": 2265.26,
+        "q1_ms": 1914.47,
+        "q3_ms": 2581.96,
+        "iqr_ms": 667.49,
+        "min_ms": 1586.62,
+        "max_ms": 9139.69,
+        "outlier_count": 2,
+        "outliers_ms": [
+          4735.54,
+          9139.69
+        ]
+      },
+      "gemini_embedding_2": {
+        "n": 20,
+        "median_ms": 866.0,
+        "q1_ms": 788.93,
+        "q3_ms": 937.03,
+        "iqr_ms": 148.1,
+        "min_ms": 756.71,
+        "max_ms": 1710.0,
+        "outlier_count": 2,
+        "outliers_ms": [
+          1212.94,
+          1710.0
+        ]
+      }
+    },
+    "probe_errors": [],
+    "embedding_mode": "multimodal"
+  },
+  "paired_tests": {
+    "C4_boundary1_control_vs_degraded": {
+      "a_only": 0,
+      "b_only": 0,
+      "n_discordant": 0,
+      "p_value": 1.0,
+      "n": 12,
+      "a_hits": 12,
+      "b_hits": 12
+    }
+  },
+  "negative_condition_verdicts": {
+    "N2_micro_digit_failure_boundary_confirmed": false,
+    "N3_strict_privacy_fail_closed": true
+  },
+  "usage_delta": {
+    "api_calls": 136,
+    "cache_hits": 0,
+    "input_tokens": 131416,
+    "output_tokens": 1218,
+    "estimated_cost_usd": 0.030952,
+    "errors_count": 8
+  }
+}

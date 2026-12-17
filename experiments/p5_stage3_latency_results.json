@@ -1,0 +1,57 @@
+{
+  "schema_version": "p5-latency-probe-1.0",
+  "generated_at_utc": "2026-12-17T05:48:49.422547+00:00",
+  "seed": 20261226,
+  "probe_case_ids": [
+    "v1_tree/sales/dashboards/img_001.png",
+    "v1_tree/sales/pipeline/img_005.png",
+    "v1_tree/finance/audits/img_013.png",
+    "v1_tree/engineering/diagrams/img_017.png",
+    "v1_tree/sales/dashboards/img_002.png"
+  ],
+  "repeats": 4,
+  "n_calls_per_layer": 20,
+  "layers": {
+    "decision2_opencode_image": {
+      "n": 20,
+      "median_ms": 601.78,
+      "q1_ms": 506.49,
+      "q3_ms": 714.67,
+      "iqr_ms": 208.18,
+      "min_ms": 431.55,
+      "max_ms": 911.36,
+      "outlier_count": 0,
+      "outliers_ms": []
+    },
+    "vertex_3_8_flash": {
+      "n": 20,
+      "median_ms": 2265.26,
+      "q1_ms": 1914.47,
+      "q3_ms": 2581.96,
+      "iqr_ms": 667.49,
+      "min_ms": 1586.62,
+      "max_ms": 9139.69,
+      "outlier_count": 2,
+      "outliers_ms": [
+        4735.54,
+        9139.69
+      ]
+    },
+    "gemini_embedding_2": {
+      "n": 20,
+      "median_ms": 866.0,
+      "q1_ms": 788.93,
+      "q3_ms": 937.03,
+      "iqr_ms": 148.1,
+      "min_ms": 756.71,
+      "max_ms": 1710.0,
+      "outlier_count": 2,
+      "outliers_ms": [
+        1212.94,
+        1710.0
+      ]
+    }
+  },
+  "probe_errors": [],
+  "embedding_mode": "multimodal"
+}

@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Literal, Optional, Sequence, Set, Tuple
 
 from .calibration import apply_binary_temperature_scaling, clip_prob
-from .client import DecisionClient
+from .client import ContentPart, DecisionClient, StateInput
 from .decision_sort import SortItem
 from .sprt import SPRTMonitor, SPRTStatus
 from .tree_search import DEFAULT_SKIP_DIRS, Pathfinder, TreeNode
@@ -564,7 +564,7 @@ class DecisionFiler:
                 ),
             }
         }
-        resp = self._client.decide(state=state, questions=questions)
+        resp = self._client.decide(state=self._attach_media(state, item), questions=questions)
         ans = resp.answers.get("belongs_to_folder", {})
         raw_p = self._extract_noul(ans)
         prob = clip_prob(raw_p, self._epsilon)
@@ -624,7 +624,9 @@ class DecisionFiler:
                 ),
             }
 
-        resp = self._client.decide(state="\n".join(state_parts), questions=questions)
+        resp = self._client.decide(
+            state=self._attach_media("\n".join(state_parts), item), questions=questions
+        )
         for idx, folder_id in enumerate(pending):
             ans = resp.answers.get(f"belongs_{idx}", {})
             prob = clip_prob(self._extract_noul(ans), self._epsilon)
@@ -640,6 +642,14 @@ class DecisionFiler:
             getattr(resp, "input_tokens", 0),
             getattr(resp, "output_tokens", 0),
         )
+
+    @staticmethod
+    def _attach_media(state: str, item: SortItem) -> StateInput:
+        """視覚 ContentPart を持つアイテムでは state へ添付してマルチモーダル判定する。"""
+        media = [p for p in item.content_parts if p.kind != "text"]
+        if not media:
+            return state
+        return [ContentPart.text_part(state), *media]
 
     @staticmethod
     def _format_anchors(anchor_examples: Sequence[Tuple[str, bool]]) -> str:
