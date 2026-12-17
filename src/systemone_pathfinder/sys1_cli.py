@@ -68,6 +68,16 @@ def _format_doctor_text(report: dict) -> str:
         tools = vs.get("tools") or {}
         if tools:
             lines.append("Visual Tools     : " + ", ".join(f"{k}={v}" for k, v in tools.items()))
+    mh = report.get("memory_hygiene") or {}
+    if mh:
+        lines.append(
+            f"Memory Hygiene v{mh.get('version', '0.7.0')}: "
+            f"multimodal_memory={mh.get('multimodal_memory')} "
+            f"include_media=auto|true|false "
+            f"purge_memory={mh.get('purge_memory')} "
+            f"(dry_run_default={mh.get('dry_run_default')}, "
+            f"derived_from_dag_cascade={mh.get('derived_from_dag_cascade')})"
+        )
     lines.append("")
     lines.append(rt["summary_ja"])
     lines.append("Routing Rules:")
@@ -145,7 +155,7 @@ def build_parser() -> argparse.ArgumentParser:
         p_doc.add_argument("--json", action="store_true", help="JSON 形式で出力する")
         p_doc.set_defaults(func=_cmd_doctor)
 
-    p_mcp = sub.add_parser("mcp", help="全ドメイン統合 MCP stdio サーバーを起動（既定: all = 17 ツール）")
+    p_mcp = sub.add_parser("mcp", help="全ドメイン統合 MCP stdio サーバーを起動（既定: all = 18 ツール）")
     p_mcp.add_argument("--provider", choices=("systemone", "gemini", "mock"), default=None)
     p_mcp.add_argument("--endpoint", type=str, default=None)
     p_mcp.add_argument("--model", type=str, default=None)

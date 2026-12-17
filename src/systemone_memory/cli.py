@@ -6,6 +6,7 @@
     sys1-memory curate --dir ./memory --store ./memory_store --json
     sys1-memory manifest --path ./manifest.json
     sys1-memory undo --store ./memory_store
+    sys1-memory purge --store ./memory_store --entry-id <id> [--dry-run|--apply] [--json]
     sys1-memory mcp
 """
 
@@ -17,9 +18,9 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, Optional, Sequence
 
-from .curate import TEMPORAL_MODES, curate_memory
+from .curate import INCLUDE_MEDIA_MODES, TEMPORAL_MODES, curate_memory
 from .loaders import load_directory_entries
-from .store import FileMemoryStore
+from .store import FileMemoryStore, purge
 
 
 def _force_utf8() -> None:
@@ -39,9 +40,28 @@ def _client():
     return create_client(load_config(Path.cwd()))
 
 
+def _capabilities():
+    """現在の設定からデシジョンモデル能力プロファイルを推論する（失敗時は None）。"""
+    try:
+        from systemone_pathfinder.capabilities import infer_model_capabilities
+        from systemone_pathfinder.config import load_config
+
+        cfg = load_config(Path.cwd())
+        return infer_model_capabilities(cfg.provider, cfg.model, cfg.endpoint)
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def _curate(args: argparse.Namespace) -> int:
+    caps = _capabilities()
+    categories: Dict[str, int] = {}
     entries = load_directory_entries(
-        args.dir, recursive=not args.no_recursive, max_files=args.max_files
+        args.dir,
+        recursive=not args.no_recursive,
+        max_files=args.max_files,
+        include_media=args.include_media,
+        capabilities=caps,
+        report=categories,
     )
     if not entries:
         print(f"記憶の対象ファイルが見つかりませんでした: {args.dir}", file=sys.stderr)
@@ -52,6 +72,15 @@ def _curate(args: argparse.Namespace) -> int:
         policy=args.policy,
         stage3_temporal_mode=args.temporal_mode,
         temporal_prior_weight=args.temporal_prior_weight,
+        include_media=args.include_media,
+        capabilities=caps,
+    )
+    res.stats.update(
+        {
+            "loader_media_loaded": categories.get("media_loaded", 0),
+            "loader_skipped_media": categories.get("skipped_media", 0),
+            "loader_skipped_low_resolution": categories.get("skipped_low_resolution", 0),
+        }
     )
     payload: Dict[str, Any] = {
         "stats": res.stats,
@@ -106,6 +135,27 @@ def _undo(args: argparse.Namespace) -> int:
     return 0 if res.get("restored", 0) > 0 else 1
 
 
+def _purge(args: argparse.Namespace) -> int:
+    store = FileMemoryStore(args.store)
+    res = purge(store, args.entry_id, dry_run=not bool(args.apply))
+    if args.json:
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+    else:
+        mode = "DRY-RUN (no files changed)" if res.get("dry_run") else "APPLIED (irreversible)"
+        print(f"purge {args.entry_id}: {mode}")
+        print(
+            f"target={res.get('would_delete', 0)} deleted={res.get('deleted', 0)} "
+            f"descendants={len(res.get('descendant_ids', []))} "
+            f"remaining_descendants={res.get('remaining_descendants', 0)}"
+        )
+        if res.get("descendant_ids"):
+            print("descendants: " + ", ".join(res["descendant_ids"]))
+        print(res.get("warning", ""))
+    if not res.get("found"):
+        return 1
+    return 0
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
     """CLI エントリーポイント。"""
     _force_utf8()
@@ -121,6 +171,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     p_curate.add_argument("--store", type=Path, default=None, help="マニフェストを適用する記憶ストア")
     p_curate.add_argument("--temporal-mode", choices=list(TEMPORAL_MODES), default="prompt", help="Stage 3 の時間メタデータ連携方式")
     p_curate.add_argument("--temporal-prior-weight", type=float, default=1.0, help="prompt_prior 時のログオッズ時間事前重み")
+    p_curate.add_argument(
+        "--include-media",
+        choices=list(INCLUDE_MEDIA_MODES),
+        default="false",
+        help="メディア添付モード（auto は multimodal Decider 連動、true は強制、false は無効）",
+    )
     p_curate.add_argument("--json", action="store_true")
     p_curate.set_defaults(func=_curate)
 
@@ -133,7 +189,16 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     p_undo.add_argument("--store", type=Path, required=True)
     p_undo.set_defaults(func=_undo)
 
-    p_mcp = sub.add_parser("mcp", help="MCP stdio サーバーを起動（3 ツール）")
+    p_purge = sub.add_parser("purge", help="derived_from DAG ごと物理削除する（dry-run 既定）")
+    p_purge.add_argument("--store", type=Path, required=True)
+    p_purge.add_argument("--entry-id", type=str, required=True)
+    mode_group = p_purge.add_mutually_exclusive_group()
+    mode_group.add_argument("--dry-run", action="store_true", help="削除計画のみ表示（既定）")
+    mode_group.add_argument("--apply", action="store_true", help="物理削除を実行（復元不能）")
+    p_purge.add_argument("--json", action="store_true")
+    p_purge.set_defaults(func=_purge)
+
+    p_mcp = sub.add_parser("mcp", help="MCP stdio サーバーを起動（4 ツール）")
     p_mcp.set_defaults(func=lambda a: _run_mcp())
 
     args = parser.parse_args(argv)

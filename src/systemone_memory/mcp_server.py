@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
-"""systemone-memory の MCP stdio サーバー（3 ツール）。
+"""systemone-memory の MCP stdio サーバー（4 ツール）。
 
 - curate_memory   : 記憶ディレクトリを整理し、監査可能なマニフェストを返す（任意でストアへ適用）
 - memory_manifest : 保存済みマニフェスト JSON を検証・集計する
 - undo_memory     : 直近のマニフェスト適用を巻き戻す（物理削除は対象外）
+- purge_memory    : derived_from DAG ごと物理削除する（既定 dry_run=true、実行は復元不能）
 
 起動: sys1-memory mcp
 """
@@ -15,9 +16,9 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from .curate import DEFAULT_POLICY, TEMPORAL_MODES, curate_memory
+from .curate import DEFAULT_POLICY, INCLUDE_MEDIA_MODES, TEMPORAL_MODES, curate_memory
 from .loaders import load_directory_entries
-from .store import FileMemoryStore
+from .store import FileMemoryStore, purge
 
 MCP_PROTOCOL_VERSION = "2024-11-05"
 SERVER_INFO = {"name": "systemone-memory", "version": "0.6.0"}
@@ -56,6 +57,15 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
                     "description": "Log-odds temporal prior weight when temporal_mode='prompt_prior'.",
                     "default": 1.0,
                 },
+                "include_media": {
+                    "type": "string",
+                    "enum": list(INCLUDE_MEDIA_MODES),
+                    "description": (
+                        "Media attachment mode: auto (attach only on a multimodal decider), "
+                        "true (force attach), false (text only; default)."
+                    ),
+                    "default": "false",
+                },
             },
             "required": ["directory"],
         },
@@ -88,6 +98,35 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
             "required": ["store_dir"],
         },
     },
+    {
+        "name": "purge_memory",
+        "description": (
+            "Physically purge a memory entry and ALL derived_from descendants (summaries, extracted "
+            "facts, audit caches) from a file-backed memory store. Default dry_run=true returns the "
+            "deletion plan and changes nothing. Set dry_run=false explicitly to execute: physical "
+            "deletion is IRREVERSIBLE and cascades through the derived_from DAG. Use undo_memory only "
+            "for non-physical manifest changes; it cannot restore purged entries."
+        ),
+        "annotations": {
+            "readOnlyHint": False,
+            "destructiveHint": True,
+            "idempotentHint": True,
+            "openWorldHint": False,
+        },
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "store_dir": {"type": "string", "description": "Memory store directory."},
+                "entry_id": {"type": "string", "description": "Root entry ID to purge."},
+                "dry_run": {
+                    "type": "boolean",
+                    "description": "If true (default), only plan; set false to execute irreversible physical deletion.",
+                    "default": True,
+                },
+            },
+            "required": ["store_dir", "entry_id"],
+        },
+    },
 ]
 
 
@@ -98,16 +137,34 @@ def _client():
     return create_client(load_config(Path.cwd()))
 
 
+def _capabilities():
+    """現在の設定からデシジョンモデル能力プロファイルを推論する（失敗時は None）。"""
+    try:
+        from systemone_pathfinder.capabilities import infer_model_capabilities
+        from systemone_pathfinder.config import load_config
+
+        cfg = load_config(Path.cwd())
+        return infer_model_capabilities(cfg.provider, cfg.model, cfg.endpoint)
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def execute_tool(name: str, arguments: Dict[str, Any]) -> Dict[str, Any]:
     """ツールを実行して構造化結果を返す。"""
     if name == "curate_memory":
         directory = Path(str(arguments["directory"])).resolve()
         if not directory.is_dir():
             raise ValueError(f"Directory not found: {directory}")
+        caps = _capabilities()
+        include_media = str(arguments.get("include_media", "false"))
+        loader_report: Dict[str, int] = {}
         entries = load_directory_entries(
             directory,
             recursive=bool(arguments.get("recursive", True)),
             max_files=int(arguments.get("max_files", 200)),
+            include_media=include_media,
+            capabilities=caps,
+            report=loader_report,
         )
         if not entries:
             return {"ux_summary": f"記憶の対象ファイルが見つかりませんでした: {directory}", "manifest": []}
@@ -117,6 +174,15 @@ def execute_tool(name: str, arguments: Dict[str, Any]) -> Dict[str, Any]:
             policy=str(arguments.get("policy", DEFAULT_POLICY)),
             stage3_temporal_mode=str(arguments.get("temporal_mode", "prompt")),
             temporal_prior_weight=float(arguments.get("temporal_prior_weight", 1.0)),
+            include_media=include_media,
+            capabilities=caps,
+        )
+        res.stats.update(
+            {
+                "loader_media_loaded": loader_report.get("media_loaded", 0),
+                "loader_skipped_media": loader_report.get("skipped_media", 0),
+                "loader_skipped_low_resolution": loader_report.get("skipped_low_resolution", 0),
+            }
         )
         payload: Dict[str, Any] = {
             "ux_summary": (
@@ -148,6 +214,13 @@ def execute_tool(name: str, arguments: Dict[str, Any]) -> Dict[str, Any]:
     if name == "undo_memory":
         store = FileMemoryStore(Path(str(arguments["store_dir"])))
         return store.undo_last_apply()
+    if name == "purge_memory":
+        store = FileMemoryStore(Path(str(arguments["store_dir"])))
+        return purge(
+            store,
+            str(arguments["entry_id"]),
+            dry_run=bool(arguments.get("dry_run", True)),
+        )
     raise ValueError(f"Unknown tool: {name}")
 
 

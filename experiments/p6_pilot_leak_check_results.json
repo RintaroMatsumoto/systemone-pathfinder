@@ -1,0 +1,16 @@
+{
+  "schema_version": "p6-pilot-leak-check-1.0",
+  "seed": 20261223,
+  "own_media_sha256_count": 48,
+  "prior_media_sha256_count": 863,
+  "sha256_overlap_count": 0,
+  "overlap_hashes": [],
+  "counts": {
+    "videos": 3,
+    "keyframes": 9,
+    "screenshots": 28,
+    "transition_pairs": 8,
+    "micro_pairs": 5
+  },
+  "passed": true
+}

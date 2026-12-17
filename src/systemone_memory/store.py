@@ -16,7 +16,10 @@ import json
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Literal, Optional, Protocol, Tuple, runtime_checkable
+from typing import TYPE_CHECKING, Any, Dict, List, Literal, Optional, Protocol, Tuple, runtime_checkable
+
+if TYPE_CHECKING:
+    from systemone_pathfinder.client import ContentPart
 
 SCHEMA_VERSION = "1"
 MemoryStatus = Literal["active", "archived", "excluded", "quarantined"]
@@ -57,6 +60,11 @@ class MemoryEntry:
         extra: 拡張領域。
         schema_version: 形式バージョン。
         status: ストアが管理する現在状態。
+        media_ref: メディア参照パス（任意・後方互換）。
+        media_sha256: メディアの SHA-256（任意）。
+        media_kind: メディア種別（image / pdf 等、任意）。
+        frame_index: 動画・連続画面のフレーム番号（任意）。
+        content_parts: 実行時添付用の ContentPart 列（JSON には保存しない）。
     """
 
     id: str
@@ -71,6 +79,11 @@ class MemoryEntry:
     extra: Dict[str, Any] = field(default_factory=dict)
     schema_version: str = SCHEMA_VERSION
     status: MemoryStatus = "active"
+    media_ref: Optional[str] = None
+    media_sha256: str = ""
+    media_kind: str = ""
+    frame_index: Optional[int] = None
+    content_parts: Tuple["ContentPart", ...] = field(default_factory=tuple, repr=False, compare=False)
 
     def validate(self) -> None:
         """必須フィールド・値域・自己参照を検査する。
@@ -100,6 +113,10 @@ class MemoryEntry:
             "derived_from": list(self.derived_from),
             "extra": dict(self.extra),
             "status": self.status,
+            "media_ref": self.media_ref,
+            "media_sha256": self.media_sha256,
+            "media_kind": self.media_kind,
+            "frame_index": self.frame_index,
         }
 
     @classmethod
@@ -118,6 +135,12 @@ class MemoryEntry:
             extra=dict(data.get("extra") or {}),
             schema_version=str(data.get("schema_version", SCHEMA_VERSION)),
             status=data.get("status", "active"),
+            media_ref=str(data["media_ref"]) if data.get("media_ref") is not None else None,
+            media_sha256=str(data.get("media_sha256", "") or ""),
+            media_kind=str(data.get("media_kind", "") or ""),
+            frame_index=(
+                int(data["frame_index"]) if data.get("frame_index") is not None else None
+            ),
         )
 
 
@@ -424,8 +447,112 @@ class FileMemoryStore:
             path = self._entry_path(aid)
             if path.exists():
                 self._unlink(path)
-        return {"deleted": len(affected), "physical": True, "cascade": affected[1:]}
+        return {
+            "deleted": len(affected),
+            "physical": True,
+            "cascade": affected[1:],
+            "affected": affected,
+            "deleted_ids": affected,
+            "remaining_descendants": 0,
+            "irreversible": True,
+        }
+
+    def purge(self, entry_id: str, dry_run: bool = True) -> Dict[str, Any]:
+        """``purge(self, entry_id, dry_run)`` への委譲メソッド。"""
+        return purge(self, entry_id, dry_run=dry_run)
 
     def capabilities(self) -> StoreCapabilities:
         """ファイル型は双時間・物理削除・トランザクション適用をサポートする。"""
         return StoreCapabilities(bitemporal=True, physical_delete=True, transactional_apply=True)
+
+
+def _derived_descendants(store: MemoryStore, entry_id: str) -> List[str]:
+    """entry_id を祖先とする derived_from 子孫 ID を BFS 順で返す（重複なし）。"""
+    children: Dict[str, List[str]] = {}
+    for it in store.list_entries(include_inactive=True):
+        for parent in it.derived_from:
+            children.setdefault(parent, []).append(it.id)
+    descendants: List[str] = []
+    queue: List[str] = []
+    seen: set[str] = {entry_id}
+    for child in children.get(entry_id, []):
+        if child not in seen:
+            seen.add(child)
+            queue.append(child)
+    while queue:
+        cur = queue.pop(0)
+        descendants.append(cur)
+        for child in children.get(cur, []):
+            if child not in seen:
+                seen.add(child)
+                queue.append(child)
+    return descendants
+
+
+def purge(store: MemoryStore, entry_id: str, dry_run: bool = True) -> Dict[str, Any]:
+    """エントリを物理削除し、derived_from DAG の全派生ノードへ伝播する。
+
+    Args:
+        store: 対象の記憶ストア。
+        entry_id: 削除対象のルートエントリ ID。
+        dry_run: True（既定）は削除計画のみを返しファイルを変更しない。
+            False のときのみ物理削除を実行する（復元不能）。
+
+    Returns:
+        dry_run 計画または物理削除結果の辞書。物理削除は irreversible=True を明示する。
+    """
+    root = store.read(entry_id)
+    warning = (
+        "dry_run: no files were changed. Physical purge is irreversible and cascades to all "
+        "derived_from descendants; pass dry_run=false / --apply to execute."
+    )
+    if root is None:
+        return {
+            "found": False,
+            "entry_id": entry_id,
+            "dry_run": bool(dry_run),
+            "target_ids": [],
+            "descendant_ids": [],
+            "would_delete": 0,
+            "deleted": 0,
+            "deleted_ids": [],
+            "remaining_descendants": 0,
+            "irreversible": True,
+            "warning": warning,
+        }
+    descendants = _derived_descendants(store, entry_id)
+    target_ids = [entry_id, *descendants]
+    if dry_run:
+        return {
+            "found": True,
+            "entry_id": entry_id,
+            "dry_run": True,
+            "target_ids": target_ids,
+            "descendant_ids": descendants,
+            "would_delete": len(target_ids),
+            "deleted": 0,
+            "deleted_ids": [],
+            "remaining_descendants": len(descendants),
+            "irreversible": True,
+            "warning": warning,
+        }
+
+    res = store.delete(entry_id, physical=True)
+    deleted_ids = list(res.get("affected") or [entry_id, *res.get("cascade", [])])
+    remaining = sum(1 for d in descendants if store.read(d) is not None)
+    return {
+        "found": True,
+        "entry_id": entry_id,
+        "dry_run": False,
+        "target_ids": target_ids,
+        "descendant_ids": descendants,
+        "would_delete": len(target_ids),
+        "deleted": len(deleted_ids),
+        "deleted_ids": deleted_ids,
+        "remaining_descendants": remaining,
+        "irreversible": True,
+        "warning": (
+            "Physical deletion executed. This operation is irreversible and cascaded to all "
+            "derived_from descendants."
+        ),
+    }

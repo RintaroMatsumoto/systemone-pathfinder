@@ -20,6 +20,7 @@ from .store import (
     MemoryStore,
     StoreCapabilities,
     StaleRevisionError,
+    purge,
 )
 
 __version__ = "0.1.0"
@@ -37,5 +38,6 @@ __all__ = [
     "StoreCapabilities",
     "InvalidEntryError",
     "StaleRevisionError",
+    "purge",
     "__version__",
 ]

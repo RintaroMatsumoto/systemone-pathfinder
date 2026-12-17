@@ -62,7 +62,7 @@ class TestMcpServer(unittest.TestCase):
         resp = handle_jsonrpc_message({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
         assert resp is not None
         names = {t["name"] for t in resp["result"]["tools"]}
-        self.assertEqual(names, {"curate_memory", "memory_manifest", "undo_memory"})
+        self.assertEqual(names, {"curate_memory", "memory_manifest", "undo_memory", "purge_memory"})
         for tool in resp["result"]["tools"]:
             self.assertIn("annotations", tool)
 

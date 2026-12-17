@@ -1,0 +1,33 @@
+{
+  "schema_version": "p6-stage0-cumulative-audit-1.0",
+  "updated_at_utc": "2026-12-17T09:15:26.221045+00:00",
+  "runs": [
+    {
+      "generated_at_utc": "2026-12-17T09:15:26.221060+00:00",
+      "mode": "execute/resume",
+      "max_api_calls": 200,
+      "api_calls": 48,
+      "cache_hits": 0,
+      "input_tokens": 69290,
+      "output_tokens": 245,
+      "estimated_cost_usd": 0.00912499999999999,
+      "by_model": {
+        "gemini-decision-2": {
+          "calls": 45,
+          "input_tokens": 67325,
+          "output_tokens": 0,
+          "estimated_cost_usd": 0.006732
+        },
+        "gemini-3.8-flash": {
+          "calls": 3,
+          "input_tokens": 1965,
+          "output_tokens": 245,
+          "estimated_cost_usd": 0.002392
+        }
+      },
+      "errors_count": 0,
+      "error_samples": [],
+      "note": "valid Stage 0 pilot run; errors/retries disclosed."
+    }
+  ]
+}

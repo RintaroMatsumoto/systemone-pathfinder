@@ -21,12 +21,17 @@ import logging
 import re
 from dataclasses import dataclass, field
 from functools import cmp_to_key
-from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Sequence, Tuple
 
+from .loaders import _read_media_part
 from .store import ManifestDecision, MemoryEntry, MemoryManifest
-from systemone_pathfinder.client import DecisionClient
+from systemone_pathfinder.client import ContentPart, DecisionClient
 from systemone_pathfinder.decision_sort import DecisionSorter, SortItem
 from systemone_pathfinder.prerag_curator import cluster_items_unsupervised
+
+if TYPE_CHECKING:
+    from systemone_pathfinder.capabilities import ModelCapabilities
 
 logger = logging.getLogger(__name__)
 
@@ -43,6 +48,7 @@ _CRITERION_TEMPORAL = (
     "otherwise treat later [Recorded: ...] timestamps and higher [Arrival #N] numbers as newer."
 )
 TEMPORAL_MODES = ("content_only", "prompt", "prompt_prior", "metadata_only")
+INCLUDE_MEDIA_MODES = ("auto", "true", "false")
 _TS_RE = re.compile(r"(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[^0-9]*(\d{1,2}):(\d{2})(?::(\d{2}))?)?")
 
 
@@ -131,9 +137,51 @@ def _with_temporal_context(
                 preview_text=f"{header}{it.preview_text}",
                 full_text=f"{header}{it.full_text}",
                 metadata={"valid_from": entry.valid_from, "arrival_seq": seq},
+                content_parts=it.content_parts,
             )
         )
     return out
+
+
+def _resolve_entry_media(
+    entry: MemoryEntry,
+    min_image_long_edge_px: int = 512,
+) -> Tuple[Tuple[ContentPart, ...], Optional[str]]:
+    """エントリの視覚メディア ContentPart を解決する（無ければ理由を返す）。"""
+    attached = tuple(p for p in entry.content_parts if p.kind != "text")
+    if attached:
+        return attached, None
+    if not entry.media_ref:
+        return (), "no_ref"
+    path = Path(entry.media_ref)
+    if not path.is_file():
+        return (), "missing_ref"
+    part, _kind, reason = _read_media_part(path, min_image_long_edge_px=min_image_long_edge_px)
+    if part is None:
+        return (), reason
+    return (part,), None
+
+
+def _state_with_media_parts(state: str, parts: Sequence[ContentPart]) -> Any:
+    """テキスト state の後ろへ重複のない非テキスト ContentPart を添付する。"""
+    unique: List[ContentPart] = []
+    seen: set[str] = set()
+    for part in parts:
+        if part.kind == "text":
+            continue
+        key = f"{part.kind}:{part.filename or ''}:{len(part.data or b'')}:{hash(part.data or b'')}"
+        if key in seen:
+            continue
+        seen.add(key)
+        unique.append(part)
+    if not unique:
+        return state
+    return [ContentPart.text_part(state), *unique]
+
+
+def _entry_has_media_meta(entry: MemoryEntry) -> bool:
+    """エントリがメディア参照・ハッシュ・ContentPart のいずれを持つか。"""
+    return bool(entry.media_ref or entry.media_sha256 or entry.media_kind or entry.content_parts)
 
 
 def _sort_cluster(
@@ -222,6 +270,9 @@ def curate_memory(
     stage3_temporal_mode: str = "prompt",
     temporal_prior_weight: float = 1.0,
     seed: int = 42,
+    include_media: str = "false",
+    capabilities: Optional["ModelCapabilities"] = None,
+    min_image_long_edge_px: int = 512,
 ) -> MemoryCurationResult:
     """記憶を整理し、適用可能なマニフェストを返す（非破壊）。
 
@@ -247,6 +298,10 @@ def curate_memory(
         stage3_temporal_mode: Stage 3 への時間メタデータ連携方式（content_only / prompt / prompt_prior / metadata_only）。
         temporal_prior_weight: prompt_prior モードでログオッズに加算する時間事前バイアスの重み（>= 0）。
         seed: 乱数シード。
+        include_media: ``"false"``（既定・既存互換）、``"auto"``（multimodal Decider 連動・
+            テキスト専用時は安全フォールバック）、``"true"``（強制添付）。
+        capabilities: モデル能力プロファイル。``include_media="auto"`` の判定に使う。
+        min_image_long_edge_px: 画像メディア解決時の長辺下限（既定 512 px）。
 
     Returns:
         MemoryCurationResult。
@@ -255,8 +310,53 @@ def curate_memory(
         raise ValueError(f"bad stage3_escalation_mode: {stage3_escalation_mode!r}")
     if stage3_temporal_mode not in TEMPORAL_MODES:
         raise ValueError(f"bad stage3_temporal_mode: {stage3_temporal_mode!r}")
+    if include_media not in INCLUDE_MEDIA_MODES:
+        raise ValueError(f"bad include_media: {include_media!r}. Choose from auto/true/false.")
     if temporal_prior_weight < 0.0:
         raise ValueError(f"temporal_prior_weight must be >= 0: {temporal_prior_weight!r}")
+
+    # メディア添付モードの決定（テキスト専用モデルは安全側へフォールバック）
+    if include_media == "false":
+        media_enabled = False
+        media_mode = "disabled"
+    elif include_media == "auto":
+        media_enabled = bool(capabilities is not None and capabilities.is_multimodal)
+        media_mode = "native_visual" if media_enabled else "text_only_fallback"
+    else:  # include_media == "true"
+        if capabilities is not None and not capabilities.is_multimodal:
+            media_enabled = False
+            media_mode = "text_only_fallback"
+        else:
+            media_enabled = True
+            media_mode = "native_visual"
+
+    media_parts_by_id: Dict[str, Tuple[ContentPart, ...]] = {}
+    media_loaded = 0
+    skipped_media = 0
+    skipped_low_resolution = 0
+    media_duplicates = 0
+    compressed_continuous_frames = 0
+    effective_sha_by_id: Dict[str, str] = {}
+    for e in entries:
+        if not _entry_has_media_meta(e):
+            continue
+        if media_enabled:
+            parts, reason = _resolve_entry_media(e, min_image_long_edge_px=min_image_long_edge_px)
+            if parts:
+                media_parts_by_id[e.id] = parts
+                media_loaded += 1
+                if not e.media_sha256:
+                    data0 = parts[0].data or b""
+                    if data0:
+                        effective_sha_by_id[e.id] = hashlib.sha256(data0).hexdigest()
+            else:
+                skipped_media += 1
+                if reason == "low_resolution":
+                    skipped_low_resolution += 1
+        else:
+            skipped_media += 1
+        if e.media_sha256 and e.id not in effective_sha_by_id:
+            effective_sha_by_id[e.id] = e.media_sha256
 
     seq_by_id: Dict[str, int] = {e.id: idx + 1 for idx, e in enumerate(entries)}
 
@@ -269,27 +369,62 @@ def curate_memory(
     def used_local() -> int:
         return api_stage2 + api_stage3_local
 
-    # Stage 0: 空・完全重複
+    # Stage 0: 空・テキスト/メディア完全重複・連続同一フレーム圧縮
     seen: Dict[str, str] = {}
+    seen_media: Dict[str, str] = {}
+    body_by_id: Dict[str, str] = {}
     passed: List[MemoryEntry] = []
     excluded = 0
+    prev_media_sha: Optional[str] = None
     for e in entries:
         body = (e.text or "").strip()
-        if len(body) < 10:
+        has_media = (e.id in media_parts_by_id) or _entry_has_media_meta(e)
+        if not body and has_media:
+            body = f"[{e.media_kind or 'media'}] {e.id}"
+        body_by_id[e.id] = body
+        effective_sha = effective_sha_by_id.get(e.id, e.media_sha256 or "")
+        if not effective_sha and e.id in media_parts_by_id:
+            data0 = media_parts_by_id[e.id][0].data or b""
+            if data0:
+                effective_sha = hashlib.sha256(data0).hexdigest()
+                effective_sha_by_id[e.id] = effective_sha
+
+        if len(body) < 10 and not has_media:
             decisions.append(ManifestDecision(e.id, "exclude", reason="blank or too short"))
             reasons[e.id] = "Stage 0: 空または短すぎる"
             excluded += 1
+            prev_media_sha = None
             continue
-        digest = hashlib.sha256(body.encode("utf-8")).hexdigest()
+        if effective_sha and prev_media_sha == effective_sha:
+            decisions.append(ManifestDecision(e.id, "exclude", reason="consecutive duplicate frame"))
+            reasons[e.id] = "Stage 0: 連続同一フレーム圧縮（直前と同一メディア）"
+            excluded += 1
+            compressed_continuous_frames += 1
+            continue
+        if effective_sha and effective_sha in seen_media:
+            decisions.append(
+                ManifestDecision(e.id, "exclude", reason=f"exact media duplicate of {seen_media[effective_sha]}")
+            )
+            reasons[e.id] = f"Stage 0: メディア完全重複（元: {seen_media[effective_sha]}）"
+            excluded += 1
+            media_duplicates += 1
+            prev_media_sha = None
+            continue
+        digest_source = body + (("|" + effective_sha) if effective_sha else "")
+        digest = hashlib.sha256(digest_source.encode("utf-8")).hexdigest()
         if digest in seen:
             decisions.append(ManifestDecision(e.id, "exclude", reason=f"exact duplicate of {seen[digest]}"))
             reasons[e.id] = f"Stage 0: 完全重複（元: {seen[digest]}）"
             excluded += 1
+            prev_media_sha = None
             continue
         seen[digest] = e.id
+        if effective_sha:
+            seen_media[effective_sha] = e.id
         passed.append(e)
+        prev_media_sha = effective_sha or None
 
-    # Stage 2: 価値・機密ゲート（ローカル）
+    # Stage 2: 価値・機密ゲート（ローカル・任意で視覚 ContentPart 添付）
     kept: List[MemoryEntry] = []
     bs = min(10, max(1, batch_size))
     for start in range(0, len(passed), bs):
@@ -297,8 +432,14 @@ def curate_memory(
         if used_local() >= max_api_calls:
             kept.extend(batch)
             continue
-        lines = "\n".join(f"- Doc {i} ({e.id}): {e.text[:260]}" for i, e in enumerate(batch))
+        lines = "\n".join(
+            f"- Doc {i} ({e.id}): {body_by_id.get(e.id, e.text)[:260]}" for i, e in enumerate(batch)
+        )
         state = f"Task: Memory curation.\nPolicy: {policy}\nDocuments:\n{lines}"
+        batch_parts: List[ContentPart] = [
+            part for e in batch for part in media_parts_by_id.get(e.id, ())
+        ]
+        state_input: Any = _state_with_media_parts(state, batch_parts) if batch_parts else state
         questions: Dict[str, Dict[str, Any]] = {
             f"keep_{i}": {
                 "type": "noul",
@@ -309,7 +450,7 @@ def curate_memory(
             }
             for i, e in enumerate(batch)
         }
-        resp = client.decide(state=state, questions=questions)
+        resp = client.decide(state=state_input, questions=questions)
         api_stage2 += 1
         for i, e in enumerate(batch):
             p = _extract_noul(resp.answers.get(f"keep_{i}", {}))
@@ -323,7 +464,16 @@ def curate_memory(
     # クラスタリング（話題の同一性）
     # 記憶は書き込み時に topic を持つことが多い。短文では文字 n-gram だけでは別話題が
     # 融合しやすいため、topic が分かっているものは topic 内でクラスタ化する。
-    items = [SortItem(item_id=e.id, title=e.id, preview_text=e.text, full_text=e.text) for e in kept]
+    items = [
+        SortItem(
+            item_id=e.id,
+            title=e.id,
+            preview_text=body_by_id.get(e.id, e.text),
+            full_text=body_by_id.get(e.id, e.text),
+            content_parts=media_parts_by_id.get(e.id, ()),
+        )
+        for e in kept
+    ]
     id_to_entry = {e.id: e for e in kept}
     clusters: List[List[SortItem]] = []
     by_topic: Dict[str, List[SortItem]] = {}
@@ -459,6 +609,11 @@ def curate_memory(
                         a_text = f"{_format_temporal_header(a_entry, seq_by_id[a_id])}{a_entry.text[:360]}"
                         b_text = f"{_format_temporal_header(b_entry, seq_by_id[b_id])}{b_entry.text[:360]}"
                     state = f"Memory A: {a_text}\nMemory B: {b_text}"
+                    pair_parts = [
+                        *media_parts_by_id.get(a_id, ()),
+                        *media_parts_by_id.get(b_id, ()),
+                    ]
+                    state = _state_with_media_parts(state, pair_parts) if pair_parts else state
                     questions = {
                         "contradict": {
                             "type": "noul",
@@ -523,6 +678,13 @@ def curate_memory(
         "contradiction_checks": len(contradiction_records),
         "contradictions_confirmed": confirmed,
         "contradictions_rejected": rejected,
+        "include_media": include_media,
+        "media_mode": media_mode,
+        "media_loaded": media_loaded,
+        "skipped_media": skipped_media,
+        "skipped_low_resolution": skipped_low_resolution,
+        "media_duplicates": media_duplicates,
+        "compressed_continuous_frames": compressed_continuous_frames,
     }
     return MemoryCurationResult(
         manifest=MemoryManifest(revision=0, decisions=decisions),

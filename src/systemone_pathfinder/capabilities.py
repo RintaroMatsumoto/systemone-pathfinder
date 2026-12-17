@@ -459,8 +459,30 @@ def build_capability_report(
                 "decision-organizer (text files by default; v0.6.0 native PNG/PDF triage & visual revision "
                 "curation via include_media='auto' on a multimodal decider, otherwise safe text-only fallback)"
             ),
-            "agent_memory": "memory-hygiene (bitemporal memory store; use temporal_mode='metadata_only' for append-only logs)",
+            "agent_memory": (
+                "memory-hygiene (bitemporal memory store; use temporal_mode='metadata_only' for "
+                "append-only logs; v0.7.0 adds multimodal include_media=auto|true|false and "
+                "purge_memory for irreversible derived_from DAG physical deletion, dry_run by default)"
+            ),
             "multimodal_approval_gate": "decision-gatekeeper (PNG/PDF/audio approval gate with Conformal FAR control & Trust Certificates)",
+        },
+        "memory_hygiene": {
+            "version": "0.7.0",
+            "multimodal_memory": bool(decider_caps.is_multimodal),
+            "include_media_modes": {
+                "auto": "attach media only when the decider is multimodal; text-only deciders fall back and report skipped_media",
+                "true": "force-attach media; a text-only decider with declared capabilities safely skips and reports skipped_media",
+                "false": "text-only memory (default, backward compatible)",
+            },
+            "purge_memory": True,
+            "derived_from_dag_cascade": True,
+            "dry_run_default": True,
+            "image_min_long_edge_px": 512,
+            "summary": (
+                "Multimodal sleep-time memory hygiene: Stage 0 byte/media dedupe + continuous frame "
+                "compression, optional visual Stage 2/3 gates, and irreversible purge_memory DAG "
+                "cascade (dry_run=true by default; CLI sys1-memory purge --apply / MCP dry_run=false)."
+            ),
         },
         "visual_search": {
             "version": "0.6.1",

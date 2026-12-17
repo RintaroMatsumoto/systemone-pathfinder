@@ -66,6 +66,8 @@ class ProbabilisticBinarySearch:
         max_steps: int = 16,
         prob_epsilon: float = 1e-6,
         mode: BinarySearchMode = "point",
+        reprobe_votes: int = 1,
+        symmetric_confirm: bool = False,
     ) -> None:
         if not 0.0 < error_floor < 0.5:
             raise ValueError("error_floor must be in (0, 0.5)")
@@ -73,6 +75,8 @@ class ProbabilisticBinarySearch:
             raise ValueError("direct_hit_threshold must be in [0.5, 1.0]")
         if mode not in ("point", "transition"):
             raise ValueError(f"Unsupported mode: {mode!r}. Choose 'point' or 'transition'.")
+        if int(reprobe_votes) < 1:
+            raise ValueError("reprobe_votes must be >= 1")
         self._client = client
         self._eta = error_floor
         self._stop_conf = stop_confidence
@@ -80,12 +84,17 @@ class ProbabilisticBinarySearch:
         self._max_steps = max_steps
         self._epsilon = prob_epsilon
         self._mode: BinarySearchMode = mode
+        self._reprobe_votes = int(reprobe_votes)
+        self._symmetric_confirm = bool(symmetric_confirm)
 
     def search(
         self,
         query: str,
         items: Sequence[str],
         labels: Sequence[str] | None = None,
+        *,
+        reprobe_votes: int | None = None,
+        symmetric_confirm: bool | None = None,
     ) -> BinarySearchResult:
         """順序付きアイテム列からクエリに該当する位置を O(log N) で特定する。
 
@@ -97,6 +106,12 @@ class ProbabilisticBinarySearch:
         Returns:
             BinarySearchResult オブジェクト。
         """
+        effective_votes = self._reprobe_votes if reprobe_votes is None else int(reprobe_votes)
+        if effective_votes < 1:
+            raise ValueError("reprobe_votes must be >= 1")
+        effective_symmetric = (
+            self._symmetric_confirm if symmetric_confirm is None else bool(symmetric_confirm)
+        )
         n = len(items)
         if n == 0:
             raise ValueError("items must not be empty")
@@ -135,19 +150,28 @@ class ProbabilisticBinarySearch:
             )
 
             if self._mode == "transition":
-                questions = {
-                    "post_transition": {
-                        "type": "noul",
-                        "instructions": (
-                            "Does this observation ALREADY exhibit the post-transition target condition "
-                            "described in the Target Query (i.e., the change occurred AT OR BEFORE this position)?"
-                        ),
-                    }
+                post_question = {
+                    "type": "noul",
+                    "instructions": (
+                        "Does this observation ALREADY exhibit the post-transition target condition "
+                        "described in the Target Query (i.e., the change occurred AT OR BEFORE this position)?"
+                    ),
                 }
-                resp = self._client.decide(state=state, questions=questions)
-                total_lat += resp.latency_ms
-
-                p_post_raw = self._parse_noul_only(resp.answers, "post_transition")
+                if effective_votes == 1 and not effective_symmetric:
+                    # 完全後方互換パス: 従来と同一の 1 回呼び出し・同一集計
+                    questions = {"post_transition": post_question}
+                    resp = self._client.decide(state=state, questions=questions)
+                    total_lat += resp.latency_ms
+                    p_post_raw = self._parse_noul_only(resp.answers, "post_transition")
+                    step_latency_ms = resp.latency_ms
+                else:
+                    p_post_raw, step_latency_ms = self._probe_transition_robust(
+                        state=state,
+                        votes=effective_votes,
+                        symmetric_confirm=effective_symmetric,
+                        post_question=post_question,
+                    )
+                    total_lat += step_latency_ms
                 q_post = clip_prob(p_post_raw, self._eta)
                 q_pre = 1.0 - q_post
 
@@ -170,7 +194,7 @@ class ProbabilisticBinarySearch:
                         probs=(q_post, 0.0, q_pre),
                         max_posterior=max_p,
                         map_index=map_idx,
-                        latency_ms=resp.latency_ms,
+                        latency_ms=step_latency_ms,
                         direct_hit=False,
                     )
                 )
@@ -307,6 +331,84 @@ class ProbabilisticBinarySearch:
             if k in ans and ans[k] is not None:
                 return clip_prob(float(ans[k]), self._epsilon)
         return 0.5
+
+    @staticmethod
+    def _has_noul_answer(answers: Dict[str, Dict[str, Any]], key_name: str) -> bool:
+        """指定キーの回答に noul 確率フィールドが存在するか。"""
+        ans = answers.get(key_name)
+        if not isinstance(ans, dict):
+            return False
+        return any(k in ans and ans[k] is not None for k in ("noul", "probability", "confidence"))
+
+    def _probe_transition_robust(
+        self,
+        *,
+        state: str,
+        votes: int,
+        symmetric_confirm: bool,
+        post_question: Dict[str, Any],
+    ) -> Tuple[float, float]:
+        """transition 用の多数決再確認＋任意の反転（pre）対称確認。
+
+        ``votes`` 回の noul 確率の中央値を返す。``symmetric_confirm=True`` では同じ
+        1 リクエスト内で逆方向の pre_transition 質問も行い、論理和が 1 から大きく
+        矛盾する場合は追加で 1 回再確認する。モデルが質問文を区別せず同一値を返した
+        場合は反転回答を無情報として主回答を採用する。
+        """
+        pre_question = {
+            "type": "noul",
+            "instructions": (
+                "Does this observation STILL exhibit the pre-transition condition "
+                "(i.e., the change has NOT occurred at or before this position)?"
+            ),
+        }
+        estimates: List[float] = []
+        total_latency = 0.0
+        conflict = False
+
+        for _ in range(votes):
+            if symmetric_confirm:
+                questions: Dict[str, Any] = {
+                    "post_transition": post_question,
+                    "pre_transition": pre_question,
+                }
+            else:
+                questions = {"post_transition": post_question}
+            resp = self._client.decide(state=state, questions=questions)
+            total_latency += resp.latency_ms
+            p_post = self._parse_noul_only(resp.answers, "post_transition")
+            est = p_post
+            if symmetric_confirm and self._has_noul_answer(resp.answers, "pre_transition"):
+                p_pre = self._parse_noul_only(resp.answers, "pre_transition")
+                if abs(p_pre - p_post) >= 1e-9:
+                    est = 0.5 * (p_post + (1.0 - p_pre))
+                    if abs(p_post - (1.0 - p_pre)) > 0.25:
+                        conflict = True
+            estimates.append(min(1.0, max(0.0, est)))
+
+        if symmetric_confirm and conflict:
+            # 矛盾時の追加再確認（1 回・全試行コールに算入）
+            resp = self._client.decide(
+                state=state,
+                questions={"post_transition": post_question, "pre_transition": pre_question},
+            )
+            total_latency += resp.latency_ms
+            p_post = self._parse_noul_only(resp.answers, "post_transition")
+            est = p_post
+            if self._has_noul_answer(resp.answers, "pre_transition"):
+                p_pre = self._parse_noul_only(resp.answers, "pre_transition")
+                if abs(p_pre - p_post) >= 1e-9:
+                    est = 0.5 * (p_post + (1.0 - p_pre))
+            estimates.append(min(1.0, max(0.0, est)))
+
+        ordered = sorted(estimates)
+        mid = len(ordered) // 2
+        median = (
+            ordered[mid]
+            if len(ordered) % 2 == 1
+            else 0.5 * (ordered[mid - 1] + ordered[mid])
+        )
+        return median, total_latency
 
     @staticmethod
     def _select_transition_pivot(probs: Sequence[float], queried: Set[int]) -> int | None:

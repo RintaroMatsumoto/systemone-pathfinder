@@ -1,0 +1,67 @@
+{
+  "schema_version": "p6-stage0-estimate-1.0",
+  "dry_run": true,
+  "generated_at_utc": "2026-12-17T08:08:11.316146+00:00",
+  "seed": 20261223,
+  "dataset_counts": {
+    "videos": 3,
+    "keyframes": 9,
+    "screenshots": 28,
+    "transition_pairs": 8,
+    "micro_pairs": 5
+  },
+  "estimated_calls_total": 48,
+  "estimated_calls_by_channel": {
+    "opencode_decision2": 42,
+    "google_direct_decision2": 3,
+    "vertex_3_flash": 3
+  },
+  "estimated_tokens_and_cost_by_model": {
+    "gemini-decision-2_opencode_go": {
+      "calls": 42,
+      "input_tokens": 93900,
+      "output_tokens": 0,
+      "list_usd": 0.0094
+    },
+    "gemini-decision-2_google_direct": {
+      "calls": 3,
+      "input_tokens": 12000,
+      "output_tokens": 0,
+      "list_usd": 0.0012
+    },
+    "gemini-3.8-flash_vertex": {
+      "calls": 3,
+      "input_tokens": 12000,
+      "output_tokens": 1800,
+      "list_usd": 0.0158
+    }
+  },
+  "estimated_cost_vertex_billable_usd": 0.0158,
+  "estimated_cost_list_price_total_usd": 0.0263,
+  "budget_cap_usd": 0.2,
+  "within_budget": true,
+  "estimated_runtime_min_at_workers": 1.4,
+  "max_api_calls": 200,
+  "approval_required": true,
+  "approval_note": "Stage 0 実 API 実行前にユーザー明示承認が必要（--execute / --resume 指定時のみ実行）。",
+  "model_allowlist": [
+    "gemini-decision-2",
+    "gemini-3.8-flash"
+  ],
+  "leak_check": {
+    "schema_version": "p6-pilot-leak-check-1.0",
+    "seed": 20261223,
+    "own_media_sha256_count": 48,
+    "prior_media_sha256_count": 863,
+    "sha256_overlap_count": 0,
+    "overlap_hashes": [],
+    "counts": {
+      "videos": 3,
+      "keyframes": 9,
+      "screenshots": 28,
+      "transition_pairs": 8,
+      "micro_pairs": 5
+    },
+    "passed": true
+  }
+}

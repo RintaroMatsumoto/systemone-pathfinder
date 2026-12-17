@@ -149,6 +149,22 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
                     "description": "Maximum recent commits to inspect in git_repo (older commits are ignored).",
                     "default": 50,
                 },
+                "mode": {
+                    "type": "string",
+                    "enum": ["point", "transition"],
+                    "description": "Search mode: point (direct match) or transition (first change point). Default point.",
+                    "default": "point",
+                },
+                "reprobe_votes": {
+                    "type": "integer",
+                    "description": "Transition-mode repeated noul probes per pivot (median aggregation); default 1 (legacy).",
+                    "default": 1,
+                },
+                "symmetric_confirm": {
+                    "type": "boolean",
+                    "description": "Transition-mode symmetric pre/post confirmation with re-confirm on conflict; default false.",
+                    "default": False,
+                },
             },
             "required": ["query"],
         },
@@ -515,12 +531,23 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
         if not items:
             return {"query": query, "error": "No ordered entries found."}
 
-        pbs = ProbabilisticBinarySearch(client=client, error_floor=0.08, stop_confidence=0.80, max_steps=16)
+        pbs = ProbabilisticBinarySearch(
+            client=client,
+            error_floor=0.08,
+            stop_confidence=0.80,
+            max_steps=16,
+            mode=str(arguments.get("mode", "point")),
+            reprobe_votes=int(arguments.get("reprobe_votes", 1)),
+            symmetric_confirm=bool(arguments.get("symmetric_confirm", False)),
+        )
         res = pbs.search(query=query, items=items, labels=labels)
         return {
             "query": res.query,
             "provider": cfg.provider,
             "total_items": len(items),
+            "mode": str(arguments.get("mode", "point")),
+            "reprobe_votes": int(arguments.get("reprobe_votes", 1)),
+            "symmetric_confirm": bool(arguments.get("symmetric_confirm", False)),
             "best_index": res.best_index,
             "best_label": res.best_label,
             "confidence": round(res.confidence, 4),

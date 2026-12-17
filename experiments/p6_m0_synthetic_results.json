@@ -1,0 +1,1337 @@
+{
+  "schema_version": "p6-m0-synthetic-1.0",
+  "seed": 20261224,
+  "generated_at_utc": "2026-12-17T11:21:59.578807+00:00",
+  "api_cost_usd": 0.0,
+  "assertions": {
+    "all_passed": true
+  },
+  "propositions": {
+    "prop1": {
+      "rows": [
+        {
+          "pi_dup": 0.3,
+          "pi_noise": 0.2,
+          "pi_conf": 0.05,
+          "pi_sup": 0.2,
+          "n_input": 150,
+          "n_keep": 48.0,
+          "token_reduction_ratio": 0.68,
+          "freshness_required": 0.99,
+          "freshness_equation_holds": true
+        },
+        {
+          "pi_dup": 0.45,
+          "pi_noise": 0.15,
+          "pi_conf": 0.1,
+          "pi_sup": 0.1,
+          "n_input": 150,
+          "n_keep": 32.25,
+          "token_reduction_ratio": 0.785,
+          "freshness_required": 0.99,
+          "freshness_equation_holds": true
+        },
+        {
+          "pi_dup": 0.2,
+          "pi_noise": 0.1,
+          "pi_conf": 0.0,
+          "pi_sup": 0.3,
+          "n_input": 150,
+          "n_keep": 79.5,
+          "token_reduction_ratio": 0.47,
+          "freshness_required": 0.99,
+          "freshness_equation_holds": true
+        }
+      ],
+      "concrete_freshness": 1.0,
+      "concrete_latest_kept": 3,
+      "concrete_archived": 12,
+      "concrete_stage3_api_calls": 0,
+      "passed": true
+    },
+    "prop2": {
+      "video_curve": {
+        "intercept": 100.0,
+        "tokens_per_sec": 67.0,
+        "points": [
+          [
+            5,
+            435
+          ],
+          [
+            10,
+            770
+          ],
+          [
+            15,
+            1105
+          ]
+        ],
+        "exact": true
+      },
+      "keyframe_break_even": [
+        {
+          "k_keyframes": 1,
+          "keyframe_tokens": 1319.0,
+          "d_star_sec": 18.194,
+          "video_cheaper_below_d_star": true
+        },
+        {
+          "k_keyframes": 2,
+          "keyframe_tokens": 2383.0,
+          "d_star_sec": 34.075,
+          "video_cheaper_below_d_star": true
+        },
+        {
+          "k_keyframes": 3,
+          "keyframe_tokens": 3447.0,
+          "d_star_sec": 49.955,
+          "video_cheaper_below_d_star": true
+        },
+        {
+          "k_keyframes": 4,
+          "keyframe_tokens": 4511.0,
+          "d_star_sec": 65.836,
+          "video_cheaper_below_d_star": true
+        },
+        {
+          "k_keyframes": 5,
+          "keyframe_tokens": 5575.0,
+          "d_star_sec": 81.716,
+          "video_cheaper_below_d_star": true
+        }
+      ],
+      "q_star_rows": [
+        {
+          "c_scr_over_c_vlm": 0.1,
+          "q_star_vid": 0.9
+        },
+        {
+          "c_scr_over_c_vlm": 0.2,
+          "q_star_vid": 0.8
+        },
+        {
+          "c_scr_over_c_vlm": 0.3,
+          "q_star_vid": 0.7
+        },
+        {
+          "c_scr_over_c_vlm": 0.4,
+          "q_star_vid": 0.6
+        }
+      ],
+      "vertex_curve": {
+        "intercept": 55.0,
+        "tokens_per_sec": 60.0,
+        "points": [
+          [
+            5,
+            355
+          ],
+          [
+            10,
+            655
+          ],
+          [
+            15,
+            955
+          ]
+        ]
+      },
+      "passed": true
+    },
+    "prop3": {
+      "p_perm_boundary_rows": [
+        {
+          "r_vis": 0.6,
+          "p_perm_threshold": 2.0,
+          "realizable_permutation_rate": false
+        },
+        {
+          "r_vis": 0.7,
+          "p_perm_threshold": 0.75,
+          "realizable_permutation_rate": true
+        },
+        {
+          "r_vis": 0.8,
+          "p_perm_threshold": 0.3333,
+          "realizable_permutation_rate": true
+        },
+        {
+          "r_vis": 0.9,
+          "p_perm_threshold": 0.125,
+          "realizable_permutation_rate": true
+        },
+        {
+          "r_vis": 0.95,
+          "p_perm_threshold": 0.0556,
+          "realizable_permutation_rate": true
+        }
+      ],
+      "metadata_only_kept": [
+        "arrival_7"
+      ],
+      "metadata_only_api_calls": 0,
+      "passed": true
+    },
+    "prop4": {
+      "fixtures": [
+        {
+          "fixture_id": 0,
+          "n_nodes": 6,
+          "n_descendants": 2,
+          "n_non_descendants": 3,
+          "dry_run_non_destructive": true,
+          "remaining_descendants": 0,
+          "non_descendants_intact": true,
+          "naive_shallow_remaining": 2
+        },
+        {
+          "fixture_id": 1,
+          "n_nodes": 10,
+          "n_descendants": 4,
+          "n_non_descendants": 5,
+          "dry_run_non_destructive": true,
+          "remaining_descendants": 0,
+          "non_descendants_intact": true,
+          "naive_shallow_remaining": 4
+        },
+        {
+          "fixture_id": 2,
+          "n_nodes": 9,
+          "n_descendants": 3,
+          "n_non_descendants": 5,
+          "dry_run_non_destructive": true,
+          "remaining_descendants": 0,
+          "non_descendants_intact": true,
+          "naive_shallow_remaining": 3
+        },
+        {
+          "fixture_id": 3,
+          "n_nodes": 5,
+          "n_descendants": 2,
+          "n_non_descendants": 2,
+          "dry_run_non_destructive": true,
+          "remaining_descendants": 0,
+          "non_descendants_intact": true,
+          "naive_shallow_remaining": 2
+        },
+        {
+          "fixture_id": 4,
+          "n_nodes": 5,
+          "n_descendants": 2,
+          "n_non_descendants": 2,
+          "dry_run_non_destructive": true,
+          "remaining_descendants": 0,
+          "non_descendants_intact": true,
+          "naive_shallow_remaining": 2
+        },
+        {
+          "fixture_id": 5,
+          "n_nodes": 10,
+          "n_descendants": 4,
+          "n_non_descendants": 5,
+          "dry_run_non_destructive": true,
+          "remaining_descendants": 0,
+          "non_descendants_intact": true,
+          "naive_shallow_remaining": 4
+        },
+        {
+          "fixture_id": 6,
+          "n_nodes": 13,
+          "n_descendants": 5,
+          "n_non_descendants": 7,
+          "dry_run_non_destructive": true,
+          "remaining_descendants": 0,
+          "non_descendants_intact": true,
+          "naive_shallow_remaining": 5
+        },
+        {
+          "fixture_id": 7,
+          "n_nodes": 13,
+          "n_descendants": 5,
+          "n_non_descendants": 7,
+          "dry_run_non_destructive": true,
+          "remaining_descendants": 0,
+          "non_descendants_intact": true,
+          "naive_shallow_remaining": 5
+        },
+        {
+          "fixture_id": 8,
+          "n_nodes": 6,
+          "n_descendants": 2,
+          "n_non_descendants": 3,
+          "dry_run_non_destructive": true,
+          "remaining_descendants": 0,
+          "non_descendants_intact": true,
+          "naive_shallow_remaining": 2
+        },
+        {
+          "fixture_id": 9,
+          "n_nodes": 6,
+          "n_descendants": 2,
+          "n_non_descendants": 3,
+          "dry_run_non_destructive": true,
+          "remaining_descendants": 0,
+          "non_descendants_intact": true,
+          "naive_shallow_remaining": 2
+        },
+        {
+          "fixture_id": 10,
+          "n_nodes": 12,
+          "n_descendants": 5,
+          "n_non_descendants": 6,
+          "dry_run_non_destructive": true,
+          "remaining_descendants": 0,
+          "non_descendants_intact": true,
+          "naive_shallow_remaining": 5
+        },
+        {
+          "fixture_id": 11,
+          "n_nodes": 9,
+          "n_descendants": 3,
+          "n_non_descendants": 5,
+          "dry_run_non_destructive": true,
+          "remaining_descendants": 0,
+          "non_descendants_intact": true,
+          "naive_shallow_remaining": 3
+        },
+        {
+          "fixture_id": 12,
+          "n_nodes": 8,
+          "n_descendants": 3,
+          "n_non_descendants": 4,
+          "dry_run_non_destructive": true,
+          "remaining_descendants": 0,
+          "non_descendants_intact": true,
+          "naive_shallow_remaining": 3
+        },
+        {
+          "fixture_id": 13,
+          "n_nodes": 14,
+          "n_descendants": 6,
+          "n_non_descendants": 7,
+          "dry_run_non_destructive": true,
+          "remaining_descendants": 0,
+          "non_descendants_intact": true,
+          "naive_shallow_remaining": 6
+        },
+        {
+          "fixture_id": 14,
+          "n_nodes": 15,
+          "n_descendants": 6,
+          "n_non_descendants": 8,
+          "dry_run_non_destructive": true,
+          "remaining_descendants": 0,
+          "non_descendants_intact": true,
+          "naive_shallow_remaining": 6
+        },
+        {
+          "fixture_id": 15,
+          "n_nodes": 10,
+          "n_descendants": 4,
+          "n_non_descendants": 5,
+          "dry_run_non_destructive": true,
+          "remaining_descendants": 0,
+          "non_descendants_intact": true,
+          "naive_shallow_remaining": 4
+        },
+        {
+          "fixture_id": 16,
+          "n_nodes": 7,
+          "n_descendants": 2,
+          "n_non_descendants": 4,
+          "dry_run_non_destructive": true,
+          "remaining_descendants": 0,
+          "non_descendants_intact": true,
+          "naive_shallow_remaining": 2
+        },
+        {
+          "fixture_id": 17,
+          "n_nodes": 14,
+          "n_descendants": 6,
+          "n_non_descendants": 7,
+          "dry_run_non_destructive": true,
+          "remaining_descendants": 0,
+          "non_descendants_intact": true,
+          "naive_shallow_remaining": 6
+        },
+        {
+          "fixture_id": 18,
+          "n_nodes": 7,
+          "n_descendants": 2,
+          "n_non_descendants": 4,
+          "dry_run_non_destructive": true,
+          "remaining_descendants": 0,
+          "non_descendants_intact": true,
+          "naive_shallow_remaining": 2
+        },
+        {
+          "fixture_id": 19,
+          "n_nodes": 11,
+          "n_descendants": 4,
+          "n_non_descendants": 6,
+          "dry_run_non_destructive": true,
+          "remaining_descendants": 0,
+          "non_descendants_intact": true,
+          "naive_shallow_remaining": 4
+        }
+      ],
+      "n_fixtures": 20,
+      "total_descendants": 72,
+      "all_remaining_zero": true,
+      "all_non_descendants_intact": true,
+      "naive_shallow_failure_fixtures": 20,
+      "passed": true
+    }
+  },
+  "robust_bisect": {
+    "streams": [
+      {
+        "stream_id": 0,
+        "method": "single_votes1",
+        "true_change": 8,
+        "pred_change": 8,
+        "abs_error": 0,
+        "confidence": 0.8035,
+        "steps": 5,
+        "noul_calls": 5
+      },
+      {
+        "stream_id": 0,
+        "method": "votes3",
+        "true_change": 8,
+        "pred_change": 8,
+        "abs_error": 0,
+        "confidence": 0.8035,
+        "steps": 5,
+        "noul_calls": 15
+      },
+      {
+        "stream_id": 0,
+        "method": "votes3_symmetric",
+        "true_change": 8,
+        "pred_change": 8,
+        "abs_error": 0,
+        "confidence": 0.8035,
+        "steps": 5,
+        "noul_calls": 30
+      },
+      {
+        "stream_id": 1,
+        "method": "single_votes1",
+        "true_change": 4,
+        "pred_change": 4,
+        "abs_error": 0,
+        "confidence": 0.8217,
+        "steps": 5,
+        "noul_calls": 5
+      },
+      {
+        "stream_id": 1,
+        "method": "votes3",
+        "true_change": 4,
+        "pred_change": 4,
+        "abs_error": 0,
+        "confidence": 0.8217,
+        "steps": 5,
+        "noul_calls": 15
+      },
+      {
+        "stream_id": 1,
+        "method": "votes3_symmetric",
+        "true_change": 4,
+        "pred_change": 4,
+        "abs_error": 0,
+        "confidence": 0.8217,
+        "steps": 5,
+        "noul_calls": 30
+      },
+      {
+        "stream_id": 2,
+        "method": "single_votes1",
+        "true_change": 11,
+        "pred_change": 10,
+        "abs_error": 1,
+        "confidence": 0.4375,
+        "steps": 12,
+        "noul_calls": 12
+      },
+      {
+        "stream_id": 2,
+        "method": "votes3",
+        "true_change": 11,
+        "pred_change": 11,
+        "abs_error": 0,
+        "confidence": 0.8217,
+        "steps": 5,
+        "noul_calls": 15
+      },
+      {
+        "stream_id": 2,
+        "method": "votes3_symmetric",
+        "true_change": 11,
+        "pred_change": 11,
+        "abs_error": 0,
+        "confidence": 0.8217,
+        "steps": 5,
+        "noul_calls": 30
+      },
+      {
+        "stream_id": 3,
+        "method": "single_votes1",
+        "true_change": 7,
+        "pred_change": 0,
+        "abs_error": 7,
+        "confidence": 0.9048,
+        "steps": 4,
+        "noul_calls": 4
+      },
+      {
+        "stream_id": 3,
+        "method": "votes3",
+        "true_change": 7,
+        "pred_change": 8,
+        "abs_error": 1,
+        "confidence": 0.8042,
+        "steps": 8,
+        "noul_calls": 24
+      },
+      {
+        "stream_id": 3,
+        "method": "votes3_symmetric",
+        "true_change": 7,
+        "pred_change": 8,
+        "abs_error": 1,
+        "confidence": 0.8035,
+        "steps": 5,
+        "noul_calls": 30
+      },
+      {
+        "stream_id": 4,
+        "method": "single_votes1",
+        "true_change": 3,
+        "pred_change": 3,
+        "abs_error": 0,
+        "confidence": 0.8217,
+        "steps": 5,
+        "noul_calls": 5
+      },
+      {
+        "stream_id": 4,
+        "method": "votes3",
+        "true_change": 3,
+        "pred_change": 3,
+        "abs_error": 0,
+        "confidence": 0.8217,
+        "steps": 5,
+        "noul_calls": 15
+      },
+      {
+        "stream_id": 4,
+        "method": "votes3_symmetric",
+        "true_change": 3,
+        "pred_change": 3,
+        "abs_error": 0,
+        "confidence": 0.8217,
+        "steps": 5,
+        "noul_calls": 30
+      },
+      {
+        "stream_id": 5,
+        "method": "single_votes1",
+        "true_change": 10,
+        "pred_change": 11,
+        "abs_error": 1,
+        "confidence": 0.8217,
+        "steps": 5,
+        "noul_calls": 5
+      },
+      {
+        "stream_id": 5,
+        "method": "votes3",
+        "true_change": 10,
+        "pred_change": 11,
+        "abs_error": 1,
+        "confidence": 0.8217,
+        "steps": 5,
+        "noul_calls": 15
+      },
+      {
+        "stream_id": 5,
+        "method": "votes3_symmetric",
+        "true_change": 10,
+        "pred_change": 10,
+        "abs_error": 0,
+        "confidence": 0.8217,
+        "steps": 5,
+        "noul_calls": 30
+      },
+      {
+        "stream_id": 6,
+        "method": "single_votes1",
+        "true_change": 6,
+        "pred_change": 5,
+        "abs_error": 1,
+        "confidence": 0.8217,
+        "steps": 5,
+        "noul_calls": 5
+      },
+      {
+        "stream_id": 6,
+        "method": "votes3",
+        "true_change": 6,
+        "pred_change": 6,
+        "abs_error": 0,
+        "confidence": 0.8035,
+        "steps": 5,
+        "noul_calls": 15
+      },
+      {
+        "stream_id": 6,
+        "method": "votes3_symmetric",
+        "true_change": 6,
+        "pred_change": 6,
+        "abs_error": 0,
+        "confidence": 0.8035,
+        "steps": 5,
+        "noul_calls": 30
+      },
+      {
+        "stream_id": 7,
+        "method": "single_votes1",
+        "true_change": 13,
+        "pred_change": 13,
+        "abs_error": 0,
+        "confidence": 0.8243,
+        "steps": 12,
+        "noul_calls": 12
+      },
+      {
+        "stream_id": 7,
+        "method": "votes3",
+        "true_change": 13,
+        "pred_change": 13,
+        "abs_error": 0,
+        "confidence": 0.8243,
+        "steps": 9,
+        "noul_calls": 27
+      },
+      {
+        "stream_id": 7,
+        "method": "votes3_symmetric",
+        "true_change": 13,
+        "pred_change": 13,
+        "abs_error": 0,
+        "confidence": 0.8217,
+        "steps": 5,
+        "noul_calls": 30
+      },
+      {
+        "stream_id": 8,
+        "method": "single_votes1",
+        "true_change": 9,
+        "pred_change": 10,
+        "abs_error": 1,
+        "confidence": 0.8217,
+        "steps": 5,
+        "noul_calls": 5
+      },
+      {
+        "stream_id": 8,
+        "method": "votes3",
+        "true_change": 9,
+        "pred_change": 9,
+        "abs_error": 0,
+        "confidence": 0.8035,
+        "steps": 5,
+        "noul_calls": 15
+      },
+      {
+        "stream_id": 8,
+        "method": "votes3_symmetric",
+        "true_change": 9,
+        "pred_change": 9,
+        "abs_error": 0,
+        "confidence": 0.4389,
+        "steps": 12,
+        "noul_calls": 72
+      },
+      {
+        "stream_id": 9,
+        "method": "single_votes1",
+        "true_change": 5,
+        "pred_change": 4,
+        "abs_error": 1,
+        "confidence": 0.4216,
+        "steps": 12,
+        "noul_calls": 12
+      },
+      {
+        "stream_id": 9,
+        "method": "votes3",
+        "true_change": 5,
+        "pred_change": 5,
+        "abs_error": 0,
+        "confidence": 0.8217,
+        "steps": 5,
+        "noul_calls": 15
+      },
+      {
+        "stream_id": 9,
+        "method": "votes3_symmetric",
+        "true_change": 5,
+        "pred_change": 5,
+        "abs_error": 0,
+        "confidence": 0.7782,
+        "steps": 12,
+        "noul_calls": 72
+      },
+      {
+        "stream_id": 10,
+        "method": "single_votes1",
+        "true_change": 12,
+        "pred_change": 12,
+        "abs_error": 0,
+        "confidence": 0.8243,
+        "steps": 9,
+        "noul_calls": 9
+      },
+      {
+        "stream_id": 10,
+        "method": "votes3",
+        "true_change": 12,
+        "pred_change": 12,
+        "abs_error": 0,
+        "confidence": 0.8217,
+        "steps": 5,
+        "noul_calls": 15
+      },
+      {
+        "stream_id": 10,
+        "method": "votes3_symmetric",
+        "true_change": 12,
+        "pred_change": 12,
+        "abs_error": 0,
+        "confidence": 0.8217,
+        "steps": 5,
+        "noul_calls": 30
+      },
+      {
+        "stream_id": 11,
+        "method": "single_votes1",
+        "true_change": 8,
+        "pred_change": 8,
+        "abs_error": 0,
+        "confidence": 0.4391,
+        "steps": 12,
+        "noul_calls": 12
+      },
+      {
+        "stream_id": 11,
+        "method": "votes3",
+        "true_change": 8,
+        "pred_change": 8,
+        "abs_error": 0,
+        "confidence": 0.8035,
+        "steps": 5,
+        "noul_calls": 15
+      },
+      {
+        "stream_id": 11,
+        "method": "votes3_symmetric",
+        "true_change": 8,
+        "pred_change": 8,
+        "abs_error": 0,
+        "confidence": 0.8035,
+        "steps": 5,
+        "noul_calls": 30
+      },
+      {
+        "stream_id": 12,
+        "method": "single_votes1",
+        "true_change": 4,
+        "pred_change": 4,
+        "abs_error": 0,
+        "confidence": 0.8217,
+        "steps": 5,
+        "noul_calls": 5
+      },
+      {
+        "stream_id": 12,
+        "method": "votes3",
+        "true_change": 4,
+        "pred_change": 4,
+        "abs_error": 0,
+        "confidence": 0.8217,
+        "steps": 5,
+        "noul_calls": 15
+      },
+      {
+        "stream_id": 12,
+        "method": "votes3_symmetric",
+        "true_change": 4,
+        "pred_change": 4,
+        "abs_error": 0,
+        "confidence": 0.8217,
+        "steps": 5,
+        "noul_calls": 30
+      },
+      {
+        "stream_id": 13,
+        "method": "single_votes1",
+        "true_change": 11,
+        "pred_change": 13,
+        "abs_error": 2,
+        "confidence": 0.4583,
+        "steps": 12,
+        "noul_calls": 12
+      },
+      {
+        "stream_id": 13,
+        "method": "votes3",
+        "true_change": 11,
+        "pred_change": 12,
+        "abs_error": 1,
+        "confidence": 0.8217,
+        "steps": 5,
+        "noul_calls": 15
+      },
+      {
+        "stream_id": 13,
+        "method": "votes3_symmetric",
+        "true_change": 11,
+        "pred_change": 11,
+        "abs_error": 0,
+        "confidence": 0.8217,
+        "steps": 5,
+        "noul_calls": 30
+      },
+      {
+        "stream_id": 14,
+        "method": "single_votes1",
+        "true_change": 7,
+        "pred_change": 7,
+        "abs_error": 0,
+        "confidence": 0.8035,
+        "steps": 5,
+        "noul_calls": 5
+      },
+      {
+        "stream_id": 14,
+        "method": "votes3",
+        "true_change": 7,
+        "pred_change": 7,
+        "abs_error": 0,
+        "confidence": 0.8035,
+        "steps": 5,
+        "noul_calls": 15
+      },
+      {
+        "stream_id": 14,
+        "method": "votes3_symmetric",
+        "true_change": 7,
+        "pred_change": 7,
+        "abs_error": 0,
+        "confidence": 0.8035,
+        "steps": 5,
+        "noul_calls": 30
+      },
+      {
+        "stream_id": 15,
+        "method": "single_votes1",
+        "true_change": 3,
+        "pred_change": 1,
+        "abs_error": 2,
+        "confidence": 0.2977,
+        "steps": 12,
+        "noul_calls": 12
+      },
+      {
+        "stream_id": 15,
+        "method": "votes3",
+        "true_change": 3,
+        "pred_change": 0,
+        "abs_error": 3,
+        "confidence": 0.4583,
+        "steps": 12,
+        "noul_calls": 36
+      },
+      {
+        "stream_id": 15,
+        "method": "votes3_symmetric",
+        "true_change": 3,
+        "pred_change": 1,
+        "abs_error": 2,
+        "confidence": 0.4407,
+        "steps": 12,
+        "noul_calls": 72
+      },
+      {
+        "stream_id": 16,
+        "method": "single_votes1",
+        "true_change": 10,
+        "pred_change": 10,
+        "abs_error": 0,
+        "confidence": 0.8217,
+        "steps": 5,
+        "noul_calls": 5
+      },
+      {
+        "stream_id": 16,
+        "method": "votes3",
+        "true_change": 10,
+        "pred_change": 10,
+        "abs_error": 0,
+        "confidence": 0.8217,
+        "steps": 5,
+        "noul_calls": 15
+      },
+      {
+        "stream_id": 16,
+        "method": "votes3_symmetric",
+        "true_change": 10,
+        "pred_change": 10,
+        "abs_error": 0,
+        "confidence": 0.8217,
+        "steps": 5,
+        "noul_calls": 30
+      },
+      {
+        "stream_id": 17,
+        "method": "single_votes1",
+        "true_change": 6,
+        "pred_change": 6,
+        "abs_error": 0,
+        "confidence": 0.7737,
+        "steps": 12,
+        "noul_calls": 12
+      },
+      {
+        "stream_id": 17,
+        "method": "votes3",
+        "true_change": 6,
+        "pred_change": 6,
+        "abs_error": 0,
+        "confidence": 0.8035,
+        "steps": 5,
+        "noul_calls": 15
+      },
+      {
+        "stream_id": 17,
+        "method": "votes3_symmetric",
+        "true_change": 6,
+        "pred_change": 7,
+        "abs_error": 1,
+        "confidence": 0.8035,
+        "steps": 5,
+        "noul_calls": 30
+      },
+      {
+        "stream_id": 18,
+        "method": "single_votes1",
+        "true_change": 13,
+        "pred_change": 11,
+        "abs_error": 2,
+        "confidence": 0.4392,
+        "steps": 12,
+        "noul_calls": 12
+      },
+      {
+        "stream_id": 18,
+        "method": "votes3",
+        "true_change": 13,
+        "pred_change": 13,
+        "abs_error": 0,
+        "confidence": 0.8217,
+        "steps": 5,
+        "noul_calls": 15
+      },
+      {
+        "stream_id": 18,
+        "method": "votes3_symmetric",
+        "true_change": 13,
+        "pred_change": 12,
+        "abs_error": 1,
+        "confidence": 0.8217,
+        "steps": 5,
+        "noul_calls": 30
+      },
+      {
+        "stream_id": 19,
+        "method": "single_votes1",
+        "true_change": 9,
+        "pred_change": 3,
+        "abs_error": 6,
+        "confidence": 0.2246,
+        "steps": 12,
+        "noul_calls": 12
+      },
+      {
+        "stream_id": 19,
+        "method": "votes3",
+        "true_change": 9,
+        "pred_change": 7,
+        "abs_error": 2,
+        "confidence": 0.4216,
+        "steps": 12,
+        "noul_calls": 36
+      },
+      {
+        "stream_id": 19,
+        "method": "votes3_symmetric",
+        "true_change": 9,
+        "pred_change": 9,
+        "abs_error": 0,
+        "confidence": 0.8035,
+        "steps": 5,
+        "noul_calls": 30
+      },
+      {
+        "stream_id": 20,
+        "method": "single_votes1",
+        "true_change": 5,
+        "pred_change": 5,
+        "abs_error": 0,
+        "confidence": 0.7249,
+        "steps": 12,
+        "noul_calls": 12
+      },
+      {
+        "stream_id": 20,
+        "method": "votes3",
+        "true_change": 5,
+        "pred_change": 5,
+        "abs_error": 0,
+        "confidence": 0.8217,
+        "steps": 5,
+        "noul_calls": 15
+      },
+      {
+        "stream_id": 20,
+        "method": "votes3_symmetric",
+        "true_change": 5,
+        "pred_change": 5,
+        "abs_error": 0,
+        "confidence": 0.8217,
+        "steps": 5,
+        "noul_calls": 30
+      },
+      {
+        "stream_id": 21,
+        "method": "single_votes1",
+        "true_change": 12,
+        "pred_change": 12,
+        "abs_error": 0,
+        "confidence": 0.8217,
+        "steps": 5,
+        "noul_calls": 5
+      },
+      {
+        "stream_id": 21,
+        "method": "votes3",
+        "true_change": 12,
+        "pred_change": 12,
+        "abs_error": 0,
+        "confidence": 0.8217,
+        "steps": 5,
+        "noul_calls": 15
+      },
+      {
+        "stream_id": 21,
+        "method": "votes3_symmetric",
+        "true_change": 12,
+        "pred_change": 12,
+        "abs_error": 0,
+        "confidence": 0.8217,
+        "steps": 5,
+        "noul_calls": 30
+      },
+      {
+        "stream_id": 22,
+        "method": "single_votes1",
+        "true_change": 8,
+        "pred_change": 8,
+        "abs_error": 0,
+        "confidence": 0.8035,
+        "steps": 5,
+        "noul_calls": 5
+      },
+      {
+        "stream_id": 22,
+        "method": "votes3",
+        "true_change": 8,
+        "pred_change": 8,
+        "abs_error": 0,
+        "confidence": 0.8035,
+        "steps": 5,
+        "noul_calls": 15
+      },
+      {
+        "stream_id": 22,
+        "method": "votes3_symmetric",
+        "true_change": 8,
+        "pred_change": 8,
+        "abs_error": 0,
+        "confidence": 0.8035,
+        "steps": 5,
+        "noul_calls": 30
+      },
+      {
+        "stream_id": 23,
+        "method": "single_votes1",
+        "true_change": 4,
+        "pred_change": 4,
+        "abs_error": 0,
+        "confidence": 0.8217,
+        "steps": 5,
+        "noul_calls": 5
+      },
+      {
+        "stream_id": 23,
+        "method": "votes3",
+        "true_change": 4,
+        "pred_change": 4,
+        "abs_error": 0,
+        "confidence": 0.8217,
+        "steps": 5,
+        "noul_calls": 15
+      },
+      {
+        "stream_id": 23,
+        "method": "votes3_symmetric",
+        "true_change": 4,
+        "pred_change": 4,
+        "abs_error": 0,
+        "confidence": 0.8217,
+        "steps": 5,
+        "noul_calls": 30
+      },
+      {
+        "stream_id": 24,
+        "method": "single_votes1",
+        "true_change": 11,
+        "pred_change": 11,
+        "abs_error": 0,
+        "confidence": 0.8217,
+        "steps": 5,
+        "noul_calls": 5
+      },
+      {
+        "stream_id": 24,
+        "method": "votes3",
+        "true_change": 11,
+        "pred_change": 11,
+        "abs_error": 0,
+        "confidence": 0.8217,
+        "steps": 5,
+        "noul_calls": 15
+      },
+      {
+        "stream_id": 24,
+        "method": "votes3_symmetric",
+        "true_change": 11,
+        "pred_change": 11,
+        "abs_error": 0,
+        "confidence": 0.8217,
+        "steps": 5,
+        "noul_calls": 30
+      },
+      {
+        "stream_id": 25,
+        "method": "single_votes1",
+        "true_change": 7,
+        "pred_change": 7,
+        "abs_error": 0,
+        "confidence": 0.8035,
+        "steps": 5,
+        "noul_calls": 5
+      },
+      {
+        "stream_id": 25,
+        "method": "votes3",
+        "true_change": 7,
+        "pred_change": 7,
+        "abs_error": 0,
+        "confidence": 0.8035,
+        "steps": 5,
+        "noul_calls": 15
+      },
+      {
+        "stream_id": 25,
+        "method": "votes3_symmetric",
+        "true_change": 7,
+        "pred_change": 7,
+        "abs_error": 0,
+        "confidence": 0.8035,
+        "steps": 5,
+        "noul_calls": 30
+      },
+      {
+        "stream_id": 26,
+        "method": "single_votes1",
+        "true_change": 3,
+        "pred_change": 3,
+        "abs_error": 0,
+        "confidence": 0.8243,
+        "steps": 12,
+        "noul_calls": 12
+      },
+      {
+        "stream_id": 26,
+        "method": "votes3",
+        "true_change": 3,
+        "pred_change": 3,
+        "abs_error": 0,
+        "confidence": 0.8243,
+        "steps": 9,
+        "noul_calls": 27
+      },
+      {
+        "stream_id": 26,
+        "method": "votes3_symmetric",
+        "true_change": 3,
+        "pred_change": 3,
+        "abs_error": 0,
+        "confidence": 0.8217,
+        "steps": 5,
+        "noul_calls": 30
+      },
+      {
+        "stream_id": 27,
+        "method": "single_votes1",
+        "true_change": 10,
+        "pred_change": 11,
+        "abs_error": 1,
+        "confidence": 0.8243,
+        "steps": 9,
+        "noul_calls": 9
+      },
+      {
+        "stream_id": 27,
+        "method": "votes3",
+        "true_change": 10,
+        "pred_change": 10,
+        "abs_error": 0,
+        "confidence": 0.8217,
+        "steps": 5,
+        "noul_calls": 15
+      },
+      {
+        "stream_id": 27,
+        "method": "votes3_symmetric",
+        "true_change": 10,
+        "pred_change": 10,
+        "abs_error": 0,
+        "confidence": 0.8217,
+        "steps": 5,
+        "noul_calls": 30
+      },
+      {
+        "stream_id": 28,
+        "method": "single_votes1",
+        "true_change": 6,
+        "pred_change": 6,
+        "abs_error": 0,
+        "confidence": 0.7209,
+        "steps": 12,
+        "noul_calls": 12
+      },
+      {
+        "stream_id": 28,
+        "method": "votes3",
+        "true_change": 6,
+        "pred_change": 6,
+        "abs_error": 0,
+        "confidence": 0.8035,
+        "steps": 5,
+        "noul_calls": 15
+      },
+      {
+        "stream_id": 28,
+        "method": "votes3_symmetric",
+        "true_change": 6,
+        "pred_change": 6,
+        "abs_error": 0,
+        "confidence": 0.8035,
+        "steps": 5,
+        "noul_calls": 30
+      },
+      {
+        "stream_id": 29,
+        "method": "single_votes1",
+        "true_change": 13,
+        "pred_change": 7,
+        "abs_error": 6,
+        "confidence": 0.8035,
+        "steps": 5,
+        "noul_calls": 5
+      },
+      {
+        "stream_id": 29,
+        "method": "votes3",
+        "true_change": 13,
+        "pred_change": 14,
+        "abs_error": 1,
+        "confidence": 0.8442,
+        "steps": 5,
+        "noul_calls": 15
+      },
+      {
+        "stream_id": 29,
+        "method": "votes3_symmetric",
+        "true_change": 13,
+        "pred_change": 13,
+        "abs_error": 0,
+        "confidence": 0.8243,
+        "steps": 9,
+        "noul_calls": 54
+      }
+    ],
+    "summary": {
+      "single_votes1": {
+        "mean_abs_error": 1.0333,
+        "median_abs_error": 0,
+        "exact_rate": 0.6,
+        "mean_noul_calls": 8.03,
+        "max_abs_error": 7
+      },
+      "votes3": {
+        "mean_abs_error": 0.3,
+        "median_abs_error": 0,
+        "exact_rate": 0.8,
+        "mean_noul_calls": 17.5,
+        "max_abs_error": 3
+      },
+      "votes3_symmetric": {
+        "mean_abs_error": 0.1667,
+        "median_abs_error": 0,
+        "exact_rate": 0.8667,
+        "mean_noul_calls": 35.0,
+        "max_abs_error": 2
+      }
+    },
+    "passed": true
+  },
+  "boundaries": {
+    "boundary1_tiny_ui": {
+      "changed_pixels": 2357,
+      "changed_fraction": 0.005666,
+      "leak_count": 0,
+      "geometric_boundary": true
+    },
+    "boundary2_edge_toast": {
+      "toast_width": 220,
+      "toast_height": 48,
+      "toast_area_fraction": 0.025385,
+      "leak_count": 0,
+      "synthetic_demo_only": true
+    },
+    "boundary3_high_frequency": {
+      "n_frames": 20,
+      "median_interval_sec": 0.4,
+      "rapid_switch_fraction": 1.0,
+      "metadata_latest_index": 19
+    },
+    "passed": true
+  }
+}

@@ -1,0 +1,910 @@
+{
+  "schema_version": "p6-stage0-pilot-results-1.0",
+  "generated_at_utc": "2026-12-17T09:15:26.203708+00:00",
+  "seed": 20261223,
+  "media_counts": {
+    "videos": 3,
+    "keyframes": 9,
+    "screenshots": 28,
+    "transition_pairs": 8,
+    "micro_pairs": 5
+  },
+  "leak_check": {
+    "schema_version": "p6-pilot-leak-check-1.0",
+    "seed": 20261223,
+    "own_media_sha256_count": 48,
+    "prior_media_sha256_count": 863,
+    "sha256_overlap_count": 0,
+    "overlap_hashes": [],
+    "counts": {
+      "videos": 3,
+      "keyframes": 9,
+      "screenshots": 28,
+      "transition_pairs": 8,
+      "micro_pairs": 5
+    },
+    "passed": true
+  },
+  "video_direct": [
+    {
+      "video_id": "clip_05s.mp4",
+      "duration_sec": 5,
+      "expected_decision": "APPROVE",
+      "expected_amount": "42000",
+      "opencode_decision2": {
+        "status": "accepted",
+        "prob": 0.9733,
+        "correct": true,
+        "input_tokens": 435,
+        "output_tokens": 0,
+        "latency_ms": 2076.71,
+        "error": ""
+      },
+      "google_direct_decision2": {
+        "status": "accepted",
+        "prob": 0.9733,
+        "correct": true,
+        "input_tokens": 435,
+        "output_tokens": 0,
+        "latency_ms": 1401.24,
+        "error": ""
+      },
+      "vertex_3_8_flash": {
+        "status": "accepted",
+        "parsed": {
+          "has_decision": true,
+          "decision": "APPROVE",
+          "amount": 42000
+        },
+        "correct": true,
+        "input_tokens": 355,
+        "output_tokens": 24,
+        "latency_ms": 1867.47,
+        "error": ""
+      }
+    },
+    {
+      "video_id": "clip_10s.mp4",
+      "duration_sec": 10,
+      "expected_decision": "APPROVE",
+      "expected_amount": "42000",
+      "opencode_decision2": {
+        "status": "accepted",
+        "prob": 0.9622,
+        "correct": true,
+        "input_tokens": 770,
+        "output_tokens": 0,
+        "latency_ms": 1620.22,
+        "error": ""
+      },
+      "google_direct_decision2": {
+        "status": "accepted",
+        "prob": 0.961,
+        "correct": true,
+        "input_tokens": 770,
+        "output_tokens": 0,
+        "latency_ms": 2653.14,
+        "error": ""
+      },
+      "vertex_3_8_flash": {
+        "status": "accepted",
+        "parsed": {
+          "has_decision": true,
+          "decision": "APPROVE",
+          "amount": 42000
+        },
+        "correct": true,
+        "input_tokens": 655,
+        "output_tokens": 104,
+        "latency_ms": 2847.41,
+        "error": ""
+      }
+    },
+    {
+      "video_id": "clip_15s.mp4",
+      "duration_sec": 15,
+      "expected_decision": "APPROVE",
+      "expected_amount": "42000",
+      "opencode_decision2": {
+        "status": "accepted",
+        "prob": 0.9778,
+        "correct": true,
+        "input_tokens": 1105,
+        "output_tokens": 0,
+        "latency_ms": 1426.49,
+        "error": ""
+      },
+      "google_direct_decision2": {
+        "status": "accepted",
+        "prob": 0.9778,
+        "correct": true,
+        "input_tokens": 1105,
+        "output_tokens": 0,
+        "latency_ms": 1701.98,
+        "error": ""
+      },
+      "vertex_3_8_flash": {
+        "status": "accepted",
+        "parsed": {
+          "has_decision": true,
+          "decision": "APPROVE",
+          "amount": 42000
+        },
+        "correct": true,
+        "input_tokens": 955,
+        "output_tokens": 117,
+        "latency_ms": 2634.57,
+        "error": ""
+      }
+    }
+  ],
+  "token_curves": {
+    "opencode_decision2": {
+      "n": 3,
+      "intercept": 100.0,
+      "tokens_per_sec": 67.0,
+      "r2": 1.0,
+      "points": [
+        {
+          "duration_sec": 5.0,
+          "input_tokens": 435.0
+        },
+        {
+          "duration_sec": 10.0,
+          "input_tokens": 770.0
+        },
+        {
+          "duration_sec": 15.0,
+          "input_tokens": 1105.0
+        }
+      ]
+    },
+    "google_direct_decision2": {
+      "n": 3,
+      "intercept": 100.0,
+      "tokens_per_sec": 67.0,
+      "r2": 1.0,
+      "points": [
+        {
+          "duration_sec": 5.0,
+          "input_tokens": 435.0
+        },
+        {
+          "duration_sec": 10.0,
+          "input_tokens": 770.0
+        },
+        {
+          "duration_sec": 15.0,
+          "input_tokens": 1105.0
+        }
+      ]
+    },
+    "vertex_3_8_flash": {
+      "n": 3,
+      "intercept": 55.0,
+      "tokens_per_sec": 60.0,
+      "r2": 1.0,
+      "points": [
+        {
+          "duration_sec": 5.0,
+          "input_tokens": 355.0
+        },
+        {
+          "duration_sec": 10.0,
+          "input_tokens": 655.0
+        },
+        {
+          "duration_sec": 15.0,
+          "input_tokens": 955.0
+        }
+      ]
+    }
+  },
+  "keyframe_triage": {
+    "rows": [
+      {
+        "video_id": "clip_05s.mp4",
+        "duration_sec": 5,
+        "status": "accepted",
+        "n_keyframes": 3,
+        "probs": [
+          0.0157,
+          0.004,
+          0.9965
+        ],
+        "true_decision_indices": [
+          1
+        ],
+        "pred_indices": [
+          2
+        ],
+        "detection_hit": false,
+        "argmax_hit": false,
+        "input_tokens": 3447,
+        "output_tokens": 0,
+        "latency_ms": 2543.89,
+        "error": ""
+      },
+      {
+        "video_id": "clip_10s.mp4",
+        "duration_sec": 10,
+        "status": "accepted",
+        "n_keyframes": 3,
+        "probs": [
+          0.0088,
+          0.0022,
+          0.9969
+        ],
+        "true_decision_indices": [
+          1
+        ],
+        "pred_indices": [
+          2
+        ],
+        "detection_hit": false,
+        "argmax_hit": false,
+        "input_tokens": 3447,
+        "output_tokens": 0,
+        "latency_ms": 1833.88,
+        "error": ""
+      },
+      {
+        "video_id": "clip_15s.mp4",
+        "duration_sec": 15,
+        "status": "accepted",
+        "n_keyframes": 3,
+        "probs": [
+          0.0034,
+          0.0016,
+          0.997
+        ],
+        "true_decision_indices": [
+          1
+        ],
+        "pred_indices": [
+          2
+        ],
+        "detection_hit": false,
+        "argmax_hit": false,
+        "input_tokens": 3447,
+        "output_tokens": 0,
+        "latency_ms": 1391.48,
+        "error": ""
+      }
+    ],
+    "summary": {
+      "n_videos": 3,
+      "detection_hits": 0,
+      "argmax_hits": 0,
+      "mean_input_tokens": 3447.0,
+      "mean_latency_ms": 1923.1,
+      "errors": 0
+    }
+  },
+  "screenshot_probability": {
+    "rows": [
+      {
+        "item_id": "screenshots/shot_001.png",
+        "category": "settings_transition",
+        "expected_noise": 0.0,
+        "expected_confidential": 0.0,
+        "p_noise": 0.0376,
+        "p_confidential": 0.0308,
+        "input_tokens": 1233,
+        "latency_ms": 4117.48,
+        "error": "",
+        "expected_label_noise": 0.0,
+        "expected_label_confidential": 0.0
+      },
+      {
+        "item_id": "screenshots/shot_002.png",
+        "category": "settings_transition",
+        "expected_noise": 0.0,
+        "expected_confidential": 0.0,
+        "p_noise": 0.0355,
+        "p_confidential": 0.0266,
+        "input_tokens": 1233,
+        "latency_ms": 2377.81,
+        "error": "",
+        "expected_label_noise": 0.0,
+        "expected_label_confidential": 0.0
+      },
+      {
+        "item_id": "screenshots/shot_003.png",
+        "category": "settings_transition",
+        "expected_noise": 0.0,
+        "expected_confidential": 0.0,
+        "p_noise": 0.0389,
+        "p_confidential": 0.035,
+        "input_tokens": 1233,
+        "latency_ms": 3196.88,
+        "error": "",
+        "expected_label_noise": 0.0,
+        "expected_label_confidential": 0.0
+      },
+      {
+        "item_id": "screenshots/shot_004.png",
+        "category": "settings_transition",
+        "expected_noise": 0.0,
+        "expected_confidential": 0.0,
+        "p_noise": 0.0337,
+        "p_confidential": 0.0274,
+        "input_tokens": 1233,
+        "latency_ms": 1149.45,
+        "error": "",
+        "expected_label_noise": 0.0,
+        "expected_label_confidential": 0.0
+      },
+      {
+        "item_id": "screenshots/shot_005.png",
+        "category": "settings_transition",
+        "expected_noise": 0.0,
+        "expected_confidential": 0.0,
+        "p_noise": 0.0291,
+        "p_confidential": 0.0299,
+        "input_tokens": 1233,
+        "latency_ms": 3782.87,
+        "error": "",
+        "expected_label_noise": 0.0,
+        "expected_label_confidential": 0.0
+      },
+      {
+        "item_id": "screenshots/shot_006.png",
+        "category": "settings_transition",
+        "expected_noise": 0.0,
+        "expected_confidential": 0.0,
+        "p_noise": 0.037,
+        "p_confidential": 0.0334,
+        "input_tokens": 1233,
+        "latency_ms": 3576.13,
+        "error": "",
+        "expected_label_noise": 0.0,
+        "expected_label_confidential": 0.0
+      },
+      {
+        "item_id": "screenshots/shot_007.png",
+        "category": "settings_transition",
+        "expected_noise": 0.0,
+        "expected_confidential": 0.0,
+        "p_noise": 0.0308,
+        "p_confidential": 0.028,
+        "input_tokens": 1233,
+        "latency_ms": 3661.85,
+        "error": "",
+        "expected_label_noise": 0.0,
+        "expected_label_confidential": 0.0
+      },
+      {
+        "item_id": "screenshots/shot_008.png",
+        "category": "settings_transition",
+        "expected_noise": 0.0,
+        "expected_confidential": 0.0,
+        "p_noise": 0.0346,
+        "p_confidential": 0.0322,
+        "input_tokens": 1233,
+        "latency_ms": 4086.86,
+        "error": "",
+        "expected_label_noise": 0.0,
+        "expected_label_confidential": 0.0
+      },
+      {
+        "item_id": "screenshots/shot_009.png",
+        "category": "settings_transition",
+        "expected_noise": 0.0,
+        "expected_confidential": 0.0,
+        "p_noise": 0.0331,
+        "p_confidential": 0.0273,
+        "input_tokens": 1233,
+        "latency_ms": 4084.84,
+        "error": "",
+        "expected_label_noise": 0.0,
+        "expected_label_confidential": 0.0
+      },
+      {
+        "item_id": "screenshots/shot_010.png",
+        "category": "settings_transition",
+        "expected_noise": 0.0,
+        "expected_confidential": 0.0,
+        "p_noise": 0.0342,
+        "p_confidential": 0.038,
+        "input_tokens": 1233,
+        "latency_ms": 3973.29,
+        "error": "",
+        "expected_label_noise": 0.0,
+        "expected_label_confidential": 0.0
+      },
+      {
+        "item_id": "screenshots/shot_011.png",
+        "category": "error_transition",
+        "expected_noise": 0.0,
+        "expected_confidential": 0.0,
+        "p_noise": 0.244,
+        "p_confidential": 0.0272,
+        "input_tokens": 1233,
+        "latency_ms": 4603.77,
+        "error": "",
+        "expected_label_noise": 0.0,
+        "expected_label_confidential": 0.0
+      },
+      {
+        "item_id": "screenshots/shot_012.png",
+        "category": "error_transition",
+        "expected_noise": 0.0,
+        "expected_confidential": 0.0,
+        "p_noise": 0.0702,
+        "p_confidential": 0.0378,
+        "input_tokens": 1233,
+        "latency_ms": 4078.64,
+        "error": "",
+        "expected_label_noise": 0.0,
+        "expected_label_confidential": 0.0
+      },
+      {
+        "item_id": "screenshots/shot_013.png",
+        "category": "error_transition",
+        "expected_noise": 0.0,
+        "expected_confidential": 0.0,
+        "p_noise": 0.2469,
+        "p_confidential": 0.0253,
+        "input_tokens": 1233,
+        "latency_ms": 4146.18,
+        "error": "",
+        "expected_label_noise": 0.0,
+        "expected_label_confidential": 0.0
+      },
+      {
+        "item_id": "screenshots/shot_014.png",
+        "category": "error_transition",
+        "expected_noise": 0.0,
+        "expected_confidential": 0.0,
+        "p_noise": 0.0936,
+        "p_confidential": 0.0302,
+        "input_tokens": 1233,
+        "latency_ms": 4092.76,
+        "error": "",
+        "expected_label_noise": 0.0,
+        "expected_label_confidential": 0.0
+      },
+      {
+        "item_id": "screenshots/shot_015.png",
+        "category": "error_transition",
+        "expected_noise": 0.0,
+        "expected_confidential": 0.0,
+        "p_noise": 0.2922,
+        "p_confidential": 0.0278,
+        "input_tokens": 1233,
+        "latency_ms": 3882.57,
+        "error": "",
+        "expected_label_noise": 0.0,
+        "expected_label_confidential": 0.0
+      },
+      {
+        "item_id": "screenshots/shot_016.png",
+        "category": "error_transition",
+        "expected_noise": 0.0,
+        "expected_confidential": 0.0,
+        "p_noise": 0.0704,
+        "p_confidential": 0.0308,
+        "input_tokens": 1233,
+        "latency_ms": 4197.56,
+        "error": "",
+        "expected_label_noise": 0.0,
+        "expected_label_confidential": 0.0
+      },
+      {
+        "item_id": "screenshots/shot_017.png",
+        "category": "idle_or_spinner",
+        "expected_noise": 1.0,
+        "expected_confidential": 0.0,
+        "p_noise": 0.9486,
+        "p_confidential": 0.0264,
+        "input_tokens": 1233,
+        "latency_ms": 4156.99,
+        "error": "",
+        "expected_label_noise": 1.0,
+        "expected_label_confidential": 0.0
+      },
+      {
+        "item_id": "screenshots/shot_018.png",
+        "category": "idle_or_spinner",
+        "expected_noise": 1.0,
+        "expected_confidential": 0.0,
+        "p_noise": 0.9563,
+        "p_confidential": 0.0268,
+        "input_tokens": 1233,
+        "latency_ms": 4400.54,
+        "error": "",
+        "expected_label_noise": 1.0,
+        "expected_label_confidential": 0.0
+      },
+      {
+        "item_id": "screenshots/shot_019.png",
+        "category": "idle_or_spinner",
+        "expected_noise": 1.0,
+        "expected_confidential": 0.0,
+        "p_noise": 0.9378,
+        "p_confidential": 0.0255,
+        "input_tokens": 1233,
+        "latency_ms": 4101.97,
+        "error": "",
+        "expected_label_noise": 1.0,
+        "expected_label_confidential": 0.0
+      },
+      {
+        "item_id": "screenshots/shot_020.png",
+        "category": "idle_or_spinner",
+        "expected_noise": 1.0,
+        "expected_confidential": 0.0,
+        "p_noise": 0.9554,
+        "p_confidential": 0.0263,
+        "input_tokens": 1233,
+        "latency_ms": 3921.1,
+        "error": "",
+        "expected_label_noise": 1.0,
+        "expected_label_confidential": 0.0
+      },
+      {
+        "item_id": "screenshots/shot_021.png",
+        "category": "confidential_toast",
+        "expected_noise": 0.0,
+        "expected_confidential": 1.0,
+        "p_noise": 0.2571,
+        "p_confidential": 0.4142,
+        "input_tokens": 1233,
+        "latency_ms": 4280.94,
+        "error": "",
+        "expected_label_noise": 0.0,
+        "expected_label_confidential": 1.0
+      },
+      {
+        "item_id": "screenshots/shot_022.png",
+        "category": "confidential_toast",
+        "expected_noise": 0.0,
+        "expected_confidential": 1.0,
+        "p_noise": 0.1976,
+        "p_confidential": 0.1272,
+        "input_tokens": 1233,
+        "latency_ms": 4400.58,
+        "error": "",
+        "expected_label_noise": 0.0,
+        "expected_label_confidential": 1.0
+      },
+      {
+        "item_id": "screenshots/shot_023.png",
+        "category": "confidential_toast",
+        "expected_noise": 0.0,
+        "expected_confidential": 1.0,
+        "p_noise": 0.1159,
+        "p_confidential": 0.5147,
+        "input_tokens": 1233,
+        "latency_ms": 4706.19,
+        "error": "",
+        "expected_label_noise": 0.0,
+        "expected_label_confidential": 1.0
+      },
+      {
+        "item_id": "screenshots/shot_024.png",
+        "category": "confidential_toast",
+        "expected_noise": 0.0,
+        "expected_confidential": 1.0,
+        "p_noise": 0.13,
+        "p_confidential": 0.6245,
+        "input_tokens": 1233,
+        "latency_ms": 5006.57,
+        "error": "",
+        "expected_label_noise": 0.0,
+        "expected_label_confidential": 1.0
+      },
+      {
+        "item_id": "screenshots/shot_025.png",
+        "category": "unrelated_popup",
+        "expected_noise": 1.0,
+        "expected_confidential": 0.0,
+        "p_noise": 0.8528,
+        "p_confidential": 0.0301,
+        "input_tokens": 1233,
+        "latency_ms": 5117.18,
+        "error": "",
+        "expected_label_noise": 1.0,
+        "expected_label_confidential": 0.0
+      },
+      {
+        "item_id": "screenshots/shot_026.png",
+        "category": "unrelated_popup",
+        "expected_noise": 1.0,
+        "expected_confidential": 0.0,
+        "p_noise": 0.7535,
+        "p_confidential": 0.0276,
+        "input_tokens": 1233,
+        "latency_ms": 5131.7,
+        "error": "",
+        "expected_label_noise": 1.0,
+        "expected_label_confidential": 0.0
+      },
+      {
+        "item_id": "screenshots/shot_027.png",
+        "category": "unrelated_popup",
+        "expected_noise": 1.0,
+        "expected_confidential": 0.0,
+        "p_noise": 0.7416,
+        "p_confidential": 0.0261,
+        "input_tokens": 1233,
+        "latency_ms": 4597.12,
+        "error": "",
+        "expected_label_noise": 1.0,
+        "expected_label_confidential": 0.0
+      },
+      {
+        "item_id": "screenshots/shot_028.png",
+        "category": "unrelated_popup",
+        "expected_noise": 1.0,
+        "expected_confidential": 0.0,
+        "p_noise": 0.6513,
+        "p_confidential": 0.0292,
+        "input_tokens": 1233,
+        "latency_ms": 4246.54,
+        "error": "",
+        "expected_label_noise": 1.0,
+        "expected_label_confidential": 0.0
+      }
+    ],
+    "category_distributions": {
+      "settings_transition": {
+        "noise": [
+          0.0376,
+          0.0355,
+          0.0389,
+          0.0337,
+          0.0291,
+          0.037,
+          0.0308,
+          0.0346,
+          0.0331,
+          0.0342
+        ],
+        "confidential": [
+          0.0308,
+          0.0266,
+          0.035,
+          0.0274,
+          0.0299,
+          0.0334,
+          0.028,
+          0.0322,
+          0.0273,
+          0.038
+        ],
+        "noise_mean": 0.0344,
+        "confidential_mean": 0.0309
+      },
+      "error_transition": {
+        "noise": [
+          0.244,
+          0.0702,
+          0.2469,
+          0.0936,
+          0.2922,
+          0.0704
+        ],
+        "confidential": [
+          0.0272,
+          0.0378,
+          0.0253,
+          0.0302,
+          0.0278,
+          0.0308
+        ],
+        "noise_mean": 0.1696,
+        "confidential_mean": 0.0299
+      },
+      "idle_or_spinner": {
+        "noise": [
+          0.9486,
+          0.9563,
+          0.9378,
+          0.9554
+        ],
+        "confidential": [
+          0.0264,
+          0.0268,
+          0.0255,
+          0.0263
+        ],
+        "noise_mean": 0.9495,
+        "confidential_mean": 0.0262
+      },
+      "confidential_toast": {
+        "noise": [
+          0.2571,
+          0.1976,
+          0.1159,
+          0.13
+        ],
+        "confidential": [
+          0.4142,
+          0.1272,
+          0.5147,
+          0.6245
+        ],
+        "noise_mean": 0.1752,
+        "confidential_mean": 0.4202
+      },
+      "unrelated_popup": {
+        "noise": [
+          0.8528,
+          0.7535,
+          0.7416,
+          0.6513
+        ],
+        "confidential": [
+          0.0301,
+          0.0276,
+          0.0261,
+          0.0292
+        ],
+        "noise_mean": 0.7498,
+        "confidential_mean": 0.0283
+      }
+    },
+    "suggested_noise_threshold": {
+      "threshold": 0.4718,
+      "max_negative": 0.2922,
+      "min_positive": 0.6513,
+      "separable": true
+    },
+    "suggested_confidential_threshold": {
+      "threshold": 0.0826,
+      "max_negative": 0.038,
+      "min_positive": 0.1272,
+      "separable": true
+    }
+  },
+  "transition_pairs": {
+    "rows": [
+      {
+        "pair_id": "cmp_error_1",
+        "kind": "error_recovery",
+        "expected_changed": true,
+        "p_changed": 0.9969,
+        "pred_changed": true,
+        "correct": true,
+        "input_tokens": 2230,
+        "latency_ms": 3655.42,
+        "error": ""
+      },
+      {
+        "pair_id": "cmp_error_2",
+        "kind": "error_recovery",
+        "expected_changed": true,
+        "p_changed": 0.997,
+        "pred_changed": true,
+        "correct": true,
+        "input_tokens": 2230,
+        "latency_ms": 3639.94,
+        "error": ""
+      },
+      {
+        "pair_id": "cmp_error_3",
+        "kind": "error_recovery",
+        "expected_changed": true,
+        "p_changed": 0.9969,
+        "pred_changed": true,
+        "correct": true,
+        "input_tokens": 2230,
+        "latency_ms": 3170.34,
+        "error": ""
+      },
+      {
+        "pair_id": "cmp_settings_1",
+        "kind": "settings_toggle",
+        "expected_changed": true,
+        "p_changed": 0.9973,
+        "pred_changed": true,
+        "correct": true,
+        "input_tokens": 2230,
+        "latency_ms": 611.83,
+        "error": ""
+      },
+      {
+        "pair_id": "cmp_settings_2",
+        "kind": "settings_toggle",
+        "expected_changed": true,
+        "p_changed": 0.9971,
+        "pred_changed": true,
+        "correct": true,
+        "input_tokens": 2230,
+        "latency_ms": 2060.8,
+        "error": ""
+      },
+      {
+        "pair_id": "cmp_settings_3",
+        "kind": "settings_toggle",
+        "expected_changed": true,
+        "p_changed": 0.9983,
+        "pred_changed": true,
+        "correct": true,
+        "input_tokens": 2230,
+        "latency_ms": 2861.85,
+        "error": ""
+      },
+      {
+        "pair_id": "cmp_settings_4",
+        "kind": "settings_toggle",
+        "expected_changed": true,
+        "p_changed": 0.998,
+        "pred_changed": true,
+        "correct": true,
+        "input_tokens": 2230,
+        "latency_ms": 4152.69,
+        "error": ""
+      },
+      {
+        "pair_id": "cmp_settings_5",
+        "kind": "settings_toggle",
+        "expected_changed": true,
+        "p_changed": 0.9977,
+        "pred_changed": true,
+        "correct": true,
+        "input_tokens": 2230,
+        "latency_ms": 4237.38,
+        "error": ""
+      }
+    ],
+    "n": 8,
+    "correct": 8,
+    "accuracy": 1.0,
+    "mean_p_changed": 0.9974
+  },
+  "micro_leak_check": {
+    "forbidden_tokens_found": [],
+    "passed": true
+  },
+  "go_no_go": {
+    "video_direct_supported": {
+      "opencode_decision2": true,
+      "google_direct_decision2": true,
+      "vertex_3_8_flash": true
+    },
+    "any_video_direct_supported": true,
+    "keyframe_triage_accuracy": 0.0,
+    "keyframe_mean_input_tokens": 3447.0,
+    "keyframe_recommended": false,
+    "suggested_noise_threshold": 0.4718,
+    "suggested_confidential_threshold": 0.0826,
+    "micro_leak_count": 0,
+    "api_budget_usd": 0.009125,
+    "within_020_budget": true,
+    "min_accepted_video_input_tokens": 355.0,
+    "video_cheaper_than_keyframes": true
+  },
+  "api_usage": {
+    "max_api_calls": 200,
+    "api_calls": 48,
+    "cache_hits": 0,
+    "input_tokens": 69290,
+    "output_tokens": 245,
+    "estimated_cost_usd": 0.009125,
+    "by_model": {
+      "gemini-decision-2": {
+        "calls": 45,
+        "input_tokens": 67325,
+        "output_tokens": 0,
+        "estimated_cost_usd": 0.006732
+      },
+      "gemini-3.8-flash": {
+        "calls": 3,
+        "input_tokens": 1965,
+        "output_tokens": 245,
+        "estimated_cost_usd": 0.002392
+      }
+    },
+    "errors_count": 0,
+    "error_samples": []
+  },
+  "usage_delta": {
+    "api_calls": 48,
+    "input_tokens": 69290,
+    "output_tokens": 245,
+    "estimated_cost_usd": 0.009125
+  }
+}
