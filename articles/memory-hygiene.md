@@ -3,7 +3,7 @@ title: "エージェントの記憶を追記するだけだと QA が 26% まで
 emoji: "🧹"
 type: "tech"
 topics: ["AI", "LLM", "エージェント", "Python", "RAG"]
-published: false
+published: true
 github_url: "https://github.com/RintaroMatsumoto/systemone-pathfinder"
 ---
 
