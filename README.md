@@ -1,4 +1,4 @@
-# System 1 Pathfinder (`v0.6.0`)
+# System 1 Pathfinder (`v0.6.1`)
 
 <!-- mcp-name: io.github.RintaroMatsumoto/systemone-pathfinder -->
 
@@ -19,7 +19,7 @@
 
 ## What It Does — Zero Indexes, Zero Rules, Zero External Dependencies
 
-Instead of asking a slow generative LLM (System 2) to write text, System 1 decision models return **calibrated probabilities with 0 output tokens**. `systemone-pathfinder v0.6.0` embeds those probabilities inside classical algorithms across the full document, memory, multimodal approval, and visual document search/filing/Pre-RAG lifecycle—with 4-quadrant (Decider × Caller LLM) capability routing so text-only and multimodal models never collide:
+Instead of asking a slow generative LLM (System 2) to write text, System 1 decision models return **calibrated probabilities with 0 output tokens**. `systemone-pathfinder v0.6.1` embeds those probabilities inside classical algorithms across the full document, memory, multimodal approval, and visual document search/filing/Pre-RAG lifecycle—with 4-quadrant (Decider × Caller LLM) capability routing so text-only and multimodal models never collide:
 
 ```mermaid
 flowchart LR
@@ -39,7 +39,7 @@ flowchart LR
 | **4. Zero-Manifest Pre-RAG Curation** | `sys1-curate`<br>MCP: `curate_for_rag` | Non-destructive pre-ingestion cleaning: filters junk/confidential files, clusters revisions without metadata, and isolates the canonical latest version. Cuts stale RAG poisoning **65% $\to$ 5%**, boosts latest R@1 **35% $\to$ 95%** ($p = 2.84\times 10^{-10}$), shrinks DB size by **71.4%**, and cuts net embedding time by **74.8%**. |
 | **5. Sleep-Time Memory Curation** | `sys1-memory`<br>MCP: `curate_memory`, `memory_manifest`, `undo_memory` | Offline, reversible agent-memory hygiene with explicit deletion semantics (`derived_from` DAG). Preserves **0.882** latest evidence on LongMemEval (vs **0.412** cloud-only) and up to **0.980** on MemoryAgentBench (`sh_6k`), with **0 confidential cloud leaks** via local 2B screening. |
 | **6. Calibrated Multimodal Gatekeeper** | `sys1-gate`<br>MCP: `gate_evaluate`, `gate_teach`, `gate_trust_report`, `gate_undo` | Four-layer multimodal approval gatekeeper (PNG/PDF/audio) with asymmetric Conformal FAR control ($\alpha = 0.05$), Trust Certificates, three-layer privacy boundary (fail-closed), and Beta-SPRT automatic demotion cutting post-drift false approvals **80 $\to$ 28** (Holm $p = 1.8\times 10^{-15}$). |
-| **7. Native Visual Document Search, Filing & Pre-RAG (v0.6.0)** | MCP: `search_tree`, `sort_documents`, `triage_files`, `curate_for_rag` with `include_media="auto"`<br>`sys1 doctor` | Modality-First visual leaf search, Open-Set visual filing, and visual revision curation (PNG ≥512 px / PDF direct) on `gemini-decision-2`; text-only deciders safely fall back with `skipped_media` / `skipped_low_resolution` reports (see `docs/30_paper5_benchmark_report.md`). |
+| **7. Native Visual Document Search, Filing & Pre-RAG (v0.6.1)** | MCP: `search_tree`, `sort_documents`, `triage_files`, `curate_for_rag` with `include_media="auto"`<br>`sys1 doctor` | Modality-First visual leaf search, Open-Set visual filing, and visual revision curation (PNG ≥512 px / PDF direct) on `gemini-decision-2`; text-only deciders safely fall back with `skipped_media` / `skipped_low_resolution` reports (see `docs/30_paper5_benchmark_report.md`). |
 
 ---
 

@@ -294,6 +294,9 @@ class Stage3Api:
         self._embedding_lock = threading.Lock()
         self._embedding_last_ts = 0.0
         self._embedding_min_interval_sec = 0.8
+        self._opencode_lock = threading.Lock()
+        self._opencode_last_ts = 0.0
+        self._opencode_min_interval_sec = 0.35
         from systemone_pathfinder.client import SystemOneHttpClient
         self._go_clients: Dict[str, Any] = {}
         self._go_cls = SystemOneHttpClient
@@ -343,11 +346,16 @@ class Stage3Api:
             raise RuntimeError("OPENCODE_GO_API_KEY is not configured")
         client = self._go_client(model)
         last_exc: Optional[Exception] = None
-        for attempt in range(4):
+        for attempt in range(5):
             self.budget.reserve()
             t0 = time.perf_counter()
             try:
-                resp = client.decide(parts, questions)
+                with self._opencode_lock:
+                    gap = self._opencode_min_interval_sec - (time.time() - self._opencode_last_ts)
+                    if gap > 0:
+                        time.sleep(gap)
+                    self._opencode_last_ts = time.time()
+                    resp = client.decide(parts, questions)
                 latency_ms = (time.perf_counter() - t0) * 1000.0
                 p = PRICING.get(model, {"input_per_m": 0.0, "output_per_m": 0.0})
                 est = resp.input_tokens * p["input_per_m"] / 1e6 + resp.output_tokens * p["output_per_m"] / 1e6
@@ -375,9 +383,9 @@ class Stage3Api:
                     "provider": "opencode-go", "model": model, "tag": tag, "attempt": attempt + 1,
                     "error": sanitize_error(f"{type(exc).__name__}: {msg}"), "retryable": retryable,
                 })
-                if not retryable or attempt == 3:
+                if not retryable or attempt == 4:
                     break
-                time.sleep(min(20.0, 2.0 ** (attempt + 1)))
+                time.sleep(min(25.0, 2.0 ** (attempt + 1)))
         raise RuntimeError(f"OpenCode Go request failed after retries: {type(last_exc).__name__}")
 
     # ---------------- Vertex AI Gemini ------------------------
@@ -511,7 +519,9 @@ class Stage3Api:
         raise RuntimeError(f"Vertex request failed after retries: {type(last_exc).__name__}")
 
     # ---------------- Gemini Embedding ------------------------
-    def _embedding_request(self, payload: Dict[str, Any], *, tag: str, cache_key: str, use_cache: bool) -> Dict[str, Any]:
+    def _embedding_request(
+        self, payload: Dict[str, Any], *, tag: str, cache_key: str, use_cache: bool, media_request: bool = False
+    ) -> Dict[str, Any]:
         url = f"{GEMINI_BASE}/models/{EMBEDDING_MODEL}:embedContent"
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         last_exc: Optional[Exception] = None
@@ -573,7 +583,9 @@ class Stage3Api:
                     "retry_after_sec": round(retry_after, 2) if retry_after else 0.0,
                 })
                 if exc.code in (400, 404, 415):
-                    raise MediaEmbeddingUnsupported(f"embedding request rejected: HTTP {exc.code}") from exc
+                    if media_request:
+                        raise MediaEmbeddingUnsupported(f"embedding request rejected: HTTP {exc.code}") from exc
+                    break
                 if not retryable or attempt == 5:
                     break
                 wait = retry_after + 2.0 if retry_after > 0 else min(60.0, 2.0 ** (attempt + 2))
@@ -618,7 +630,7 @@ class Stage3Api:
             "content": {"parts": [{"text": text}]},
             "taskType": task_type,
         }
-        return self._embedding_request(payload, tag=tag, cache_key=key, use_cache=use_cache)
+        return self._embedding_request(payload, tag=tag, cache_key=key, use_cache=use_cache, media_request=False)
 
     def call_embedding_media(
         self,
@@ -656,7 +668,7 @@ class Stage3Api:
             },
             "taskType": task_type,
         }
-        return self._embedding_request(payload, tag=tag, cache_key=key, use_cache=use_cache)
+        return self._embedding_request(payload, tag=tag, cache_key=key, use_cache=use_cache, media_request=True)
 
     def make_opencode_client(self, model: str = "gemini-decision-2", tag: str = "core-adapter") -> "OpenCodeDecisionClient":
         """PreRAGCurator / DecisionFiler / DecisionSorter へ渡せる DecisionClient アダプタを返す。"""

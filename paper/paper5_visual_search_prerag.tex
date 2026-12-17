@@ -26,10 +26,10 @@
 \author{
   Rintaro Matsumoto \\
   Independent Researcher, Tokyo, Japan \\
-  \texttt{systemone-pathfinder v0.6.0 (MIT License)}
+  \texttt{systemone-pathfinder v0.6.1 (MIT License)}
 }
 
-\date{December 2026}
+\date{December 2026 (Revised v1.1; Code v0.6.1)}
 
 \begin{document}
 
@@ -39,6 +39,8 @@
 Organizations increasingly store visual documents---charts, flow diagrams, UI screenshots, and scanned forms---that text-only retrieval pipelines either lose or misread, while multimodal embedding indexes add up-front cost and still need clean, current revisions before they can be trusted. We study a calibrated System~1 workflow that keeps the corpus unindexed and uses the zero-output-token decision model \texttt{gemini-decision-2} for three linked tasks: Modality-First visual tree search, Open-Set visual filing, and multimodal Pre-RAG curation. We formalize four propositions: a visual break-even query count $Q^{*}_{\mathrm{vis}}$, a Modality-First routing dominance condition, visual Pre-RAG stale-poisoning reduction with index-cost savings, and Open-Set OOD misplacement control.
 A pre-registered synthetic benchmark with zero SHA-256 overlap against all Paper~4 media evaluates four experiments: a 150-file mixed tree with 32 queries (Exp.~V1), a 64-document stale/duplicate/noise/confidential corpus with 16 VLM QA questions (Exp.~V2), a 45-item visual filing inbox with 15 OOD items (Exp.~V3), and three failure boundaries plus a cross-vendor arm and repeated latency probes (Exp.~V4).
 Under Holm correction the four confirmatory verdicts are: C1 \PfiveCOneVerdict{} (\PfiveCOneHits; Holm $p=\PfiveHolmCOne$), C2 \PfiveCTwoVerdict{} (\PfiveCTwoHits; Holm $p=\PfiveHolmCTwo$), C3 \PfiveCThreeVerdict{} (\PfiveCThreeHits; Holm $p=\PfiveHolmCThree$), and C4 \PfiveCFourVerdict{} (\PfiveCFourHits; Holm $p=\PfiveHolmCFour$). Point estimates still bound the behaviour: visual search reaches visual R@1 \VOneProposedVisualROne{} versus OCR+Text \VOneOCRVisualROne, and visual Pre-RAG reduces stale evidence hits from \VTwoNaiveStale{} to \VTwoVisualStale{} and the indexed database from \VTwoNaiveDB{} to \VTwoVisualDB{} documents, while QA accuracy improves only by one discordant question and therefore does not reach significance. The clean-text layer is flagged OCR-favourable (\PfiveNOneOCRWinText), the one-digit revision boundary was not confirmed (\PfiveNTwoConfirmed; the stimulus contained explicit OLD/NEW labels that made the task too easy), and strict privacy fails closed with zero external transmissions (\PfiveNThreeFailClosed) but zero autonomous coverage. We further disclose that SPRT early stopping collapsed positive visual R@1 to \VOneSprtVisualROne{} and that the cross-vendor arm failed on \VFourXVendorErrors{} of \VFourXVendorN{} queries at the API boundary. All negative results, failed attempts, and cost logs are released with primary JSON and code.
+
+\textbf{v1.1 revision.} This version adds a pre-registered revision addendum (Addendum~2, R1--R4; seeds 20261221-series; all v1.0 primary JSONs byte-preserved) that independently calibrates the visual Open-Set thresholds on a disjoint dev set (chosen $\tau_{\mathrm{accept}}=\RevCalTauAccept$, $\tau_{\mathrm{reject}}=\RevCalTauReject$), removes all OLD/NEW/version tokens from one-digit revision stimuli (leak count \RevBTwoLeakCount), expands the visual search cohort to 36 visual plus 24 text and 16 negative queries with a leaf-only minimum-observation SPRT, and diagnoses \texttt{gpt-6-luna-decision} visual input in six probes. The four addendum confirmatory verdicts are: C1' \RevCOneVerdict{} (\RevCOneHits; Holm $p=\RevCOneHolm$), C3' \RevCThreeVerdict{} (\RevCThreeHits; Holm $p=\RevCThreeHolm$), C\_SPRT' \RevSprtVerdict{} (Holm $p=\RevSprtHolmP$; non-inferiority gate=\RevSprtGate), and B2' \RevBTwoVerdict{} (symmetric accuracy \RevBTwoSym; Holm $p=\RevBTwoHolmP$). Calibrated visual filing reaches correct handling \RevCalCorrect{} and ID accuracy \RevCalIdAcc{} on the expanded 60-item test set (v1.0 uncalibrated protocol: \RevUncalCorrect{} / \RevUncalIdAcc). The Luna diagnosis found conditional visual acceptance: the text-only probe succeeded and only the 1024\,px single-image probe passed (accepted media conditions: \RevLunaAcceptedConditions), while 512\,px images fell below the 1{,}000-token assertion and both 2-page PDF probes returned HTTP 400; the capability registry is updated accordingly. All addendum negative results are reported in Section~\ref{sec:v11-addendum}.
 \end{abstract}
 
 \section{Introduction}
@@ -109,7 +111,7 @@ P_{\mathrm{mis,ood}}^{\mathrm{open}}=\pi_{\mathrm{ood}}(1-R_{\mathrm{rej}})\le\a
 \end{equation}
 whereas closed-set nearest-neighbour assignment misplaces every OOD item that enters the inbox.
 
-\section{System Architecture and v0.6.0 Interface}
+\section{System Architecture and v0.6.0/v0.6.1 Interface}
 
 \textbf{Modality-First visual search.} Directory names, file names, and text layers are scored with text-only \texttt{choice} questions until leaf inspection; only leaf nodes attach media. For PNG/PDF leaves, the adapter builds \texttt{ContentPart.image} or \texttt{ContentPart.pdf}, checks PNG/JPEG long edges in stdlib code, excludes images below 512\,px into \texttt{skipped\_low\_resolution}, and sends PDFs directly rather than splitting pages into PNGs. Beta-SPRT \cite{matsumoto2026pathfinder,wald1945sequential} can stop negative searches early; a configurable leaf-check ceiling prevents unbounded negative-query cost.
 
@@ -218,6 +220,109 @@ Test & Raw $p$ & Holm-adjusted $p$ & Significant (0.05) \\
 
 Table~\ref{tab:holm} summarises the four confirmatory tests. Valid-run totals reconstructed from unique response-cache records plus uncached latency probes give \PfiveTotalCalls{} successful API calls (\PfiveCacheHits{} cache hits observed in the final session), \PfiveTotalInputTokens{} input tokens, \PfiveTotalOutputTokens{} output tokens, and an estimated list-price cost of \$\PfiveTotalCost{} (OpenCode Go is flat-rate \$0; embedding unit pricing is unconfirmed and counted as zero). \PfiveErrorsCount{} retry/error events in the final session (embedding 502 retry, Vertex 429 retries, and Luna media errors) are recorded in the audit. The cumulative audit also discloses earlier failed attempts: a first attempt failed before V1 API calls after a single multimodal-embedding probe (1 call, 258 tokens; harness argument bug, fixed before rerun); a second attempt failed after 305 calls and 117{,}378 input tokens with 31 errors because 1-page image PDFs returned 716--729 input tokens below the 1{,}000 media-token assertion; a one-call diagnostic confirmed that the regenerated 2-page PDFs return 1{,}281 input tokens; a third attempt was interrupted after 1{,}175 calls, 450{,}401 input tokens, and 41 errors by embedding HTTP 429 rate limiting, and a one-call quota probe (2 tokens) confirmed recovery after serialization and backoff were added. All failed/retried attempts are included in \texttt{p5\_stage3\_cumulative\_audit.json} and the benchmark report \S9; valid-run totals are in \texttt{p5\_stage3\_api\_usage.json}.
 
+\section{Paper 5 v1.1 Addendum: Calibration, Pure Stimuli, Revised SPRT, and Cross-Vendor Diagnosis}
+\label{sec:v11-addendum}
+
+\textbf{Frozen protocol.} Addendum~2 to the pre-registration (\texttt{docs/29} \S9) was frozen before execution with independent seeds (R1 dev 20261221, expanded 20261222; R2 20261223; R3 tree 20261224 / query 20261225; R4 probe 20261226). The SHA-256 intersection between all v1.1 media and Paper~4, Paper~5 Stage~0 and all v1.0 media is zero, the R1 dev and expanded test sets share no SHA-256 hash, and the four v1.0 primary JSON files remain byte-identical. The confirmatory family is C1', C3', C\_SPRT' and B2' with Holm correction.
+
+\subsection{R1: Exp.~V3-cal (independent dev calibration)}
+On the 30-item dev set (20 ID / 10 OOD), the frozen grid selected $\tau_{\mathrm{accept}}=\RevCalTauAccept$ and $\tau_{\mathrm{reject}}=\RevCalTauReject$ by maximizing dev ID correct (\RevDevIdCorrect{}/\RevDevIdTotal) under zero OOD misplacement (\RevDevOODMisplaced). Table~\ref{tab:r1exp} shows the frozen evaluation on the fresh expanded 60-item test set (40 ID / 20 OOD); the replication on the v1.0 45-item test set gives calibrated visual correct handling \RevTFourFiveCalCorrect, ID accuracy \RevTFourFiveCalId, OOD misplacement \RevTFourFiveCalOOD, versus v1.0 uncalibrated protocol \RevTFourFiveUncalCorrect{} / \RevTFourFiveUncalId, Embedding NN \RevTFourFiveEmbedCorrect{} and OCR+Text \RevTFourFiveOCRC.
+
+\begin{table*}[t]
+\centering
+\caption{R1 expanded test set results (60 items: 40 ID, 20 OOD; fresh seed 20261222). Correct handling = ID assigned to the true folder or OOD rejected.}
+\label{tab:r1exp}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Condition & Correct handling [95\% CI] & ID accuracy & ID coverage & OOD misplace [95\% CI] \\
+\midrule
+\RevExpTableRows
+\bottomrule
+\end{tabular}
+\end{table*}
+
+The primary comparison C3' (calibrated visual vs.\ closed-set Embedding NN on expanded 60) is \RevCThreeVerdict{}: \RevCThreeHits; McNemar $p=\RevCThreeP$, Holm $p=\RevCThreeHolm$. Calibrated visual filing attains correct handling \RevCalCorrect, ID accuracy \RevCalIdAcc{} and OOD misplacement \RevCalOOD, while closed-set Embedding NN attains correct handling \RevEmbedCorrect, ID accuracy \RevEmbedIdAcc{} and OOD misplacement \RevEmbedOOD; OCR+Text reaches \RevOCRrCorrect{} and the v1.0 uncalibrated protocol reaches \RevUncalCorrect{} / ID \RevUncalIdAcc.
+
+\subsection{R2: Exp.~V4-B2' (zero-leak pure one-digit revision)}
+The 20 pure one-digit revision pairs contain zero forbidden tokens (\RevBTwoLeakCount{} violations of OLD/NEW/v1/v2/revised/updated in rendered text, metadata, and filenames). Symmetric accuracy is \RevBTwoSym{} \RevBTwoSymCI{} (without symmetry \RevBTwoNoSym), directional consistency \RevBTwoConsistency, mean confidence \RevBTwoMeanConf. The pre-registered one-sided exact binomial test against 0.60 gives $p=\RevBTwoBinomialP$ (Holm $p=\RevBTwoHolmP$), so the boundary verdict is \RevBTwoVerdict. Even with lexical cues removed, the model reliably resolved the tiny date/number cues in this synthetic design; we therefore do not claim that micro-digit revision is robust in general.
+
+\subsection{R3: Exp.~V1-ext (n=76, revised SPRT, separated-modality embedding)}
+Table~\ref{tab:r3} reports the 100-file mixed tree with 36 visual, 24 clean-text and 16 negative queries (settings: top-1, max 12 leaf checks, max 25 expansions). The revised SPRT uses leaf-only observations, a minimum of 4 observations and $\theta_0=0.05, \theta_1=0.55, \alpha=0.01, \beta=0.05$.
+
+\begin{table*}[t]
+\centering
+\caption{R3 Exp.~V1-ext results (n=76: visual 36 / text 24 / negative 16). Embedding Separated embeds visual documents from their OCR text (placeholder for image-only PDFs) in the text embedding space.}
+\label{tab:r3}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Condition & Visual R@1 [95\% CI] & Text R@1 & Neg.\ abstain & Visual calls & Neg.\ calls \\
+\midrule
+\RevRThreeTableRows
+\bottomrule
+\end{tabular}
+\end{table*}
+
+C1' (Proposed vs.\ OCR+Text visual R@1, n=36) is \RevCOneVerdict{}: \RevCOneHits; McNemar $p=\RevCOneP$, Holm $p=\RevCOneHolm$ (Proposed \RevProposedVisROne{} \RevProposedVisCIText{} vs.\ OCR \RevOCRVisROne). On the text layer, Proposed reaches \RevProposedTextROne{} and OCR \RevOCRTextROne. The revised SPRT reaches visual R@1 \RevSprtVisROne{} (non-inferiority gate=\RevSprtGate), while reducing negative-query mean calls from \RevProposedNegMean{} to \RevSprtNegMean{} (Wilcoxon $p=\RevSprtWilcoxP$, Holm $p=\RevSprtHolmP$); C\_SPRT' verdict is \RevSprtVerdict. For the modality-gap diagnostic, embedding Unified reaches visual R@1 \RevUnifiedVisROne{} (text R@1 \RevUnifiedTextROne) and Separated OCR-text index reaches visual R@1 \RevSeparatedVisROne{} (text \RevSeparatedTextROne).
+
+\subsection{R4: Exp.~V4-XV' (\texttt{gpt-6-luna-decision} six-probe diagnosis)}
+
+\begin{table*}[t]
+\centering
+\caption{R4 six-probe diagnosis of \texttt{gpt-6-luna-decision} on the OpenCode Go \texttt{/v1/systemone} endpoint (no retries; media-token assertion at 1{,}000).}
+\label{tab:r4}
+\scriptsize
+\begin{tabular}{@{}llclcl@{}}
+\toprule
+Probe & Description & Status & HTTP & Input tokens & Error type \\
+\midrule
+\RevLunaTableRows
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Text-only P1 succeeded=\RevLunaPOneOk; the accepted media conditions are \RevLunaAcceptedConditions, yielding conditional visual acceptance (1024\,px single image only). Specifically, the 1024\,px single-image probe was accepted (input\_tokens 1{,}199), whereas the 512\,px small PNG probes failed the 1{,}000 media-token assertion (431 and 893 tokens), both 2-page PDF probes returned HTTP 400, and the 8-query exploratory arm was run only under the accepted condition (\RevLunaContingentRun; R@1 \RevLunaContingentROne; it failed on mixed-media leaves, confirming that the mixed tree remains unusable for Luna under the mandatory assertion). The capability registry now records \texttt{gpt-6-luna-decision} as text+image with a 1024\,px effective minimum and no PDF by default, with \texttt{DECIDER\_MODALITIES} available for explicit overrides.
+
+\subsection{R1--R4 confirmatory summary and audit}
+
+\begin{table*}[t]
+\centering
+\caption{Holm--Bonferroni corrected addendum confirmatory tests C1', C3', C\_SPRT', B2'.}
+\label{tab:revholm}
+\scriptsize
+\begin{tabular}{@{}p{0.45\textwidth}lll@{}}
+\toprule
+Test & Raw $p$ & Holm-adjusted $p$ & Significant (0.05) \\
+\midrule
+\RevHolmTableRows
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Table~\ref{tab:revholm} summarises the v1.1 confirmatory tests. Valid-run totals reconstructed from unique cache records plus uncached direct Luna calls give \RevTotalCalls{} successful API calls (\RevCacheHits{} cache hits observed in the final resumed session), \RevTotalInTokens{} input tokens, \RevTotalOutTokens{} output tokens, and an estimated list-price cost of \$\RevTotalCost{} (OpenCode Go flat-rate \$0; embedding pricing unconfirmed). The final resumed session logged \RevErrors{} retry/error events; the first R3 attempt was interrupted after 2{,}980 calls and 106 error events (OpenCode Go HTTP 429 rate-limit bursts at six workers plus empty-text embedding of image-only PDF returned HTTP 400), then resumed from cache with serialization/backoff, four workers, and a neutral visual-document placeholder for empty OCR text. All attempts are disclosed in \texttt{p5\_v11\_cumulative\_audit.json} and Section~9 of the v1.1 report.
+
+\begin{table*}[t]
+\centering
+\caption{Paper 5 v1.0 vs.\ v1.1 headline comparison.}
+\label{tab:v10v11}
+\scriptsize
+\begin{tabular}{@{}p{0.30\textwidth}p{0.31\textwidth}p{0.31\textwidth}@{}}
+\toprule
+Item & v1.0 & v1.1 \\
+\midrule
+V1 visual R@1 (Proposed) & \VOneProposedVisualROne{} (11/12, n=12; C1 not significant) & \RevProposedVisROne{} (n=36; C1' \RevCOneVerdict) \\
+V1 SPRT visual R@1 & \VOneSprtVisualROne{} (positive recall collapse) & \RevSprtVisROne{} (C\_SPRT' \RevSprtVerdict; gate \RevSprtGate) \\
+V3 visual ID accuracy / correct handling & \VThreeVisualID{} / \VThreeVisualCorrect{} (uncalibrated) & \RevCalIdAcc{} / \RevCalCorrect{} (calibrated expanded) \\
+V3 OOD misplacement & \VThreeVisualOOD & \RevCalOOD \\
+V4 B2 symmetric accuracy & \VFourBTwoSym{} (OLD/NEW clues present) & \RevBTwoSym{} (leak 0; \RevBTwoVerdict) \\
+V4 cross-vendor Luna & 8/8 API errors, cause unknown & conditional acceptance at 1024px single image only (6-probe diagnosis) \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
 \section{Failure Boundaries and Limitations}
 
 \begin{enumerate}
@@ -229,17 +334,18 @@ Table~\ref{tab:holm} summarises the four confirmatory tests. Valid-run totals re
   \item \textbf{Clustering threshold.} Visual revision clustering uses an unsupervised cosine threshold of 0.90 on visual embeddings. Wrong clusters (merged topics or split revisions) can directly hurt Pre-RAG QA and DB size; the measured cluster sizes are released in primary JSON.
   \item \textbf{Resolution floor.} Images below 512\,px are excluded by the product path; the boundary experiment sends them deliberately to measure degradation. Tiny fonts and rotated scans remain hard even at 512\,px and belong to the documented boundary.
   \item \textbf{Privacy boundary.} Strict privacy with a cloud decider blocks all requests and therefore provides zero autonomous coverage. A local multimodal component would be required to process confidential visual documents without egress.
-  \item \textbf{Cross-vendor sample and failure.} The \texttt{gpt-6-luna-decision} arm uses 8 visual queries and every query errored with HTTP 400 or a media-token assertion failure; it provides no valid visual cross-vendor measurement and does not establish vendor equivalence.
+  \item \textbf{Cross-vendor sample and failure.} In v1.0 the \texttt{gpt-6-luna-decision} arm used 8 visual queries and every query errored with HTTP 400 or a media-token assertion failure. Addendum 2 (R4) isolated the boundary: text-only and a 1024\,px single image are accepted, 512\,px small images fall below the 1{,}000-token assertion, and 2-page PDFs return HTTP 400; the 8-query mixed-media exploratory arm still failed 8/8. This does not establish vendor equivalence or general visual cross-vendor readiness.
   \item \textbf{SPRT early stopping can destroy recall.} With the preregistered conservative SPRT thresholds, negative-query calls fall sharply but positive visual R@1 collapses from \VOneProposedVisualROne{} to \VOneSprtVisualROne. Early stopping should be restricted or recalibrated before use on positive visual queries.
   \item \textbf{Visual filing over-rejection.} The visual Open-Set filer rejects all OOD items but also rejects most ID items because the membership thresholds are calibrated for text probabilities; this is a calibration failure boundary, not evidence that visual filing is inherently inferior.
   \item \textbf{Boundary 2 stimulus leakage.} The one-digit revision stimuli contained explicit OLD/NEW footer words and thus over-facilitated the task; the unconfirmed N2 verdict does not establish robustness for true one-digit differences.
   \item \textbf{OCR-cleaned RAG clustering.} Text-only bigram clustering merged all topics into one cluster on OCR text, causing the OCR-cleaned baseline to lose nine of ten latest topics. This baseline is therefore a lower bound for text-only curation rather than a fully tuned text system.
   \item \textbf{Embedding retrieval gap.} The multimodal embedding probe succeeded, but image embeddings retrieved only 0\% of visual targets (text-layer R@1 was 100\%). In the mixed text-and-image index, text queries consistently achieved higher cosine similarity to text notes and READMEs (top-1 cosine $\approx0.75$) than to cross-modal PNG embeddings, causing text files to crowd out visual targets in top-3 retrieval; modality alignment for this embedding model is a boundary of the comparison as configured.
+  \item \textbf{v1.1 addendum boundaries.} The dev calibration selected extreme thresholds ($\tau_{\mathrm{accept}}=\RevCalTauAccept$, $\tau_{\mathrm{reject}}=\RevCalTauReject$) from a tie-break on a perfectly separated 30-item dev set; the fresh expanded 60-item set confirmed 100\% correct handling, but calibration was not stress-tested on shifted or degraded screenshots. R2 removed lexical cues yet accuracy stayed at \RevBTwoSym, so the micro-revision boundary remains unconfirmed rather than solved. The revised SPRT preserved visual R@1 (\RevSprtVisROne) and cut negative calls to \RevSprtNegMean, but the exploratory text layer dropped from 16/24 to 14/24, so leaf-only minimum-observation SPRT still needs per-modality tuning. The Luna 1024\,px single-image acceptance did not translate into a working mixed-media tree arm (8/8 failures), and the R1 empty-text PDF embedding issue required a placeholder fix disclosed in the audit.
 \end{enumerate}
 
 \section{Conclusion}
 
-We presented a calibrated System~1 visual document workflow that operates without a pre-built index, attaches media only at visual leaves, rejects out-of-set items in filing, and curates stale/duplicate/noise/confidential visual documents before RAG ingestion. Four formal propositions and a pre-registered synthetic benchmark (Exp.~V1--V4) with SHA-256 leak check and full audit were released with the v0.6.0 stdlib-only implementation. The confirmatory outcomes are reported as measured and do not reach significance after Holm correction: C1 is \PfiveCOneVerdict{} (Holm $p=\PfiveHolmCOne$), C2 is \PfiveCTwoVerdict{} (Holm $p=\PfiveHolmCTwo$), C3 is \PfiveCThreeVerdict{} (Holm $p=\PfiveHolmCThree$), and C4 is \PfiveCFourVerdict{} (Holm $p=\PfiveHolmCFour$). Secondary metrics show real behaviour: visual Pre-RAG removes stale hits (\VTwoNaiveStale{} to \VTwoVisualStale) and shrinks the index (\VTwoNaiveDB{} to \VTwoVisualDB), while its QA gain is one question and non-significant. Clean-text OCR remains a winning baseline (\PfiveNOneOCRWinText), the one-digit revision boundary was not confirmed on an over-explicit stimulus (\PfiveNTwoConfirmed), strict privacy fails closed with zero egress (\PfiveNThreeFailClosed) but zero autonomous coverage, SPRT early stopping collapses positive recall (\VOneSprtVisualROne), and the cross-vendor arm failed on all \VFourXVendorErrors{} queries. These negative and boundary results define where visual System~1 decisions should be augmented with OCR, local visual models, calibrated membership thresholds, or human review rather than trusted blindly.
+We presented a calibrated System~1 visual document workflow that operates without a pre-built index, attaches media only at visual leaves, rejects out-of-set items in filing, and curates stale/duplicate/noise/confidential visual documents before RAG ingestion. Four formal propositions and a pre-registered synthetic benchmark (Exp.~V1--V4) with SHA-256 leak check and full audit were released with the v0.6.0 stdlib-only implementation. The confirmatory outcomes are reported as measured and do not reach significance after Holm correction: C1 is \PfiveCOneVerdict{} (Holm $p=\PfiveHolmCOne$), C2 is \PfiveCTwoVerdict{} (Holm $p=\PfiveHolmCTwo$), C3 is \PfiveCThreeVerdict{} (Holm $p=\PfiveHolmCThree$), and C4 is \PfiveCFourVerdict{} (Holm $p=\PfiveHolmCFour$). Secondary metrics show real behaviour: visual Pre-RAG removes stale hits (\VTwoNaiveStale{} to \VTwoVisualStale) and shrinks the index (\VTwoNaiveDB{} to \VTwoVisualDB), while its QA gain is one question and non-significant. Clean-text OCR remains a winning baseline (\PfiveNOneOCRWinText), the one-digit revision boundary was not confirmed on an over-explicit stimulus (\PfiveNTwoConfirmed), strict privacy fails closed with zero egress (\PfiveNThreeFailClosed) but zero autonomous coverage, SPRT early stopping collapses positive recall (\VOneSprtVisualROne), and the cross-vendor arm failed on all \VFourXVendorErrors{} queries. These negative and boundary results define where visual System~1 decisions should be augmented with OCR, local visual models, calibrated membership thresholds, or human review rather than trusted blindly. Version~1.1 (code v0.6.1) adds independent dev calibration, zero-leak one-digit stimuli, a 76-query visual search cohort with revised leaf-only SPRT, and a six-probe cross-vendor diagnosis: C1' is \RevCOneVerdict{} (Holm $p=\RevCOneHolm$), C3' is \RevCThreeVerdict{} (Holm $p=\RevCThreeHolm$), C\_SPRT' is \RevSprtVerdict{} (Holm $p=\RevSprtHolmP$; non-inferiority gate \RevSprtGate), and B2' is \RevBTwoVerdict{} (Holm $p=\RevBTwoHolmP$). The calibrated visual filer reaches \RevCalCorrect{} correct handling and \RevCalIdAcc{} ID accuracy on the expanded unseen test set, but micro-revision remains unconfirmed even after removing lexical leaks, and the Luna diagnosis establishes conditional acceptance for 1024\,px single images only (512\,px images and PDFs fail the mandatory payload contract).
 
 \bibliographystyle{plain}
 \bibliography{references}

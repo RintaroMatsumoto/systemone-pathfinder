@@ -299,7 +299,7 @@ def curate_memory(
             continue
         lines = "\n".join(f"- Doc {i} ({e.id}): {e.text[:260]}" for i, e in enumerate(batch))
         state = f"Task: Memory curation.\nPolicy: {policy}\nDocuments:\n{lines}"
-        questions = {
+        questions: Dict[str, Dict[str, Any]] = {
             f"keep_{i}": {
                 "type": "noul",
                 "instructions": (
@@ -370,12 +370,10 @@ def curate_memory(
             reasons[group_entries[0].id] = "唯一の有効な記憶"
             continue
         if stage3_temporal_mode == "metadata_only":
-            ordered_entries = sorted(
-                group_entries,
-                key=cmp_to_key(
-                    lambda a, b: _temporal_compare(a, seq_by_id[a.id], b, seq_by_id[b.id])
-                ),
-            )
+            def _cmp_entries(a: MemoryEntry, b: MemoryEntry) -> int:
+                return _temporal_compare(a, seq_by_id[a.id], b, seq_by_id[b.id])
+
+            ordered_entries = sorted(group_entries, key=cmp_to_key(_cmp_entries))
             ordered = [e.id for e in ordered_entries]
         else:
             stage3_group = (

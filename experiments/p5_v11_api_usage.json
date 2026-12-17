@@ -1,0 +1,250 @@
+{
+  "max_api_calls": 6000,
+  "api_calls": 2962,
+  "cache_hits": 3220,
+  "input_tokens": 1281583,
+  "output_tokens": 0,
+  "estimated_cost_usd": 0.123731,
+  "by_model": {
+    "gemini-decision-2": {
+      "calls": 2652,
+      "input_tokens": 1237315,
+      "output_tokens": 0,
+      "estimated_cost_usd": 0.123731
+    },
+    "gemini-embedding-2": {
+      "calls": 284,
+      "input_tokens": 35904,
+      "output_tokens": 0,
+      "estimated_cost_usd": 0.0
+    },
+    "gpt-6-luna-decision": {
+      "calls": 26,
+      "input_tokens": 8364,
+      "output_tokens": 0,
+      "estimated_cost_usd": 0.0
+    }
+  },
+  "errors_count": 12,
+  "error_samples": [
+    {
+      "provider": "opencode-go",
+      "model": "gpt-6-luna-decision",
+      "tag": "r4_luna_probe",
+      "attempt": 1,
+      "error": "MediaTokenAssertionError: Media token assertion failed: input_tokens=431 < 1000 (kinds=['text', 'image'])",
+      "error_type": "MediaTokenAssertionError",
+      "http_status": null,
+      "input_tokens_observed": 431,
+      "retryable": false
+    },
+    {
+      "provider": "opencode-go",
+      "model": "gpt-6-luna-decision",
+      "tag": "r4_luna_probe",
+      "attempt": 1,
+      "error": "MediaTokenAssertionError: Media token assertion failed: input_tokens=893 < 1000 (kinds=['text', 'image'])",
+      "error_type": "MediaTokenAssertionError",
+      "http_status": null,
+      "input_tokens_observed": 893,
+      "retryable": false
+    },
+    {
+      "provider": "opencode-go",
+      "model": "gpt-6-luna-decision",
+      "tag": "r4_luna_probe",
+      "attempt": 1,
+      "error": "RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 400: Bad Request",
+      "error_type": "RuntimeError",
+      "http_status": 400,
+      "input_tokens_observed": null,
+      "retryable": false
+    },
+    {
+      "provider": "opencode-go",
+      "model": "gpt-6-luna-decision",
+      "tag": "r4_luna_probe",
+      "attempt": 1,
+      "error": "RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 400: Bad Request",
+      "error_type": "RuntimeError",
+      "http_status": 400,
+      "input_tokens_observed": null,
+      "retryable": false
+    },
+    {
+      "provider": "opencode-go",
+      "model": "gpt-6-luna-decision",
+      "tag": "r4_contingent_xvendor",
+      "attempt": 1,
+      "error": "MediaTokenAssertionError: Media token assertion failed: input_tokens=717 < 1000 (kinds=['text', 'image'])",
+      "error_type": "MediaTokenAssertionError",
+      "http_status": null,
+      "input_tokens_observed": 717,
+      "retryable": false
+    },
+    {
+      "provider": "opencode-go",
+      "model": "gpt-6-luna-decision",
+      "tag": "r4_contingent_xvendor",
+      "attempt": 1,
+      "error": "MediaTokenAssertionError: Media token assertion failed: input_tokens=721 < 1000 (kinds=['text', 'image'])",
+      "error_type": "MediaTokenAssertionError",
+      "http_status": null,
+      "input_tokens_observed": 721,
+      "retryable": false
+    },
+    {
+      "provider": "opencode-go",
+      "model": "gpt-6-luna-decision",
+      "tag": "r4_contingent_xvendor",
+      "attempt": 1,
+      "error": "RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 400: Bad Request",
+      "error_type": "RuntimeError",
+      "http_status": 400,
+      "input_tokens_observed": null,
+      "retryable": false
+    },
+    {
+      "provider": "opencode-go",
+      "model": "gpt-6-luna-decision",
+      "tag": "r4_contingent_xvendor",
+      "attempt": 1,
+      "error": "RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 400: Bad Request",
+      "error_type": "RuntimeError",
+      "http_status": 400,
+      "input_tokens_observed": null,
+      "retryable": false
+    },
+    {
+      "provider": "opencode-go",
+      "model": "gpt-6-luna-decision",
+      "tag": "r4_contingent_xvendor",
+      "attempt": 1,
+      "error": "MediaTokenAssertionError: Media token assertion failed: input_tokens=717 < 1000 (kinds=['text', 'image'])",
+      "error_type": "MediaTokenAssertionError",
+      "http_status": null,
+      "input_tokens_observed": 717,
+      "retryable": false
+    },
+    {
+      "provider": "opencode-go",
+      "model": "gpt-6-luna-decision",
+      "tag": "r4_contingent_xvendor",
+      "attempt": 1,
+      "error": "RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 400: Bad Request",
+      "error_type": "RuntimeError",
+      "http_status": 400,
+      "input_tokens_observed": null,
+      "retryable": false
+    },
+    {
+      "provider": "opencode-go",
+      "model": "gpt-6-luna-decision",
+      "tag": "r4_contingent_xvendor",
+      "attempt": 1,
+      "error": "RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 400: Bad Request",
+      "error_type": "RuntimeError",
+      "http_status": 400,
+      "input_tokens_observed": null,
+      "retryable": false
+    },
+    {
+      "provider": "opencode-go",
+      "model": "gpt-6-luna-decision",
+      "tag": "r4_contingent_xvendor",
+      "attempt": 1,
+      "error": "MediaTokenAssertionError: Media token assertion failed: input_tokens=721 < 1000 (kinds=['text', 'image'])",
+      "error_type": "MediaTokenAssertionError",
+      "http_status": null,
+      "input_tokens_observed": 721,
+      "retryable": false
+    }
+  ],
+  "generated_at_utc": "2026-12-17T08:14:11.626759+00:00",
+  "note": "VALID v1.1 totals reconstructed from unique successful response-cache records (including calls recovered from the interrupted R3 attempt) plus uncached successful direct R4 Luna calls. Failed attempts (first R3 run with HTTP 429 and second resume retry/luna errors) are disclosed in p5_v11_cumulative_audit.json.",
+  "embedding_mode": "multimodal",
+  "embedding_pricing_note": "gemini-embedding-2 unit price unconfirmed; counted as 0.0 and marked unavailable.",
+  "v10_hash_check": {
+    "expected": {
+      "p5_v1_search_results.json": "78ead9d5902aa6084c7400593a98583146c347a4825e099edf23d5cabb2ec3cb",
+      "p5_v2_prerag_results.json": "48810da08566089cf227193f3d119d821305afa9ee401de7390697807e2ae4ca",
+      "p5_v3_filing_results.json": "a5d73b50829660809a93c830932dd3ed2c582273b5c46baec9f55bed12937d98",
+      "p5_v4_boundary_results.json": "300a43ff5ea549ab081af168ffd1d42dc94e167d3bb6e9bd94eb04ed5ff00786"
+    },
+    "actual": {
+      "p5_v1_search_results.json": "78ead9d5902aa6084c7400593a98583146c347a4825e099edf23d5cabb2ec3cb",
+      "p5_v2_prerag_results.json": "48810da08566089cf227193f3d119d821305afa9ee401de7390697807e2ae4ca",
+      "p5_v3_filing_results.json": "a5d73b50829660809a93c830932dd3ed2c582273b5c46baec9f55bed12937d98",
+      "p5_v4_boundary_results.json": "300a43ff5ea549ab081af168ffd1d42dc94e167d3bb6e9bd94eb04ed5ff00786"
+    },
+    "unchanged": true
+  },
+  "valid_run_reconstruction": {
+    "recovered_cached_successful_calls": 2874,
+    "final_session_successful_calls": 88,
+    "uncached_successful_calls": 26,
+    "failed_retry_events_in_final_session": 12,
+    "session_summary_before_reconstruction": {
+      "api_calls": 100,
+      "cache_hits": 3220,
+      "input_tokens": 16430,
+      "output_tokens": 0,
+      "estimated_cost_usd": 0.000703,
+      "errors_count": 12,
+      "by_model": {
+        "gemini-decision-2": {
+          "calls": 28,
+          "input_tokens": 7031,
+          "output_tokens": 0,
+          "estimated_cost_usd": 0.000703
+        },
+        "gemini-embedding-2": {
+          "calls": 34,
+          "input_tokens": 1035,
+          "output_tokens": 0,
+          "estimated_cost_usd": 0.0
+        },
+        "gpt-6-luna-decision": {
+          "calls": 26,
+          "input_tokens": 8364,
+          "output_tokens": 0,
+          "estimated_cost_usd": 0.0
+        }
+      }
+    },
+    "all_cache_by_model": {
+      "gemini-decision-2": {
+        "calls": 2652,
+        "input_tokens": 1237315,
+        "output_tokens": 0,
+        "estimated_cost_usd": 0.123731
+      },
+      "gemini-embedding-2": {
+        "calls": 284,
+        "input_tokens": 35904,
+        "output_tokens": 0,
+        "estimated_cost_usd": 0.0
+      }
+    },
+    "uncached_by_model": {
+      "gemini-decision-2": {
+        "calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "estimated_cost_usd": -0.0
+      },
+      "gemini-embedding-2": {
+        "calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "gpt-6-luna-decision": {
+        "calls": 26,
+        "input_tokens": 8364,
+        "output_tokens": 0,
+        "estimated_cost_usd": 0.0
+      }
+    }
+  }
+}

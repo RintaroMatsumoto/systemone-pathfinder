@@ -413,6 +413,8 @@ class Pathfinder:
         heuristic_fn: Callable[[str, TreeNode], float] | None = None,
         sprt_monitor: SPRTMonitor | None = None,
         max_leaf_checks: int | None = None,
+        sprt_leaf_only: bool = False,
+        sprt_min_observations: int = 4,
     ) -> None:
         if scoring_mode not in ("normalized", "noul_independent"):
             raise ValueError(f"Unsupported scoring_mode: {scoring_mode}")
@@ -420,6 +422,8 @@ class Pathfinder:
             raise ValueError("beam_width must be >= 1")
         if max_leaf_checks is not None and max_leaf_checks < 1:
             raise ValueError("max_leaf_checks must be >= 1")
+        if sprt_min_observations < 1:
+            raise ValueError("sprt_min_observations must be >= 1")
         self._client = client
         self._adapter = adapter
         self._temperature = temperature
@@ -434,6 +438,8 @@ class Pathfinder:
         self._heuristic_fn = heuristic_fn
         self._sprt_monitor = sprt_monitor
         self._max_leaf_checks = max_leaf_checks
+        self._sprt_leaf_only = bool(sprt_leaf_only)
+        self._sprt_min_observations = int(sprt_min_observations)
 
     def search(self, query: str, root_id: str, top_k: int = 1) -> SearchResult:
         """クエリに最も合致する葉ノードを経路探索（Dijkstra / Heuristic Best-First）で特定する。
@@ -460,6 +466,7 @@ class Pathfinder:
         best_g: Dict[str, float] = {root_node.node_id: 0.0}
         checked_leaves: Set[str] = set()
         token_acc = [0, 0]
+        sprt_observations = 0
 
         while heap and result.expansions < self._max_expansions and len(result.targets) < top_k:
             _, g_cost, depth, node_id, path = heapq.heappop(heap)
@@ -491,10 +498,14 @@ class Pathfinder:
                         )
                     )
 
-                # SPRT 早期打ち切り統合: 未発見状態で H0（負例）が統計的に採択されたら探索中止
-                if self._sprt_monitor is not None and not result.targets:
+                # SPRT 早期打ち切り統合: 未発見状態で H0（負例）が統計的に採択されたら探索中止。
+                # v0.6.1: 葉ノード限定契約 (sprt_leaf_only) と最小観測数 (sprt_min_observations) を
+                # 後方互換追加。既定値 (False, 4) でも既存の葉観測の動作を維持しつつ、視覚探索では
+                # sprt_leaf_only=True を明示して非関連枝の早期打ち切りを防止する。
+                if self._sprt_monitor is not None and not result.targets and (self._sprt_leaf_only or node.is_leaf):
                     status = self._sprt_monitor.update(suff_prob)
-                    if status == SPRTStatus.ACCEPT_H0:
+                    sprt_observations += 1
+                    if status == SPRTStatus.ACCEPT_H0 and sprt_observations >= self._sprt_min_observations:
                         result.stopped_by_sprt = True
                         break
                 continue

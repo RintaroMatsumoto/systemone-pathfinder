@@ -1,0 +1,470 @@
+{
+  "schema_version": "p5-rev11-cumulative-audit-1.0",
+  "updated_at_utc": "2026-12-17T08:14:11.628425+00:00",
+  "runs": [
+    {
+      "generated_at_utc": "2026-12-17T08:11:03.751648+00:00",
+      "mode": "execute/resume",
+      "max_api_calls": 6000,
+      "api_calls": 2980,
+      "cache_hits": 1180,
+      "input_tokens": 1265153,
+      "output_tokens": 0,
+      "estimated_cost_usd": 0.123028,
+      "by_model": {
+        "gemini-embedding-2": {
+          "calls": 250,
+          "input_tokens": 34869,
+          "output_tokens": 0,
+          "estimated_cost_usd": 0.0
+        },
+        "gemini-decision-2": {
+          "calls": 2624,
+          "input_tokens": 1230284,
+          "output_tokens": 0,
+          "estimated_cost_usd": 0.123028
+        }
+      },
+      "errors_count": 106,
+      "error_samples": [
+        {
+          "provider": "opencode-go",
+          "model": "gemini-decision-2",
+          "tag": "r1_expanded_visual_uncalibrated",
+          "attempt": 1,
+          "error": "RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 429: Too Many Requests",
+          "retryable": true
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gemini-decision-2",
+          "tag": "r1_expanded_visual_uncalibrated",
+          "attempt": 1,
+          "error": "RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 429: Too Many Requests",
+          "retryable": true
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gemini-decision-2",
+          "tag": "r1_expanded_visual_uncalibrated",
+          "attempt": 1,
+          "error": "RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 429: Too Many Requests",
+          "retryable": true
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gemini-decision-2",
+          "tag": "r1_expanded_visual_uncalibrated",
+          "attempt": 1,
+          "error": "RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 429: Too Many Requests",
+          "retryable": true
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gemini-decision-2",
+          "tag": "r1_expanded_visual_uncalibrated",
+          "attempt": 1,
+          "error": "RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 429: Too Many Requests",
+          "retryable": true
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gemini-decision-2",
+          "tag": "r1_expanded_visual_uncalibrated",
+          "attempt": 2,
+          "error": "RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 429: Too Many Requests",
+          "retryable": true
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gemini-decision-2",
+          "tag": "r1_expanded_visual_uncalibrated",
+          "attempt": 2,
+          "error": "RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 429: Too Many Requests",
+          "retryable": true
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gemini-decision-2",
+          "tag": "r1_expanded_visual_uncalibrated",
+          "attempt": 1,
+          "error": "RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 429: Too Many Requests",
+          "retryable": true
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gemini-decision-2",
+          "tag": "r1_expanded_visual_uncalibrated",
+          "attempt": 2,
+          "error": "RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 429: Too Many Requests",
+          "retryable": true
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gemini-decision-2",
+          "tag": "r1_expanded_visual_uncalibrated",
+          "attempt": 2,
+          "error": "RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 429: Too Many Requests",
+          "retryable": true
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gemini-decision-2",
+          "tag": "r1_expanded_visual_uncalibrated",
+          "attempt": 2,
+          "error": "RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 429: Too Many Requests",
+          "retryable": true
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gemini-decision-2",
+          "tag": "r1_expanded_visual_uncalibrated",
+          "attempt": 2,
+          "error": "RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 429: Too Many Requests",
+          "retryable": true
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gemini-decision-2",
+          "tag": "r3_proposed",
+          "attempt": 1,
+          "error": "RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 429: Too Many Requests",
+          "retryable": true
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gemini-decision-2",
+          "tag": "r3_proposed",
+          "attempt": 1,
+          "error": "RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 429: Too Many Requests",
+          "retryable": true
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gemini-decision-2",
+          "tag": "r3_proposed",
+          "attempt": 1,
+          "error": "RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 429: Too Many Requests",
+          "retryable": true
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gemini-decision-2",
+          "tag": "r3_proposed",
+          "attempt": 1,
+          "error": "RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 429: Too Many Requests",
+          "retryable": true
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gemini-decision-2",
+          "tag": "r3_proposed",
+          "attempt": 1,
+          "error": "RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 429: Too Many Requests",
+          "retryable": true
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gemini-decision-2",
+          "tag": "r3_proposed",
+          "attempt": 1,
+          "error": "RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 429: Too Many Requests",
+          "retryable": true
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gemini-decision-2",
+          "tag": "r3_proposed",
+          "attempt": 2,
+          "error": "RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 429: Too Many Requests",
+          "retryable": true
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gemini-decision-2",
+          "tag": "r3_proposed",
+          "attempt": 2,
+          "error": "RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 429: Too Many Requests",
+          "retryable": true
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gemini-decision-2",
+          "tag": "r3_proposed",
+          "attempt": 2,
+          "error": "RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 429: Too Many Requests",
+          "retryable": true
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gemini-decision-2",
+          "tag": "r3_proposed",
+          "attempt": 2,
+          "error": "RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 429: Too Many Requests",
+          "retryable": true
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gemini-decision-2",
+          "tag": "r3_proposed",
+          "attempt": 2,
+          "error": "RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 429: Too Many Requests",
+          "retryable": true
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gemini-decision-2",
+          "tag": "r3_proposed",
+          "attempt": 2,
+          "error": "RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 429: Too Many Requests",
+          "retryable": true
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gemini-decision-2",
+          "tag": "r3_proposed",
+          "attempt": 3,
+          "error": "RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 429: Too Many Requests",
+          "retryable": true
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gemini-decision-2",
+          "tag": "r3_proposed",
+          "attempt": 1,
+          "error": "RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 429: Too Many Requests",
+          "retryable": true
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gemini-decision-2",
+          "tag": "r3_proposed",
+          "attempt": 1,
+          "error": "RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 429: Too Many Requests",
+          "retryable": true
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gemini-decision-2",
+          "tag": "r3_proposed",
+          "attempt": 1,
+          "error": "RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 429: Too Many Requests",
+          "retryable": true
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gemini-decision-2",
+          "tag": "r3_proposed",
+          "attempt": 1,
+          "error": "RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 429: Too Many Requests",
+          "retryable": true
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gemini-decision-2",
+          "tag": "r3_proposed",
+          "attempt": 2,
+          "error": "RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 429: Too Many Requests",
+          "retryable": true
+        }
+      ],
+      "note": "R1/R2/R3 first attempt: 2,980 calls, 106 error events (OpenCode Go HTTP 429 rate-limit bursts at 6 workers; empty-text embedding of image-only PDFs returned HTTP 400 and aborted during R3 embedding). R1/R2 JSON retained after verifying zero row errors; R3 was resumed from response cache.",
+      "status": "failed attempt (disclosed)"
+    },
+    {
+      "generated_at_utc": "2026-12-17T08:13:18.341251+00:00",
+      "mode": "execute/resume",
+      "max_api_calls": 6000,
+      "api_calls": 100,
+      "cache_hits": 3220,
+      "input_tokens": 16430,
+      "output_tokens": 0,
+      "estimated_cost_usd": 0.000703,
+      "by_model": {
+        "gemini-decision-2": {
+          "calls": 28,
+          "input_tokens": 7031,
+          "output_tokens": 0,
+          "estimated_cost_usd": 0.000703
+        },
+        "gemini-embedding-2": {
+          "calls": 34,
+          "input_tokens": 1035,
+          "output_tokens": 0,
+          "estimated_cost_usd": 0.0
+        },
+        "gpt-6-luna-decision": {
+          "calls": 26,
+          "input_tokens": 8364,
+          "output_tokens": 0,
+          "estimated_cost_usd": 0.0
+        }
+      },
+      "errors_count": 12,
+      "error_samples": [
+        {
+          "provider": "opencode-go",
+          "model": "gpt-6-luna-decision",
+          "tag": "r4_luna_probe",
+          "attempt": 1,
+          "error": "MediaTokenAssertionError: Media token assertion failed: input_tokens=431 < 1000 (kinds=['text', 'image'])",
+          "error_type": "MediaTokenAssertionError",
+          "http_status": null,
+          "input_tokens_observed": 431,
+          "retryable": false
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gpt-6-luna-decision",
+          "tag": "r4_luna_probe",
+          "attempt": 1,
+          "error": "MediaTokenAssertionError: Media token assertion failed: input_tokens=893 < 1000 (kinds=['text', 'image'])",
+          "error_type": "MediaTokenAssertionError",
+          "http_status": null,
+          "input_tokens_observed": 893,
+          "retryable": false
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gpt-6-luna-decision",
+          "tag": "r4_luna_probe",
+          "attempt": 1,
+          "error": "RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 400: Bad Request",
+          "error_type": "RuntimeError",
+          "http_status": 400,
+          "input_tokens_observed": null,
+          "retryable": false
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gpt-6-luna-decision",
+          "tag": "r4_luna_probe",
+          "attempt": 1,
+          "error": "RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 400: Bad Request",
+          "error_type": "RuntimeError",
+          "http_status": 400,
+          "input_tokens_observed": null,
+          "retryable": false
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gpt-6-luna-decision",
+          "tag": "r4_contingent_xvendor",
+          "attempt": 1,
+          "error": "MediaTokenAssertionError: Media token assertion failed: input_tokens=717 < 1000 (kinds=['text', 'image'])",
+          "error_type": "MediaTokenAssertionError",
+          "http_status": null,
+          "input_tokens_observed": 717,
+          "retryable": false
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gpt-6-luna-decision",
+          "tag": "r4_contingent_xvendor",
+          "attempt": 1,
+          "error": "MediaTokenAssertionError: Media token assertion failed: input_tokens=721 < 1000 (kinds=['text', 'image'])",
+          "error_type": "MediaTokenAssertionError",
+          "http_status": null,
+          "input_tokens_observed": 721,
+          "retryable": false
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gpt-6-luna-decision",
+          "tag": "r4_contingent_xvendor",
+          "attempt": 1,
+          "error": "RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 400: Bad Request",
+          "error_type": "RuntimeError",
+          "http_status": 400,
+          "input_tokens_observed": null,
+          "retryable": false
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gpt-6-luna-decision",
+          "tag": "r4_contingent_xvendor",
+          "attempt": 1,
+          "error": "RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 400: Bad Request",
+          "error_type": "RuntimeError",
+          "http_status": 400,
+          "input_tokens_observed": null,
+          "retryable": false
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gpt-6-luna-decision",
+          "tag": "r4_contingent_xvendor",
+          "attempt": 1,
+          "error": "MediaTokenAssertionError: Media token assertion failed: input_tokens=717 < 1000 (kinds=['text', 'image'])",
+          "error_type": "MediaTokenAssertionError",
+          "http_status": null,
+          "input_tokens_observed": 717,
+          "retryable": false
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gpt-6-luna-decision",
+          "tag": "r4_contingent_xvendor",
+          "attempt": 1,
+          "error": "RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 400: Bad Request",
+          "error_type": "RuntimeError",
+          "http_status": 400,
+          "input_tokens_observed": null,
+          "retryable": false
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gpt-6-luna-decision",
+          "tag": "r4_contingent_xvendor",
+          "attempt": 1,
+          "error": "RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 400: Bad Request",
+          "error_type": "RuntimeError",
+          "http_status": 400,
+          "input_tokens_observed": null,
+          "retryable": false
+        },
+        {
+          "provider": "opencode-go",
+          "model": "gpt-6-luna-decision",
+          "tag": "r4_contingent_xvendor",
+          "attempt": 1,
+          "error": "MediaTokenAssertionError: Media token assertion failed: input_tokens=721 < 1000 (kinds=['text', 'image'])",
+          "error_type": "MediaTokenAssertionError",
+          "http_status": null,
+          "input_tokens_observed": 721,
+          "retryable": false
+        }
+      ],
+      "note": "Resume run reused R1/R2 and cached R3 calls, fixed empty-text PDF embedding placeholder, completed R3 and R4 (Luna P3 1024px image accepted, 8-query exploratory arm failed 8/8 at media boundary; 12 retry/luna errors).",
+      "status": "success (resume; see valid_run_reconstruction)"
+    }
+  ],
+  "note": "全実行試行（失敗・リトライ・診断プローブを含む）を開示。v1.0 一次 JSON は不変。",
+  "valid_run_reconstructed": {
+    "api_calls_successful_unique": 2962,
+    "input_tokens": 1281583,
+    "output_tokens": 0,
+    "estimated_cost_usd": 0.123731,
+    "by_model": {
+      "gemini-decision-2": {
+        "calls": 2652,
+        "input_tokens": 1237315,
+        "output_tokens": 0,
+        "estimated_cost_usd": 0.123731
+      },
+      "gemini-embedding-2": {
+        "calls": 284,
+        "input_tokens": 35904,
+        "output_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "gpt-6-luna-decision": {
+        "calls": 26,
+        "input_tokens": 8364,
+        "output_tokens": 0,
+        "estimated_cost_usd": 0.0
+      }
+    },
+    "note": "unique cache records + uncached direct Luna calls; all failed attempts in runs above."
+  }
+}

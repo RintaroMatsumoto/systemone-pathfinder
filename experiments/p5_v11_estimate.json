@@ -1,0 +1,128 @@
+{
+  "schema_version": "p5-rev11-estimate-1.0",
+  "dry_run": true,
+  "generated_at_utc": "2026-12-17T07:43:16.379594+00:00",
+  "seeds": {
+    "r1_dev": 20261221,
+    "r1_expanded": 20261222,
+    "r2": 20261223,
+    "r3_tree": 20261224,
+    "r3_query": 20261225,
+    "r4": 20261226
+  },
+  "dataset_counts": {
+    "r1_dev": 30,
+    "r1_expanded": 60,
+    "r1_samples": 12,
+    "r2_pairs": 20,
+    "r3_files": 100,
+    "r3_queries": 76,
+    "r3_visual_queries": 36,
+    "r3_text_queries": 24,
+    "r3_negative_queries": 16,
+    "r4_probes": 6
+  },
+  "estimated_calls_total": 3010,
+  "estimated_calls_by_experiment": {
+    "R1_dev_calibration": {
+      "gemini-decision-2": 30
+    },
+    "R1_test45_calibrated": {
+      "gemini-decision-2": 45
+    },
+    "R1_expanded60": {
+      "gemini-decision-2": 780,
+      "gemini-embedding-2": 73
+    },
+    "R2_boundary2": {
+      "gemini-decision-2": 40
+    },
+    "R3_v1_ext": {
+      "gemini-decision-2": 1824,
+      "gemini-embedding-2": 212
+    },
+    "R4_luna_probes": {
+      "gpt-6-luna-decision": 6
+    }
+  },
+  "estimated_tokens_and_cost_by_model": {
+    "gemini-decision-2": {
+      "calls": 2719,
+      "input_tokens": 4622300,
+      "output_tokens": 0,
+      "usd": 0.46223
+    },
+    "gemini-embedding-2": {
+      "calls": 285,
+      "input_tokens": 91200,
+      "output_tokens": 0,
+      "usd": 0.0
+    },
+    "gpt-6-luna-decision": {
+      "calls": 6,
+      "input_tokens": 7200,
+      "output_tokens": 0,
+      "usd": 0.0
+    }
+  },
+  "estimated_cost_vertex_billable_usd": 0,
+  "estimated_cost_list_price_total_usd": 0.46223,
+  "pricing_note": "OpenCode Go (gemini-decision-2 / gpt-6-luna-decision) は Go Plus 枠で $0。gemini-embedding-2 は単価未確定のため 0 計上・未取得。本改訂は Vertex VLM（3.8-flash / lite）を呼ばない見込みで Vertex 課金対象は $0.00。",
+  "runtime_notes": "推定は平均的な探索コストに基づく概算。R3 のクエリあたりコール数と R1 の DecisionFiler 実測および embedding 直列化（0.8 秒間隔）で変動。R4 でメディア受理条件が見つかった場合のみ 8 問の探索的クロスベンダー（最大 +96 Go コール・$0）を追加。",
+  "estimated_runtime_min_at_workers": 20.9,
+  "workers": 6,
+  "max_api_calls": 6000,
+  "budget_ceiling_note": "推定コール数の約 2 倍を max_api_calls 既定 6000 として上限管理。R4 受理時 +96 コールを含んでも上限内。",
+  "within_budget": true,
+  "approval_required": true,
+  "approval_note": "実 API 実行にはユーザーの明示承認が必要（--execute / --resume 指定時のみ実行）。",
+  "model_allowlist": [
+    "gemini-decision-2",
+    "gpt-6-luna-decision",
+    "gemini-embedding-2",
+    "gemini-3.8-flash",
+    "gemini-3.5-flash-lite"
+  ],
+  "leak_check": {
+    "schema_version": "p5-rev11-leak-check-1.0",
+    "seeds": {
+      "r1_dev": 20261221,
+      "r1_expanded": 20261222,
+      "r2": 20261223,
+      "r3_tree": 20261224,
+      "r3_query": 20261225,
+      "r4": 20261226
+    },
+    "v11_media_sha256_count": 180,
+    "dev_sha256_count": 30,
+    "expanded_sha256_count": 60,
+    "samples_sha256_count": 12,
+    "r2_sha256_count": 40,
+    "r3_sha256_count": 36,
+    "r4_sha256_count": 2,
+    "prior_p4_media_sha256_count": 422,
+    "prior_p5_media_sha256_count": 261,
+    "sha256_overlap_with_p4_count": 0,
+    "sha256_overlap_with_p5_v10_count": 0,
+    "sha256_overlap_count": 0,
+    "overlap_hashes": [],
+    "dev_vs_expanded_overlap_count": 0,
+    "dev_vs_samples_overlap_count": 0,
+    "passed": true
+  },
+  "v10_hash_check": {
+    "expected": {
+      "p5_v1_search_results.json": "78ead9d5902aa6084c7400593a98583146c347a4825e099edf23d5cabb2ec3cb",
+      "p5_v2_prerag_results.json": "48810da08566089cf227193f3d119d821305afa9ee401de7390697807e2ae4ca",
+      "p5_v3_filing_results.json": "a5d73b50829660809a93c830932dd3ed2c582273b5c46baec9f55bed12937d98",
+      "p5_v4_boundary_results.json": "300a43ff5ea549ab081af168ffd1d42dc94e167d3bb6e9bd94eb04ed5ff00786"
+    },
+    "actual": {
+      "p5_v1_search_results.json": "78ead9d5902aa6084c7400593a98583146c347a4825e099edf23d5cabb2ec3cb",
+      "p5_v2_prerag_results.json": "48810da08566089cf227193f3d119d821305afa9ee401de7390697807e2ae4ca",
+      "p5_v3_filing_results.json": "a5d73b50829660809a93c830932dd3ed2c582273b5c46baec9f55bed12937d98",
+      "p5_v4_boundary_results.json": "300a43ff5ea549ab081af168ffd1d42dc94e167d3bb6e9bd94eb04ed5ff00786"
+    },
+    "unchanged": true
+  }
+}

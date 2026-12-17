@@ -62,7 +62,7 @@ def _format_doctor_text(report: dict) -> str:
     vs = report.get("visual_search") or {}
     if vs:
         lines.append(
-            f"Native Vision v{vs.get('version', '0.6.0')}: "
+            f"Native Vision v{vs.get('version', '0.6.1')}: "
             f"{'YES (PNG/PDF >= ' + str(vs.get('image_min_long_edge_px', 512)) + 'px)' if vs.get('decider_native_vision') else 'NO (text-only fallback: skipped_media + local OCR / parent VLM required)'}"
         )
         tools = vs.get("tools") or {}

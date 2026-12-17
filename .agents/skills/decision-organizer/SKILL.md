@@ -13,7 +13,7 @@ description: >-
 
 ## 対応モダリティ・4 象限・他スキルとの境界
 
-- **本スキルの対象**: テキスト系ファイル（`.md` / `.txt` / `.json` / `.csv` / ソースコード等）、および **v0.6.0 のネイティブ視覚整理**（マルチモーダル Decider 利用時の PNG/PDF の並び替え・Open-Set 仕訳・視覚改訂版クラスタリング／ノイズ・機密除外）。
+- **本スキルの対象**: テキスト系ファイル（`.md` / `.txt` / `.json` / `.csv` / ソースコード等）、および **v0.6.1 のネイティブ視覚整理**（マルチモーダル Decider 利用時の PNG/PDF の並び替え・Open-Set 仕訳・視覚改訂版クラスタリング／ノイズ・機密除外）。
 - **画像・PDF・音声の扱い（無言スキップ禁止）**:
   - MCP ツール `sort_documents` / `triage_files` / `curate_for_rag` に `include_media="auto"` を渡すと、マルチモーダル Decider（`gemini-decision-2` 等）では PNG/PDF をネイティブ評価する（画像は**長辺 512 px 以上**のみ、512 px 未満は `skipped_low_resolution` として除外報告）。
   - **テキスト専用 Decider**（`strands-decider-e2b` 等）では `include_media="auto"` は自動的にテキスト専用フォールバックとなり、画像・PDF は読み込まず `skipped_media` / `skipped_media_note` を返す。この場合は対象外ファイルの存在を必ずユーザーへ明示し、ローカル OCR テキスト化・親 VLM での確認・マルチモーダル Decider への切替を案内する（無言スキップ禁止・テキスト専用モデルへ画像を直接送らない fail-closed）。

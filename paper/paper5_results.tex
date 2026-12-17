@@ -126,3 +126,93 @@ C4\_boundary1\_control\_vs\_degraded & 1.0000 & 1.0000 & no \\}
 \newcommand{\VFourBOneMeanControlProb}{0.943}
 \newcommand{\VFourBOneMeanDegradedProb}{0.774}
 \newcommand{\VTwoOCRrDB}{1}
+% ---- Paper 5 v1.1 (Addendum 2) macros ----
+\newcommand{\RevTFourFiveCalCorrect}{100.0\%}
+\newcommand{\RevTFourFiveCalId}{100.0\%}
+\newcommand{\RevTFourFiveCalOOD}{0.0\%}
+\newcommand{\RevTFourFiveUncalId}{23.3\%}
+\newcommand{\RevTFourFiveUncalCorrect}{48.9\%}
+\newcommand{\RevTFourFiveEmbedCorrect}{66.7\%}
+\newcommand{\RevTFourFiveOCRC}{100.0\%}
+\newcommand{\RevCalTauAccept}{0.95}
+\newcommand{\RevCalTauReject}{0.05}
+\newcommand{\RevDevIdCorrect}{20}
+\newcommand{\RevDevIdTotal}{20}
+\newcommand{\RevDevOODMisplaced}{0}
+\newcommand{\RevExpTableRows}{v1.1 calibrated Visual & 100.0\% [94.0\%, 100.0\%] & 100.0\% & 100.0\% & 0.0\% [0.0\%, 16.8\%] \\
+Embedding NN (closed set) & 66.7\% [53.3\%, 78.3\%] & 100.0\% & 100.0\% & 100.0\% [83.2\%, 100.0\%] \\
+OCR + Text DecisionFiler & 100.0\% [94.0\%, 100.0\%] & 100.0\% & 100.0\% & 0.0\% [0.0\%, 16.8\%] \\
+v1.0 uncalibrated Visual & 50.0\% [36.8\%, 63.2\%] & 25.0\% & 25.0\% & 0.0\% [0.0\%, 16.8\%] \\}
+\newcommand{\RevTestFourFiveTableRows}{v1.1 calibrated Visual & 100.0\% [92.1\%, 100.0\%] & 100.0\% & 100.0\% & 0.0\% [0.0\%, 21.8\%] \\
+Embedding NN (closed set) & 66.7\% [51.0\%, 80.0\%] & 100.0\% & 100.0\% & 100.0\% [78.2\%, 100.0\%] \\
+OCR + Text DecisionFiler & 100.0\% [92.1\%, 100.0\%] & 100.0\% & 100.0\% & 0.0\% [0.0\%, 21.8\%] \\
+v1.0 uncalibrated Visual (frozen) & 48.9\% [33.7\%, 64.2\%] & 23.3\% & 23.3\% & 0.0\% [0.0\%, 21.8\%] \\}
+\newcommand{\RevCalCorrect}{100.0\%}
+\newcommand{\RevCalIdAcc}{100.0\%}
+\newcommand{\RevCalOOD}{0.0\%}
+\newcommand{\RevEmbedCorrect}{66.7\%}
+\newcommand{\RevEmbedIdAcc}{100.0\%}
+\newcommand{\RevEmbedOOD}{100.0\%}
+\newcommand{\RevOCRrCorrect}{100.0\%}
+\newcommand{\RevUncalCorrect}{50.0\%}
+\newcommand{\RevUncalIdAcc}{25.0\%}
+\newcommand{\RevCThreeHits}{60/60 vs 40/60}
+\newcommand{\RevCThreeP}{1.9 \times 10^{-6}}
+\newcommand{\RevCThreeHolm}{7.6 \times 10^{-6}}
+\newcommand{\RevCThreeVerdict}{supported}
+\newcommand{\RevBTwoNoSym}{100.0\%}
+\newcommand{\RevBTwoSym}{100.0\%}
+\newcommand{\RevBTwoSymCI}{[83.2\%, 100.0\%]}
+\newcommand{\RevBTwoConsistency}{100.0\%}
+\newcommand{\RevBTwoMeanConf}{0.995}
+\newcommand{\RevBTwoBinomialP}{1.0000}
+\newcommand{\RevBTwoHolmP}{1.0000}
+\newcommand{\RevBTwoVerdict}{boundary not confirmed}
+\newcommand{\RevBTwoLeakCount}{0}
+\newcommand{\RevRThreeTableRows}{Proposed (no SPRT) & n/a & n/a & n/a & n/a & n/a \\
+Proposed + revised SPRT & n/a & n/a & n/a & n/a & n/a \\
+OCR + Text & n/a & n/a & n/a & n/a & n/a \\
+Embedding RAG Unified & n/a & n/a & n/a & n/a & n/a \\
+Embedding Separated (OCR-text index) & n/a & n/a & n/a & n/a & n/a \\}
+\newcommand{\RevProposedVisROne}{83.3\%}
+\newcommand{\RevProposedVisCIText}{[67.2\%, 93.6\%]}
+\newcommand{\RevSprtVisROne}{83.3\%}
+\newcommand{\RevOCRVisROne}{41.7\%}
+\newcommand{\RevProposedTextROne}{66.7\%}
+\newcommand{\RevOCRTextROne}{75.0\%}
+\newcommand{\RevUnifiedVisROne}{0.0\%}
+\newcommand{\RevSeparatedVisROne}{2.8\%}
+\newcommand{\RevUnifiedTextROne}{100.0\%}
+\newcommand{\RevSeparatedTextROne}{100.0\%}
+\newcommand{\RevCOneHits}{30/36 vs 15/36}
+\newcommand{\RevCOneP}{0.0003}
+\newcommand{\RevCOneHolm}{0.0008}
+\newcommand{\RevCOneVerdict}{supported}
+\newcommand{\RevSprtNegMean}{10.75}
+\newcommand{\RevProposedNegMean}{22.88}
+\newcommand{\RevSprtWilcoxP}{0.0005}
+\newcommand{\RevSprtHolmP}{0.0009}
+\newcommand{\RevSprtGate}{true}
+\newcommand{\RevSprtVerdict}{supported}
+\newcommand{\RevLunaVerdict}{luna\_visual\_accepted\_under\_at\_least\_one\_condition}
+\newcommand{\RevLunaAcceptedConditions}{P3\_png1024\_single}
+\newcommand{\RevLunaPOneOk}{true}
+\newcommand{\RevLunaContingentRun}{true}
+\newcommand{\RevLunaContingentROne}{0.0\%}
+\newcommand{\RevLunaTableRows}{P1\_text\_single & text only + single noul & accepted & 200 & 174 & - \\
+P2\_png512\_single & 512px small PNG + single noul & error & n/a & 431 & MediaTokenAssertionError \\
+P3\_png1024\_single & 1024px PNG + single noul & accepted & 200 & 1199 & - \\
+P4\_png512\_multi & 512px small PNG + 4-question batch & error & n/a & 893 & MediaTokenAssertionError \\
+P5\_pdf2p\_single & 2-page PDF + single noul & error & 400 & n/a & RuntimeError \\
+P6\_pdf2p\_multi & 2-page PDF + 4-question batch & error & 400 & n/a & RuntimeError \\}
+\newcommand{\RevHolmTableRows}{C3p\_calibrated\_vs\_embedding\_expanded & $1.9 \times 10^{-6}$ & $7.6 \times 10^{-6}$ & yes \\
+C1p\_proposed\_vs\_ocr\_visual\_r\_at\_1 & $0.0003$ & $0.0008$ & yes \\
+C\_SPRTp\_negative\_calls\_wilcoxon & $0.0005$ & $0.0009$ & yes \\
+B2p\_accuracy\_less\_than\_060 & $1.0000$ & $1.0000$ & no \\}
+\newcommand{\RevTotalCalls}{2962}
+\newcommand{\RevCacheHits}{3220}
+\newcommand{\RevTotalInTokens}{1281583}
+\newcommand{\RevTotalOutTokens}{0}
+\newcommand{\RevTotalCost}{0.124}
+\newcommand{\RevErrors}{12}
+\newcommand{\RevEmbeddingMode}{multimodal}

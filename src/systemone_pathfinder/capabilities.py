@@ -186,7 +186,27 @@ def infer_model_capabilities(
             notes="Offline deterministic mock decider for CI and dry-run verification.",
         )
 
-    if any(k in mdl_lower for k in ("gemini-decision-2", "gpt-6-luna-decision", "decision-2")):
+    if "gpt-6-luna-decision" in mdl_lower:
+        # Paper 5 v1.1 R4 実測: text-only 成功、1024px 単一画像は受理 (input_tokens=1199)。
+        # 512px 画像は input_tokens 431/893 で 1,000 アサーション未満、2 頁 PDF は HTTP 400。
+        mods = override_tuple or ("text", "image")
+        return ModelCapabilities(
+            provider=prov,
+            model=mdl,
+            modalities=mods,
+            local_only=local_only,
+            supports_batch_questions=True,
+            recommended_query_language="any",
+            min_image_long_edge_px=1024 if "image" in mods else 0,
+            notes=(
+                "Cross-vendor calibrated System 1 decider (OpenCode Go /v1/systemone). v1.1 R4 diagnosis: "
+                "text-only accepted; 1024px single image accepted (input_tokens=1199); 512px small images returned "
+                "input_tokens 431/893 (<1000 media-token assertion); 2-page PDF returned HTTP 400. Default is "
+                "text+image with 1024px floor and no PDF; override DECIDER_MODALITIES explicitly if needed."
+            ),
+        )
+
+    if any(k in mdl_lower for k in ("gemini-decision-2", "decision-2")):
         mods = override_tuple or ("text", "image", "pdf", "audio", "video")
         return ModelCapabilities(
             provider=prov,
@@ -443,7 +463,7 @@ def build_capability_report(
             "multimodal_approval_gate": "decision-gatekeeper (PNG/PDF/audio approval gate with Conformal FAR control & Trust Certificates)",
         },
         "visual_search": {
-            "version": "0.6.0",
+            "version": "0.6.1",
             "decider_native_vision": decider_caps.supports("image") and decider_caps.supports("pdf"),
             "image_min_long_edge_px": decider_caps.min_image_long_edge_px,
             "tools": {

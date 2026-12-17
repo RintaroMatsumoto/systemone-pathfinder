@@ -1,0 +1,200 @@
+{
+  "schema_version": "p5-rev11-r4-xvendor-results-1.0",
+  "generated_at_utc": "2026-12-17T08:13:18.337769+00:00",
+  "model": "gpt-6-luna-decision",
+  "endpoint_path": "/inference/go/systemone/v1/systemone",
+  "p1_text_ok": true,
+  "any_media_probe_accepted": true,
+  "accepted_conditions": [
+    "P3_png1024_single"
+  ],
+  "verdict": "luna_visual_accepted_under_at_least_one_condition",
+  "probes": [
+    {
+      "probe_id": "P1_text_single",
+      "description": "text only + single noul",
+      "media_kinds": [
+        "text"
+      ],
+      "question_count": 1,
+      "status": "accepted",
+      "http_status": 200,
+      "error_type": "",
+      "error_sanitized": "",
+      "input_tokens_observed": 174,
+      "output_tokens": 0,
+      "latency_ms": 377.75,
+      "accepted": true
+    },
+    {
+      "probe_id": "P2_png512_single",
+      "description": "512px small PNG + single noul",
+      "media_kinds": [
+        "text",
+        "image"
+      ],
+      "question_count": 1,
+      "status": "error",
+      "http_status": null,
+      "error_type": "MediaTokenAssertionError",
+      "error_sanitized": "MediaTokenAssertionError: Media token assertion failed: input_tokens=431 < 1000 (kinds=['text', 'image'])",
+      "input_tokens_observed": 431,
+      "output_tokens": 0,
+      "latency_ms": 472.56,
+      "accepted": false
+    },
+    {
+      "probe_id": "P3_png1024_single",
+      "description": "1024px PNG + single noul",
+      "media_kinds": [
+        "text",
+        "image"
+      ],
+      "question_count": 1,
+      "status": "accepted",
+      "http_status": 200,
+      "error_type": "",
+      "error_sanitized": "",
+      "input_tokens_observed": 1199,
+      "output_tokens": 0,
+      "latency_ms": 937.71,
+      "accepted": true
+    },
+    {
+      "probe_id": "P4_png512_multi",
+      "description": "512px small PNG + 4-question batch",
+      "media_kinds": [
+        "text",
+        "image"
+      ],
+      "question_count": 4,
+      "status": "error",
+      "http_status": null,
+      "error_type": "MediaTokenAssertionError",
+      "error_sanitized": "MediaTokenAssertionError: Media token assertion failed: input_tokens=893 < 1000 (kinds=['text', 'image'])",
+      "input_tokens_observed": 893,
+      "output_tokens": 0,
+      "latency_ms": 772.61,
+      "accepted": false
+    },
+    {
+      "probe_id": "P5_pdf2p_single",
+      "description": "2-page PDF + single noul",
+      "media_kinds": [
+        "text",
+        "pdf"
+      ],
+      "question_count": 1,
+      "status": "error",
+      "http_status": 400,
+      "error_type": "RuntimeError",
+      "error_sanitized": "RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 400: Bad Request",
+      "input_tokens_observed": null,
+      "output_tokens": 0,
+      "latency_ms": 1273.42,
+      "accepted": false
+    },
+    {
+      "probe_id": "P6_pdf2p_multi",
+      "description": "2-page PDF + 4-question batch",
+      "media_kinds": [
+        "text",
+        "pdf"
+      ],
+      "question_count": 4,
+      "status": "error",
+      "http_status": 400,
+      "error_type": "RuntimeError",
+      "error_sanitized": "RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 400: Bad Request",
+      "input_tokens_observed": null,
+      "output_tokens": 0,
+      "latency_ms": 1770.85,
+      "accepted": false
+    }
+  ],
+  "contingent_xvendor": {
+    "run": true,
+    "n_queries": 8,
+    "hits": 0,
+    "r_at_1": 0.0,
+    "r_at_1_ci95": [
+      0.0,
+      0.369417
+    ],
+    "rows": [
+      {
+        "query_id": "p5v11_vq_01",
+        "target": "v11_r3_tree/sales/dashboards/img2_001.png",
+        "hits": [],
+        "hit1": false,
+        "api_calls": 0,
+        "error": "RuntimeError: MediaTokenAssertionError: Media token assertion failed: input_tokens=717 < 1000 (kinds=['text', 'image'])"
+      },
+      {
+        "query_id": "p5v11_vq_02",
+        "target": "v11_r3_tree/sales/dashboards/img2_002.png",
+        "hits": [],
+        "hit1": false,
+        "api_calls": 0,
+        "error": "RuntimeError: RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 400: Bad Request"
+      },
+      {
+        "query_id": "p5v11_vq_03",
+        "target": "v11_r3_tree/sales/dashboards/doc2_003.pdf",
+        "hits": [],
+        "hit1": false,
+        "api_calls": 0,
+        "error": "RuntimeError: MediaTokenAssertionError: Media token assertion failed: input_tokens=721 < 1000 (kinds=['text', 'image'])"
+      },
+      {
+        "query_id": "p5v11_vq_04",
+        "target": "v11_r3_tree/sales/dashboards/img2_004.png",
+        "hits": [],
+        "hit1": false,
+        "api_calls": 0,
+        "error": "RuntimeError: RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 400: Bad Request"
+      },
+      {
+        "query_id": "p5v11_vq_05",
+        "target": "v11_r3_tree/finance/budgets/img2_005.png",
+        "hits": [],
+        "hit1": false,
+        "api_calls": 0,
+        "error": "RuntimeError: MediaTokenAssertionError: Media token assertion failed: input_tokens=717 < 1000 (kinds=['text', 'image'])"
+      },
+      {
+        "query_id": "p5v11_vq_06",
+        "target": "v11_r3_tree/finance/budgets/doc2_006.pdf",
+        "hits": [],
+        "hit1": false,
+        "api_calls": 0,
+        "error": "RuntimeError: RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 400: Bad Request"
+      },
+      {
+        "query_id": "p5v11_vq_07",
+        "target": "v11_r3_tree/finance/budgets/img2_007.png",
+        "hits": [],
+        "hit1": false,
+        "api_calls": 0,
+        "error": "RuntimeError: MediaTokenAssertionError: Media token assertion failed: input_tokens=721 < 1000 (kinds=['text', 'image'])"
+      },
+      {
+        "query_id": "p5v11_vq_08",
+        "target": "v11_r3_tree/finance/budgets/img2_008.png",
+        "hits": [],
+        "hit1": false,
+        "api_calls": 0,
+        "error": "RuntimeError: RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 400: Bad Request"
+      }
+    ],
+    "errors": 8
+  },
+  "usage_delta": {
+    "api_calls": 38,
+    "cache_hits": 0,
+    "input_tokens": 8364,
+    "output_tokens": 0,
+    "estimated_cost_usd": 0.0,
+    "errors_count": 12
+  }
+}

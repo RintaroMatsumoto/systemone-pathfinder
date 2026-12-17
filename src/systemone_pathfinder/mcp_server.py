@@ -1,4 +1,4 @@
-"""外部依存ゼロの組み込み MCP (Model Context Protocol) stdio サーバー（v0.5.0）。
+"""外部依存ゼロの組み込み MCP (Model Context Protocol) stdio サーバー（v0.6.1）。
 
 Claude Code / Cursor / OpenCode / Antigravity 等の MCP クライアントから
 `sys1-find mcp` として起動し、以下の 9 ツールを JSON-RPC 2.0 (stdio) で提供する
@@ -51,7 +51,7 @@ from .ux_ops import (
 )
 
 MCP_PROTOCOL_VERSION = "2024-11-05"
-SERVER_INFO = {"name": "systemone-pathfinder", "version": "0.6.0"}
+SERVER_INFO = {"name": "systemone-pathfinder", "version": "0.6.1"}
 
 _INCLUDE_MEDIA_SCHEMA: Dict[str, Any] = {
     "type": "string",

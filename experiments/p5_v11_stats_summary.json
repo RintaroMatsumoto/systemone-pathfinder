@@ -1,0 +1,180 @@
+{
+  "schema_version": "p5-rev11-stage3-stats-summary-1.0",
+  "generated_at_utc": "2026-12-17T08:13:18.338943+00:00",
+  "primary_confirmatory_holm": {
+    "C3p_calibrated_vs_embedding_expanded": {
+      "raw_p": 1.9073486328125e-06,
+      "holm_adjusted_p": 7.6294e-06
+    },
+    "C1p_proposed_vs_ocr_visual_r_at_1": {
+      "raw_p": 0.000274658203125,
+      "holm_adjusted_p": 0.0008239746
+    },
+    "C_SPRTp_negative_calls_wilcoxon": {
+      "raw_p": 0.000474,
+      "holm_adjusted_p": 0.000948
+    },
+    "B2p_accuracy_less_than_060": {
+      "raw_p": 1.0,
+      "holm_adjusted_p": 1.0
+    }
+  },
+  "exploratory_holm": {
+    "r1_calibrated_vs_uncalibrated_correct_handling": {
+      "raw_p": 1.862645149230957e-09,
+      "holm_adjusted_p": 2.61e-08
+    },
+    "r1_calibrated_vs_uncalibrated_id_correct": {
+      "raw_p": 1.862645149230957e-09,
+      "holm_adjusted_p": 2.61e-08
+    },
+    "r3_exploratory_proposed_vs_embedding_unified_visual": {
+      "raw_p": 1.862645149230957e-09,
+      "holm_adjusted_p": 2.61e-08
+    },
+    "r3_exploratory_proposed_vs_embedding_separated_visual": {
+      "raw_p": 3.725290298461914e-09,
+      "holm_adjusted_p": 4.1e-08
+    },
+    "r1_t45_calibrated_vs_uncalibrated_v10_correct_handling": {
+      "raw_p": 2.384185791015625e-07,
+      "holm_adjusted_p": 2.3842e-06
+    },
+    "r1_t45_calibrated_vs_uncalibrated_v10_id_correct": {
+      "raw_p": 2.384185791015625e-07,
+      "holm_adjusted_p": 2.3842e-06
+    },
+    "r1_calibrated_vs_embedding_ood_misplaced": {
+      "raw_p": 1.9073486328125e-06,
+      "holm_adjusted_p": 1.52588e-05
+    },
+    "r1_t45_calibrated_vs_embedding_correct_handling": {
+      "raw_p": 6.103515625e-05,
+      "holm_adjusted_p": 0.0004272461
+    },
+    "r3_exploratory_proposed_vs_embedding_unified_text": {
+      "raw_p": 0.0078125,
+      "holm_adjusted_p": 0.046875
+    },
+    "r3_exploratory_proposed_vs_embedding_separated_text": {
+      "raw_p": 0.0078125,
+      "holm_adjusted_p": 0.046875
+    },
+    "r3_exploratory_proposed_vs_ocr_text_layer": {
+      "raw_p": 0.5,
+      "holm_adjusted_p": 1.0
+    },
+    "r3_exploratory_ocr_vs_proposed_text": {
+      "raw_p": 0.5,
+      "holm_adjusted_p": 1.0
+    },
+    "r1_calibrated_vs_ocr_correct_handling": {
+      "raw_p": 1.0,
+      "holm_adjusted_p": 1.0
+    },
+    "r1_t45_calibrated_vs_ocr_correct_handling": {
+      "raw_p": 1.0,
+      "holm_adjusted_p": 1.0
+    }
+  },
+  "confirmatory_details": {
+    "C1p": {
+      "test": "McNemar exact (Proposed vs OCR+Text visual R@1 n=36)",
+      "a_only": 16,
+      "b_only": 1,
+      "n_discordant": 17,
+      "p_value": 0.000274658203125,
+      "n": 36,
+      "a_hits": 30,
+      "b_hits": 15,
+      "proposed_visual_r_at_1": 0.8333,
+      "ocr_visual_r_at_1": 0.4167
+    },
+    "C3p": {
+      "test": "McNemar exact (Calibrated visual vs Embedding NN correct handling expanded n=60)",
+      "a_only": 20,
+      "b_only": 0,
+      "n_discordant": 20,
+      "p_value": 1.9073486328125e-06,
+      "n": 60,
+      "a_hits": 60,
+      "b_hits": 40,
+      "calibrated_correct_rate": 1.0,
+      "embedding_correct_rate": 0.6667
+    },
+    "C_SPRTp": {
+      "test": "Wilcoxon signed-rank negative API calls (16 negatives) + visual R@1 non-inferiority gate",
+      "n_nonzero": 16.0,
+      "w_plus": 0.0,
+      "w_minus": 136.0,
+      "w_stat": 0.0,
+      "z_score": 3.495018,
+      "p_value": 0.000474,
+      "n": 16,
+      "revised_mean_calls": 10.75,
+      "proposed_mean_calls": 22.88,
+      "revised_median_calls": 11.0,
+      "proposed_median_calls": 21.5,
+      "revised_stopped_by_sprt_negative": 16,
+      "noninferiority": {
+        "proposed_visual_hits": 30,
+        "revised_visual_hits": 30,
+        "n_visual": 36,
+        "margin_queries": 1,
+        "gate_passed": true,
+        "proposed_visual_r_at_1": 0.8333,
+        "revised_visual_r_at_1": 0.8333
+      }
+    },
+    "B2p": {
+      "test": "one-sided exact binomial (H0 p>=0.60 vs H1 p<0.60, n=20)",
+      "p_value": 1.0,
+      "accuracy_with_symmetry": 1.0,
+      "condition_met": false
+    }
+  },
+  "verdicts": {
+    "C1p_supported": true,
+    "C3p_supported": true,
+    "C_SPRTp_supported": true,
+    "B2p_boundary_confirmed": false
+  },
+  "r4_luna": {
+    "verdict": "luna_visual_accepted_under_at_least_one_condition",
+    "p1_text_ok": true,
+    "any_media_probe_accepted": true,
+    "accepted_conditions": [
+      "P3_png1024_single"
+    ]
+  },
+  "api_usage_totals": {
+    "api_calls": 2962,
+    "cache_hits": 3220,
+    "input_tokens": 1281583,
+    "output_tokens": 0,
+    "estimated_cost_usd": 0.123731,
+    "by_model": {
+      "gemini-decision-2": {
+        "calls": 2652,
+        "input_tokens": 1237315,
+        "output_tokens": 0,
+        "estimated_cost_usd": 0.123731
+      },
+      "gemini-embedding-2": {
+        "calls": 284,
+        "input_tokens": 35904,
+        "output_tokens": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "gpt-6-luna-decision": {
+        "calls": 26,
+        "input_tokens": 8364,
+        "output_tokens": 0,
+        "estimated_cost_usd": 0.0
+      }
+    },
+    "errors_count": 12,
+    "note": "valid-run reconstructed totals; see p5_v11_api_usage.json and cumulative audit."
+  },
+  "embedding_mode": "multimodal"
+}

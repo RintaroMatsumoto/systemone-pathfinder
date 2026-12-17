@@ -1,0 +1,27 @@
+{
+  "schema_version": "p5-rev11-leak-check-1.0",
+  "seeds": {
+    "r1_dev": 20261221,
+    "r1_expanded": 20261222,
+    "r2": 20261223,
+    "r3_tree": 20261224,
+    "r3_query": 20261225,
+    "r4": 20261226
+  },
+  "v11_media_sha256_count": 180,
+  "dev_sha256_count": 30,
+  "expanded_sha256_count": 60,
+  "samples_sha256_count": 12,
+  "r2_sha256_count": 40,
+  "r3_sha256_count": 36,
+  "r4_sha256_count": 2,
+  "prior_p4_media_sha256_count": 422,
+  "prior_p5_media_sha256_count": 261,
+  "sha256_overlap_with_p4_count": 0,
+  "sha256_overlap_with_p5_v10_count": 0,
+  "sha256_overlap_count": 0,
+  "overlap_hashes": [],
+  "dev_vs_expanded_overlap_count": 0,
+  "dev_vs_samples_overlap_count": 0,
+  "passed": true
+}
