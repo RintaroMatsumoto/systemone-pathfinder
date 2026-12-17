@@ -1,30 +1,32 @@
-# ユーザーマニュアル — System 1 Pathfinder (`sys1-find`)
+# ユーザーマニュアル — System 1 Pathfinder (`v0.8.0`)
 
-**System 1 Pathfinder（システムワン・パスファインダー）** は、事前のデータベース構築やインデックス作成を行わずに、フォルダの中身や過去の履歴から目的の情報を探し出すためのツールです。
+**System 1 Pathfinder（システムワン・パスファインダー）** は、事前のデータベース構築やインデックス作成を行わずに、手元のフォルダ・画像/PDF・履歴・長期記憶・承認審査を **System 1 デシジョンモデル** で安全に処理するための Python ライブラリ／CLI／統合 MCP サーバー（20 ツール）です。
 
 > [!IMPORTANT]
-> **最初に知っておいてほしい大前提**
-> - **このツールは、裏側で必ず AI（デシジョンモデル）を呼び出します。**
-> - クイックスタートにある `--provider mock` は、AI なしでプログラムの動作だけを確認する**テスト用のダミー**です（意味の理解や正確な探索はできません）。
-> - 実際に使うときは、ローカルまたはクラウドの AI へ数回〜十数回の通信（軽量モデルや高速なクラウド API なら 1 秒前後〜数秒程度）が発生します。
-> - そのため、**「キーワード検索（`grep` や `SQLite FTS5`）だけで見つかるもの」は、最初からそちらを使った方が 1,000 倍以上速い**です。このツールは「人間の言葉の意味でフォルダや変更履歴をたどりたいとき」に使ってください。
+> **最初に知っておいてほしい 3 つの大前提**
+> 1. **裏側で必ず AI（デシジョンモデル）を呼び出します**: `--provider mock` は AI なしで動作確認するための**テスト用ダミー**です（意味理解はできません）。完全一致の文字列検索で済む場合は `grep` や既存 RAG を使う方が高速です。
+> 2. **書き込みを伴う操作はすべて既定 Dry-run（プレビューのみ）＋ Undo 対応**: `sys1-triage`、`sys1-memory curate`、`sys1-gate init / calibrate / teach / shadow / sleep` は、明示的に `--apply`（MCP: `dry_run=false` / `apply=true`）を指定しない限りファイルやストアを書き換えません（唯一、完全削除 `sys1-memory purge --apply` のみ復元不能です）。
+> 3. **最初に `sys1 doctor`（MCP: `sys1_capabilities`）を 1 回打つと迷わない**: 現在のモデルがテキスト専用かマルチモーダルか、ローカル閉域か、4 象限のどれに当たるかを自動診断してくれます。
 
 ---
 
-## 1. すでに RAG がある環境と競合しないの？
+## 1. 4 つの機能マップ（どれを使えばいい？）
 
-結論から言うと、**システム的にもデータ的にも競合しませんが、「使い分け」は大事です。**
+| やりたいこと | 使うコマンド / MCP ツール | ひとこと目安 |
+| :--- | :--- | :--- |
+| **① 未索引フォルダ探索・履歴の変化点特定** | `sys1-find tree` / `bisect`<br>MCP: `search_tree`, `bisect_history` | 「どこに書いたっけ？」「どのコミットから変わった？」を DB なしで探す（PNG/PDF 視覚探索対応） |
+| **② メモ並び替え・フォルダ仕訳・RAG 前掃除** | `sys1-sort` / `sys1-triage` / `sys1-curate`<br>MCP: `sort_documents`, `triage_files`, `apply_triage_moves`, `undo_triage`, `curate_for_rag`, `suggest_criterion_questions` | 日付なしメモの本文ソート、ゴミを混ぜない自動仕訳（Undo 付）、RAG DB 投入前の旧版・ゴミ掃除 |
+| **③ エージェント長期記憶の整理・完全削除** | `sys1-memory curate` / `manifest` / `undo` / `purge`<br>MCP: `curate_memory`, `memory_manifest`, `undo_memory`, `purge_memory` | 会話ログやスクショ記憶の重複・旧版・機密を整理。機密スクショと派生要約を DAG ごと消去する `purge` 搭載 |
+| **④ 申請・領収書・添付 PDF の承認ゲート** | `sys1-gate evaluate` / `init` / `calibrate` / `teach` / `undo`<br>MCP: `gate_init_bundle`, `gate_evaluate`, `gate_calibrate`, `gate_teach`, `gate_trust_report`, `gate_undo` | 自然文のチェック項目だけで即お試し（L0）→ 設定ファイル作成（L1）→ 実績校正して限定自動承認（L2）へ育成 |
 
-- **データやシステムは一切干渉しません**:
-  このツールは既存のデータベース（Vector DB や SQLite）を作ったり書き換えたりせず、ファイルを読み取るだけです。既存の RAG 環境と同じマシンに入れても壊れることはありません。
-- **AI エージェント（MCP）に両方入れたときの「役割の住み分け」**:
-  もしお使いの環境にすでに Vector + FTS5 などの本格的な RAG がある場合、検索対象によって次のように使い分けると喧嘩せずに最高の効果が出ます。
+### 既存の RAG がある環境との使い分け
 
 | 探したい対象 | どちらを使うべき？ | 理由 |
 | :--- | :--- | :--- |
-| **すでに RAG に登録済みの文書・会話ログ** | **既存の RAG を優先** | 構築済みの RAG の方が圧倒的に速く（数十〜数百 ms）、チャットログのようにフォルダ名から中身が読めないデータにも強いため。 |
-| **RAG に未登録の初見フォルダ・コードベース** | **`sys1-find tree`** | 30 分かけてインデックスを作らなくても、その場で今あるディレクトリ構造をたどって探せるため。 |
-| **Git のコミット履歴・CHANGELOG・日報の変化点** | **`sys1-find bisect`** | 通常の RAG が苦手な「どの時点から状況が変わったか」を、順序を活かして $O(\log N)$ で特定できるため（最もおすすめの使い方）。 |
+| **すでに RAG に登録済みの文書・会話ログ** | **既存の RAG を優先** | 構築済みの RAG の方が圧倒的に速く（数十〜数百 ms）、フォルダ名から中身が読めない会話ログにも強いため。 |
+| **RAG に未登録の初見フォルダ・コードベース** | **`sys1-find tree`** | インデックス作成の待ち時間なしで、今ある階層構造をそのまま探索できるため。 |
+| **Git のコミット履歴・CHANGELOG の変化点** | **`sys1-find bisect --mode transition`** | 通常の RAG が苦手な「いつから挙動が変わったか」を $O(\log N)$ で特定できるため。 |
+| **これから RAG DB に投入する社内資料フォルダ** | **`sys1-curate` で事前お掃除** | 旧版・ゴミ・機密を投入前に弾き、旧版汚染（古い規程を AI が答える事故）を防ぐため。 |
 
 ---
 
@@ -33,119 +35,161 @@
 必要なのは **Python 3.10 以上** だけです（追加の外部ライブラリは一切不要です）。
 
 ```bash
+# PyPI からインストール
+pip install systemone-pathfinder
+
+# またはリポジトリから開発インストール
 git clone https://github.com/RintaroMatsumoto/systemone-pathfinder.git
 cd systemone-pathfinder
 pip install -e .
 ```
 
+インストールせずに試す場合は `uvx --from systemone-pathfinder sys1 doctor --provider mock` も使えます。
+
 ---
 
-## 3. API と接続先の具体的な設定手順
+## 3. API と接続先の設定手順（`.env`）
 
-設定はすべて、プロジェクトのフォルダ直下に置く **`.env` ファイル** に書きます（またはターミナルの環境変数に設定します）。
+プロジェクトの作業ディレクトリに `.env` ファイルを作成します（ひな形は `.env.example`）。
 
-まず、ひな形をコピーして `.env` ファイルを作ります。
-
-```bash
-cp .env.example .env
+### パターン①：Google Gemini Decisions API（マルチモーダル対応 `gemini-decision-2` 推奨）
+```ini
+DECIDER_PROVIDER=gemini
+DECIDER_MODEL=gemini-decision-2
+GEMINI_API_KEY=AIzaSyここにあなたのAPIキーを貼る
 ```
+※ テキスト専用版は `gemini-decision-1` を指定します。
 
-次に、使いたい System 1 プロバイダに合わせて **以下の 3 パターンのどれか 1 つ** を `.env` にそのまま書き込んでください。
-
-### パターン①：Google Gemini Decisions API (`gemini-decision-1`) を使う場合（クラウドで一番手軽・ネイティブ System 1）
-1. [Google AI Studio](https://aistudio.google.com/) で API キーを発行します。
-2. `.env` を次のように書き換えます（出力トークン 0・校正済み確率を直接返却）：
-   ```ini
-   DECIDER_PROVIDER=gemini
-   DECIDER_MODEL=gemini-decision-1
-   GEMINI_API_KEY=AIzaSyここにあなたのAPIキーを貼る
-   ```
-3. 次のコマンドで設定が読み込めているか確認します：
-   ```bash
-   sys1-find health --json
-   ```
-
-### パターン②：ローカルの Strands Decider v2 / Laya を使う場合（ローカル推論）
-1. 別のターミナル等で `strands-decider serve` 等を起動し、`/v1/systemone` を待ち受けます（例: ポート `8001`）。
-2. `.env` にその URL とモデル名を書きます：
-   ```ini
-   DECIDER_PROVIDER=systemone
-   DECIDER_ENDPOINT=http://127.0.0.1:8001
-   DECIDER_MODEL=strands-decider-e2b
-   DECIDER_API_KEY=
-   ```
-
-### パターン③：クラウド版 Jev（`/v1/systemone`）を使う場合
-Jev で取得したエンドポイント URL と API キーを `.env` に書きます：
+### パターン②：ローカルの Strands Decider v2 / Laya（完全ローカル・機密保護に最適）
+別ターミナルで `strands-decider serve` 等をポート `8001` で起動し、`.env` に記載します：
 ```ini
 DECIDER_PROVIDER=systemone
-DECIDER_ENDPOINT=https://api.jev.ai
-DECIDER_MODEL=jev-v1
-DECIDER_API_KEY=ここにJevのAPIキーを貼る
+DECIDER_ENDPOINT=http://127.0.0.1:8001
+DECIDER_MODEL=strands-decider-e2b
+DECIDER_API_KEY=
 ```
 
-> [!TIP]
-> **コマンド実行時に一時的に切り替えることもできます**
-> `.env` を書き換えずに、例えば `--provider gemini --model gemini-decision-1` のようにコマンド引数で上書きすることも可能です（API キーだけは環境変数または `.env` に設定しておいてください）。
+### パターン③：OpenCode Go / クラウド `/v1/systemone`（`gemini-decision-2` / `gpt-6-luna-decision` / `jev-v1`）
+```ini
+DECIDER_PROVIDER=systemone
+DECIDER_ENDPOINT=https://your-systemone-endpoint
+DECIDER_MODEL=gemini-decision-2
+DECIDER_API_KEY=ここにAPIキーを貼る
+```
+
+> [!NOTE]
+> **モデル別の画像・PDF 対応メモ（実測ベース）**
+> - `gemini-decision-2`: テキスト・画像（長辺 **512 px 以上**）・PDF（複数頁は PNG 分割より PDF 直入力が安価・高精度）・音声・動画に対応。
+> - `gpt-6-luna-decision`: テキスト・**1,024 px 以上の単一 PNG** のみ対応（PDF は HTTP 400 非対応）。
+> - `strands-decider-e2b` / `laya` / `gemini-decision-1`: **テキスト専用**。画像/PDF は直接送らず、`skipped_media` 報告＋ローカル OCR または親 VLM 確認へ自動で切り替わります。
+
+設定後、まず 1 回だけ診断コマンドを実行します：
+```bash
+sys1 doctor --caller-modalities text,image,pdf --check-health
+```
 
 ---
 
-## 4. 採用している 4 つのアルゴリズム（仕組み）
+## 4. 目的別・そのままコピペできる実践レシピ（CLI）
 
-1. **道に迷っても戻れる「RAG レス階層木探索」（`Pathfinder`）**
-   - フォルダや見出しのツリーを上から順番にたどり、AI が「関係ありそう」と答えた枝から優先的に調べていきます。
-   - たとえ途中のフォルダ名に騙されてハズレのファイルを開いても、「中身が質問に答えていない」と分かれば自動的に引き返し（バックトラック）、次に可能性の高い別のフォルダを調べ直します。
-   - フォルダ内のファイル数が 12 個を超えた場合は、10 個ずつまとめて並列評価したあと、親フォルダ全体で確率の足並みを揃えます（グローバル正規化）。
+### レシピ A：フォルダ検索と自然言語 `git bisect`（`sys1-find`）
+```bash
+# 未索引フォルダから自然文で探す（PNG/PDF 視覚ファイル込み、SPRT は視覚時に葉限定へ自動保護）
+sys1-find tree --root ./my_docs --query "エラー時のリトライ処理 retry backoff" --include-media auto --sprt --json
 
-2. **順番に並んだ履歴から一瞬で犯人を見つける「ベイズ二分探索」（`ProbabilisticBinarySearch`）**
-   - リリース履歴・作業日報・Git の変更履歴など、時系列やバージョン順に並んだデータから「いつ変化が起きたか」を半分ずつ絞り込んで探します（**自然言語でできる `git bisect`**）。
-   - たとえ AI が途中で 1 回方向を間違えても回復でき、同じ場所を二度聞き直して自信過剰になるバグも防いでいます。
+# 直近 50 コミットから初回変化点を特定（--mode transition、ノイズが多い場合は --reprobe-votes 3 --symmetric-confirm）
+sys1-find bisect --git-log --repo . --max-commits 50 --mode transition --query "タイムアウト処理を非同期化" --json
 
-3. **無駄な空回りを止める「統計的ブレーキ（Beta 密度比 SPRT）」（`SPRTMonitor`）**
-   - そもそもフォルダの中に答えが存在しないとき、探している途中の「手応えのなさ」を統計的に積み上げて、「この調子ならここには答えが無いな」と判断した時点で探索を早期打ち切りします。
+# CHANGELOG.md の変化点を特定
+sys1-find bisect --file CHANGELOG.md --query "レイテンシが 200ms 以下になった版" --json
+```
 
-4. **最小の質問で絞り込む「アキネーター型探索」（`AkinatorSearcher`）**
-   - 複数の原因候補があるとき、「どの質問を聞けば一番一気に候補が減るか（情報利得）」を計算し、最も効率の良い質問から順番に選びます。
+### レシピ B：メモ並び替え・安全なフォルダ仕訳・RAG お掃除（`sys1-sort` / `sys1-triage` / `sys1-curate`）
+```bash
+# 1. 本文の中身で並び替え（基準が曖昧なら --wizard で 2 択 2〜3 問だけ答える）
+sys1-sort --dir ./notes --wizard
+sys1-sort --dir ./slides --criterion "概要から詳細仕様へ" --include-media auto
+
+# 2. 散らかったフォルダを既存フォルダへ仕分け（既定 Dry-run → 確認後 --apply → 1 発 undo）
+#    ※ PNG/PDF を含む視覚仕訳では Paper 5 v1.1 校正済み閾値 (0.95/0.05) へ自動切替されます
+sys1-triage --inbox ./downloads --target ./workspace --include-media auto
+sys1-triage --inbox ./downloads --target ./workspace --include-media auto --apply
+sys1-find undo
+
+# 3. RAG DB 構築前の旧版・ゴミ・機密除外（完全非破壊でマニフェスト出力）
+sys1-curate --dir ./company_docs --recursive --include-media auto --out-manifest ./rag_manifest.json
+```
+
+### レシピ C：エージェント長期記憶の整理と DAG 完全削除（`sys1-memory`）
+```bash
+# 1. まず非破壊プレビュー（--store を付けても --apply 無しなら書き換えません）
+#    ※ 日時・到着順が信頼できる追記ログは --temporal-mode metadata_only が最速・最高精度です
+sys1-memory curate --dir ./agent_memory --temporal-mode metadata_only --include-media auto --store ./memory_store --out-manifest ./mem_manifest.json
+
+# 2. マニフェスト集計を確認し、問題なければ --apply で適用（undo で元に戻せます）
+sys1-memory manifest --path ./mem_manifest.json
+sys1-memory curate --dir ./agent_memory --temporal-mode metadata_only --include-media auto --store ./memory_store --apply
+sys1-memory undo --store ./memory_store
+
+# 3. 機密スクショと派生要約を DAG ごと物理削除（必ず --dry-run 確認後に --apply、復元不能！）
+sys1-memory purge --store ./memory_store --entry-id screen_secret_001 --dry-run --json
+sys1-memory purge --store ./memory_store --entry-id screen_secret_001 --apply --json
+```
+
+### レシピ D：マルチモーダル承認ゲート（`sys1-gate` — 0 から L2 自動承認まで）
+`bundle.json` や `request.json` を手書きする必要はありません。3 ステップで育てられます：
+
+```bash
+# ステップ 1（L0 お試しチェック）: 今すぐ手元の領収書を自然文チェック項目だけで試す
+# ※ 未校正 L0 のため自動承認せず安全側 DEFER で止まり、項目別の適合見込みを表示します
+sys1-gate evaluate \
+  --criteria "領収書に日付と金額が明記されている" \
+  --criteria "合計金額が 5 万円以内である" \
+  --attach ./receipt_0412.jpg \
+  --text "出張時の会食精算申請" \
+  --live
+
+# ステップ 2（L1 Shadow 設定作成）: 繰り返し使うルールを SHA-256 署名済み bundle.json へ保存
+sys1-gate init \
+  --id expense_v1 \
+  --criteria "領収書に日付と金額が明記されている" \
+  --criteria "合計金額が 5 万円以内である" \
+  --prohibit "社外秘" --prohibit "テストデータ" \
+  --out ./expense_bundle.json
+# プレビューを確認したら --apply で保存（sys1-gate undo --store . で復元可能）
+sys1-gate init --id expense_v1 \
+  --criteria "領収書に日付と金額が明記されている" \
+  --criteria "合計金額が 5 万円以内である" \
+  --prohibit "社外秘" --prohibit "テストデータ" \
+  --out ./expense_bundle.json --apply
+
+# 現場の例外ルールを赤入れ学習（既定 dry-run → --apply で記録）
+sys1-gate teach --store ./gate_store --text "1万円超は領収書原本の押印必須" --rationale "経理監査で差戻し対象のため" --source keiri-lead --apply
+
+# ステップ 3（L1 → L2 校正・昇格）: 人間の正解ラベル付き実績が 19 件以上（alpha=0.05）集まったら校正
+sys1-gate calibrate --bundle ./expense_bundle.json --samples ./labeled_shadow.jsonl --store ./gate_store --promote-to-l2
+# 閾値とカバレッジを確認したら --apply で反映（sys1-gate undo --store . で復元可能）
+sys1-gate calibrate --bundle ./expense_bundle.json --samples ./labeled_shadow.jsonl --store ./gate_store --promote-to-l2 --apply
+
+# いつでも現在の信頼状態を確認（読み取り専用）
+sys1-gate trust-report --bundle ./expense_bundle.json
+```
 
 ---
 
-## 5. ユーザーとしての使い方（3 パターン）
+## 5. AI コーディングエージェント連携（統合 MCP サーバー `sys1 mcp`・全 20 ツール）
 
-### パターン A：コマンドラインから直接使う（`sys1-find`）
-
-1. **接続確認**（`.env` の設定で AI に繋がるかチェック）：
-   ```bash
-   sys1-find health --json
-   ```
-2. **未インデックスのフォルダから目的のファイルを自然文で探す**：
-   ```bash
-   sys1-find tree --root ./調べたいフォルダ --query "エラー時のリトライ処理はどこ？" --json
-   ```
-   - 存在しない可能性が高いものを早く諦めたいときは `--sprt` を付けます。
-   - 候補を 3 つまで見たいときは `--top-k 3` を付けます。
-3. **Git の履歴や Markdown の変更履歴から「変化点」を探す**：
-   ```bash
-   # 直近 50 件の Git コミットから、ある機能が入ったコミットを特定
-   sys1-find bisect --git-log --repo ./調べたいリポジトリ --max-commits 50 --query "キャッシュ処理を非同期化したコミット" --json
-
-   # CHANGELOG.md のような見出し付きログから特定の出来事を探す
-   sys1-find bisect --file CHANGELOG.md --query "処理速度が 200ms 以下になったバージョン" --json
-   ```
-
-### パターン B：AI コーディングエージェントから使う（MCP サーバー）
-
-Claude Code、Cursor、OpenCode、Antigravity などの MCP 設定ファイルに次のブロックを追加します。
-※ 使いたいプロバイダの環境変数（`DECIDER_PROVIDER` や API キー）を `env` の中に書いてください。
+Claude Code、Cursor、OpenCode、Antigravity などの MCP 設定に **1 つだけ** 登録すれば、全ドメインの **20 ツール** が使えます（ツール数を絞りたい場合は `--profiles core,gate` のように指定してください）：
 
 ```json
 {
   "mcpServers": {
-    "systemone-pathfinder": {
-      "command": "sys1-find",
-      "args": ["mcp"],
+    "systemone": {
+      "command": "sys1",
+      "args": ["mcp", "--profiles", "all", "--caller-modalities", "text,image,pdf"],
       "env": {
         "DECIDER_PROVIDER": "gemini",
-        "DECIDER_MODEL": "gemini-decision-1",
+        "DECIDER_MODEL": "gemini-decision-2",
         "GEMINI_API_KEY": "ここにAPIキー"
       }
     }
@@ -153,49 +197,18 @@ Claude Code、Cursor、OpenCode、Antigravity などの MCP 設定ファイル�
 }
 ```
 
-既存の RAG ツールと併用する場合は、エージェントへの指示（ルール）に **「索引済みの記憶検索は既存 RAG を使い、未索引フォルダの探索と Git/履歴の変化点特定には `systemone-pathfinder` を使う」** と書いておくと競合しません。
+> 起動時の `--provider` / `--model` / `--endpoint` 指定は、`core`・`memory`・`gate` の全 20 ツールへ自動で引き継がれます。
 
-### パターン B-2：v0.3.0 の新機能（本文ソート・安全な自動仕訳・RAG DB お掃除）
+| プロファイル | ツール一覧 |
+| :--- | :--- |
+| 共通（1） | `sys1_capabilities`（まず最初に呼ぶ 4 象限・能力診断） |
+| `core`（9） | `search_tree`, `bisect_history`, `health_check`, `sort_documents`, `triage_files`, `apply_triage_moves`, `undo_triage`, `curate_for_rag`, `suggest_criterion_questions` |
+| `memory`（4） | `curate_memory`, `memory_manifest`, `undo_memory`, `purge_memory` |
+| `gate`（6） | `gate_init_bundle`, `gate_evaluate`, `gate_calibrate`, `gate_teach`, `gate_trust_report`, `gate_undo` |
 
-v0.3.0 からは「探す」だけでなく、散らかったファイルの **並び替え・自動仕訳・RAG DB 投入前のお掃除** もコマンド 1 つで安全に使えます。
+---
 
-#### 1. 本文の中身で並び替える（`sys1-sort`）
-ファイル名が `memo_a.txt` のようにバラバラでも、中身を読んで順番に並べてくれます。基準を言葉で書くのが面倒なときは `--wizard` を付けると、AI が 2 択の具体例を 2〜3 回聞くだけで方針を当ててくれます。
-
-```bash
-# 基準を指定して並び替え
-sys1-sort --dir ./notes --criterion "前提知識・初版から、応用・最新改訂版の順"
-
-# 基準を言葉で書かずに、2 択ウィザードで決める
-sys1-sort --dir ./notes --wizard
-```
-
-#### 2. 既存フォルダへ安全に自動仕訳する（`sys1-triage` ＆ `sys1-find undo`）
-最初は必ず **Dry-run（下見プレビュー）** で動くため、いきなりファイルが動く心配はありません。ゴミ・個人メモ・機密ファイルは既存フォルダへ押し込まず、安全に弾きます。
-
-```bash
-# ステップ 1：まずはプレビュー確認（ファイルは 1 つも動きません）
-sys1-triage --inbox ./downloads --target ./workspace
-
-# ステップ 2：プレビューが良さそうなら --apply で実行（迷ったファイルは自動スキップ）
-sys1-triage --inbox ./downloads --target ./workspace --apply
-
-# ステップ 3：もし元に戻したくなったら、コマンド 1 発で完全復元！
-sys1-find undo
-```
-
-#### 3. RAG DB を作る前に「旧版とゴミ」を掃除する（`sys1-curate`）
-社内フォルダに `企画書_最終.txt` と `企画書_最終_修正.txt` のような改訂版やゴミが混ざっているとき、元のファイルを消さずに「どれを RAG に登録すべきか（最新版）」の設計図（マニフェスト JSON）を作ってくれます。
-
-```bash
-sys1-curate --dir ./company_docs --recursive --out-manifest ./rag_manifest.json
-```
-
-> [!TIP]
-> **MCP サーバー（`sys1-find mcp`）でも同じ機能がそのまま使えます**  
-> MCP に登録すると、`search_tree`・`bisect_history`・`health_check` に加えて、**`sort_documents`・`triage_files`・`undo_triage`・`curate_for_rag`・`suggest_criterion_questions`** の計 8 ツールが自動公開されます。
-
-### パターン C：Python のプログラムに組み込んで使う
+## 6. Python ライブラリとして組み込む
 
 ```python
 from systemone_pathfinder import (
@@ -206,87 +219,67 @@ from systemone_pathfinder import (
     create_client,
     load_config,
 )
+from systemone_gate import GateRequest, evaluate_adhoc_criteria, init_bundle
 
 cfg = load_config()
 client = create_client(cfg)
 
+# 1. 階層木探索（視覚対応＋葉限定 SPRT）
 finder = Pathfinder(
     client=client,
-    adapter=FileSystemTreeAdapter("."),
+    adapter=FileSystemTreeAdapter(".", include_media=True),
     sprt_monitor=SPRTMonitor(theta0=0.35, theta1=0.55),
+    sprt_leaf_only=True,
 )
 result = finder.search("校正ドリフトの補正はどこ？", root_id=".")
 
-pbs = ProbabilisticBinarySearch(client=client)
-b_res = pbs.search("遅延が劇的に下がったリリース", items=release_notes, labels=versions)
+# 2. Gatekeeper のアドホック L0 チェック
+preview = evaluate_adhoc_criteria(
+    ["日付と金額が明記されている", "5万円以内である"],
+    GateRequest(case_id="demo_1", text="出張精算 12,000円（2026-12-01）"),
+    live=True,
+    cfg=cfg,
+)
+print(preview["ux_summary"])
 ```
 
 ---
 
-## 6. わかりやすく詳しい用語解説（英語の略語の読み方つき）
+## 7. わかりやすく詳しい用語解説（英語の略語の読み方つき）
 
 ### AI・検索まわりの用語
 
 | 略語・用語 | 読み方（カタカナ） | わかりやすい解説 |
 | :--- | :--- | :--- |
-| **System 1** | システムワン | 人間の「直感的な素早い判断」になぞらえた呼び方。文章を考え込まずに「Yes か No かの確率」だけをパッと返すタイプの AI モデルを指します（じっくり考える文章生成 AI は **System 2** と呼びます）。 |
-| **LLM** | エルエルエム | *Large Language Model*（大規模言語モデル）の略。ChatGPT や Gemini のような、文章を理解・生成する AI のことです。 |
-| **RAG** | ラグ | *Retrieval-Augmented Generation*（検索拡張生成）の略。AI に質問するとき、まず社内文書などを検索して参考資料を見つけ、その資料を AI に読ませてから回答を作らせる仕組みです。 |
-| **Vector DB** | ベクターディービー | *Vector Database* の略。文章の意味を数値の配列（ベクトル）に変換して保存しておき、意味が近い文章を高速に探せる専用のデータベースです。事前準備に時間とメモリがかかります。 |
-| **RAG レス** | ラグレス | 上記のような Vector DB や事前インデックス（目次データ）を一切作らず、今あるフォルダやファイルをそのまま直接たどって探すアプローチのことです。 |
-| **RLCD** | アールエルシーディー | *Reinforcement Learning for Calibrated Decisions* などの文脈で使われる学習手法。「AI が返す確率が、実際の正解率とズレないように（例えば『80% 自信がある』と言ったら本当に 10 回中 8 回当たるように）」調整する技術です。 |
+| **System 1** | システムワン | 人間の「直感的な素早い判断」になぞらえた呼び方。文章を考え込まずに「Yes か No かの確率」だけを出力トークン 0 で返すタイプの AI モデルです（じっくり文章を書く通常の LLM は **System 2**）。 |
+| **VLM** | ブイエルエム | *Vision-Language Model*（視覚言語モデル）。画像や PDF ページを直接見て説明・抽出できる AI のことです。 |
+| **RAG** | ラグ | *Retrieval-Augmented Generation*（検索拡張生成）。社内文書を検索して参考資料を AI に読ませてから回答を作らせる仕組みです。 |
+| **Vector DB** | ベクターディービー | *Vector Database*。文章を数値配列（ベクトル）に変換して保存し、意味が近い文章を高速検索する専用データベースです。 |
+| **RAG レス** | ラグレス | Vector DB や事前インデックスを作らず、今あるフォルダやファイルをそのまま直接たどって探すアプローチです。 |
 
-### アルゴリズム・数学まわりの用語
-
-| 略語・用語 | 読み方（カタカナ） | わかりやすい解説 |
-| :--- | :--- | :--- |
-| **Min-Heap** | ミンヒープ | 「一番小さい数字をすぐに取り出せる」便利なデータ構造（優先度付きキュー）です。コストが低い＝一番有望そうなフォルダから順番に取り出して調べるために使います。 |
-| **DAG** | ダグ | *Directed Acyclic Graph*（有向非巡回グラフ）の略。一方向につながっていて、ぐるぐる同じ場所を回り続けないネットワーク構造のことです。フォルダの親子関係も広い意味でこれに含まれます。 |
-| **SPRT** | エスピイアールティ | *Sequential Probability Ratio Test*（逐次確率比検定：ちくじかくりつひけんてい）の略。データを 1 個ずつ見ながら「これは当たりか？ハズレか？」を統計的に判定し、確信が持てた瞬間に途中で打ち切る賢いテスト方法です。 |
-| **LLR** | エルエルアール | *Log-Likelihood Ratio*（対数尤度比：たいすうゆうどひ）の略。「当たりっぽさ」と「ハズレっぽさ」の比率を対数（log）で表したスコアです。プラスなら当たり寄り、マイナスならハズレ寄りになります。 |
-| **Beta 密度比** | ベータみつどひ | 0 から 1 までの連続した確率（例：`0.02` や `0.87`）を、確率論のルール（Beta 分布）に沿って正しく比較するための計算式です。これを使うと SPRT の統計的な保証が崩れなくなります。 |
-| **ECE** | イーシーイー | *Expected Calibration Error*（期待校正誤差：きたいこうせいごさ）の略。AI の「自信度（例：確率 90%）」と「実際の正解率（例：実は 60% しか当たっていない）」がどれくらいズレているかを測る数値で、0 に近いほど優秀です。 |
-| **Brier Score** | ブライア・スコア | AI が出した予測確率の正確さを測る採点方法です。0 に近いほど「自信の持ち方と結果がピッタリ合っている」ことを意味します。 |
-| **i.i.d.** | アイアイディー | *Independent and Identically Distributed*（独立同分布）の略。「毎回のテスト結果が前の結果に引きずられず、同じ条件からランダムに出ている」という統計学の前提条件のことです。 |
-| **git bisect** | ギット・バイセクト | プログラムの開発履歴（Git）の中で「どの変更からバグが入ったか」を、履歴の真ん中を順番にチェックして素早く見つける機能のことです。 |
-
-### ソート・仕訳・RAG お掃除（v0.3.0）で登場する用語
+### アルゴリズム・安全保証まわりの用語
 
 | 略語・用語 | 読み方（カタカナ） | わかりやすい解説 |
 | :--- | :--- | :--- |
-| **HodgeRank** | ホッジランク | 「A は B より前、B は C より前…」というペア同士の勝敗データから、全体の順位を数学的にきれいに計算する方法です。たとえるなら、リーグ戦の対戦結果から総合ランキングを作る計算機のようなものです。 |
-| **CurlRatio** | カール・レシオ | 「A > B、B > C なのに C > A」という **ジャンケン状態（矛盾・循環）** がどれくらい混ざっているかを 0〜1 で表す数値です。0 なら矛盾なし、1 に近いほど「一直線に並べられない」という警報になります。 |
-| **Multi-Pivot** | マルチ・ピボット | 並び替えのときに「基準となる代表ファイル（目印）」を 7 個ほど先に選び、残りのファイルを 1 回の問い合わせで一気にグループ分けする高速化テクです。1 件ずつ比べるより待ち時間が大幅に減ります。 |
-| **Progressive Context** | プログレッシブ・コンテキスト | 最初から長い全文を読ませず、まず「冒頭のあらすじ」だけで比べて、AI が迷ったときだけ「本文の奥」を読みに行く省エネ手法です。長い文書ほどコスト（トークン数）を節約できます。 |
-| **Open-Set** | オープンセット | 「用意された選択肢（既存フォルダ）の **どれにも当てはまらない異物**（ゴミ・個人メモ・機密情報など）」が混ざってくる現実世界の前提のことです。普通の AI は無理やり一番マシなフォルダに入れてしまいがちなので、専用の関所で弾く設計が重要になります。 |
-| **Dry-run** | ドライラン | 実際にファイルを動かしたり書き換えたりせず、「実行したらこうなりますよ」という結果のプレビューだけを表示する安全モードです。 |
-| **Undo ログ** | アンドゥ・ログ | ファイルをどこからどこへ動かしたかの記録表（`.sys1_undo_log.json`）です。これがあるおかげで、`sys1-find undo` と打つだけで綺麗に元の状態へ巻き戻せます。 |
-| **Pre-RAG Curation** | プレ・ラグ・キュレーション | RAG の検索データベース（Vector DB）に資料を入れる **前の段階（Pre）** で、ゴミや古いバージョンを取り除いてデータをピカピカに整えるお掃除工程のことです。 |
-| **Stale-Document Poisoning** | ステイル・ドキュメント・ポイズニング | 「古い版の資料（Stale Document）」が検索データベースに残っているせいで、AI が古いルールや間違った数値を堂々と答えてしまう現象（旧版汚染）のことです。 |
-| **Akinator（ウィザード）** | アキネーター | 質問ゲームのように「一番候補を絞り込める Yes/No 質問」を 2〜3 回だけ聞いて、ユーザー自身もうまく言葉にできない並び替え方針をズバリ当てる仕組みです。 |
-
-### 開発・システム連携まわりの用語
-
-| 略語・用語 | 読み方（カタカナ） | わかりやすい解説 |
-| :--- | :--- | :--- |
-| **CLI** | シーエルアイ | *Command Line Interface* の略。画面のボタンをクリックするのではなく、黒い画面（ターミナル）に文字のコマンド（例：`sys1-find`）を打ち込んで操作する仕組みです。 |
-| **API** | エーピーアイ | *Application Programming Interface* の略。プログラム同士が会話するための窓口（ルール）のことです。 |
-| **MCP** | エムシーピー | *Model Context Protocol* の略。Claude Code や Cursor などの AI エージェントに、外部の便利な道具（検索機能など）を簡単に接続するための共通ルールです。 |
-| **JSON** | ジェイソン | *JavaScript Object Notation* の略。人間にもプログラムにも読みやすい、データ交換用のテキスト形式（`{"key": "value"}` のような形）です。 |
-| **JSON-RPC** | ジェイソン・アールピーシー | JSON を使って「この機能を実行して」「結果を返して」とやり取りする通信ルールのことです。MCP の裏側で使われています。 |
-| **stdio** | スタンダード・アイオー / エスティディアイオー | *Standard Input/Output*（標準入出力）の略。ネットワーク経由ではなく、パソコン内部でプログラム同士が直接文字のデータをやり取りする一番シンプルで高速な方法です。 |
-| **VRAM** | ブイラム | *Video RAM* の略。グラフィックボード（GPU）に載っている専用の高速なメモリのことです。ローカルで AI を動かすときはこの容量が重要になります。 |
-| **bf16** | ビーエフじゅうろく | *Brain Floating Point 16* の略。AI の計算を少し軽量化して、メモリ（VRAM）を節約しながら速く動かすための数値形式です。 |
-| **CI** | シーアイ | *Continuous Integration*（継続的インテグレーション）の略。プログラムを変更するたびに、自動でテストを実行して壊れていないか見張ってくれる仕組み（GitHub Actions など）です。 |
-| **DOI** | ディーオーアイ | *Digital Object Identifier* の略。論文や研究データに付けられる「インターネット上の永久住所（識別番号）」のことです。URL が変わっても、DOI があればずっと論文にたどり着けます。 |
+| **SPRT** | エスピイアールティ | *Sequential Probability Ratio Test*（逐次確率比検定）。データを 1 個ずつ見ながら「当たりかハズレか」を統計的に判定し、確信が持てた瞬間に途中で打ち切るブレーキです。 |
+| **Beta 密度比** | ベータみつどひ | 0〜1 の連続確率を統計的に正しく積み上げる計算式。SPRT の誤打ち切り保証を保つために使います。 |
+| **HodgeRank** | ホッジランク | 「A は B より前、B は C より前…」というペア比較から、全体の総合順位を数学的に計算する手法です。 |
+| **Open-Set** | オープンセット | 「既存フォルダのどれにも当てはまらない異物（ゴミ・個人メモ・機密）」が混ざってくる前提。無理に押し込まず専用ゲートで弾きます。 |
+| **Conformal 校正** | コンフォーマルこうせい | 過去の正解ラベル付き実績から「誤承認（ダメな案件をうっかり通す確率）が $\alpha$ 以下になる安全な閾値」を数学的に逆算する手法です（$\alpha=0.05$ なら最低 19 件必要）。 |
+| **fail-closed** | フェイルクローズド | 根拠不足・校正不足・モデル非対応・機密検出など少しでも不安があれば「自動で通さず安全側に止める（DEFER）」設計原則です。 |
+| **Trust Certificate** | トラスト・サーティフィケート | 承認ゲートが「なぜその判断をしたか・どの規程と校正閾値を使ったか」を記録した監査用 JSON 証明書です。 |
+| **Dry-run / Undo** | ドライラン / アンドゥ | 最初は変更せずプレビューだけ見るのが Dry-run、適用後に 1 コマンドで元へ戻すのが Undo です。 |
+| **derived_from DAG** | デライブド・フロム・ダグ | 元のスクショや記録から作られた要約・抽出事実の親子関係グラフ。`purge` はこの子孫を漏れなく物理削除します。 |
 
 ---
 
-## 7. よくある質問（困ったときは）
+## 8. よくある質問（困ったときは）
 
-- **`sys1-find` コマンドが見つからないと言われます**
-  Python のスクリプトフォルダにパスが通っていない可能性があります。代わりに `py -m systemone_pathfinder.cli`（または `python -m systemone_pathfinder.cli`）で同じように実行できます。
+- **`sys1` / `sys1-find` コマンドが見つからないと言われます**
+  Python のスクリプトフォルダにパスが通っていない可能性があります。`py -m systemone_pathfinder.sys1_cli doctor` のように `-m` で直接実行できます。
 - **「`API request failed`」などのエラーが出ます**
-  `.env` ファイルが **今コマンドを実行しているフォルダ（カレントディレクトリ）** にあるか確認してください。別のフォルダから `sys1-find` を実行する場合は、環境変数として設定しておくとどこからでも読み込まれます。
-- **フォルダ探索で、存在するはずのファイルが見つかりません（`--sprt` 使用時）**
-  SPRT は「ハズレが続く」と探索を打ち切るブレーキです。確実に引き返したい場合は `--sprt` を外して実行してみてください。
+  `.env` ファイルが作業ディレクトリにあるか確認し、`sys1 doctor --check-health` で接続先とモデル名を確認してください。
+- **`gate_evaluate` がいつも `DEFER` になります**
+  次のいずれかです（`ux_summary` と `reasons` に理由が出ます）：① `live=true` を付けていない、② アドホック L0 または L1 Shadow 状態（未校正）、③ 校正サンプルが $n_{\min}(\alpha)$ 未満、④ `strict_privacy` でクラウドモデルへ接続しようとした。`sys1-gate trust-report --bundle <file>` で不足条件を確認できます。
+- **フォルダ探索で存在するはずのファイルが見つかりません（`--sprt` 使用時）**
+  SPRT はハズレが続くと早期打ち切りするブレーキです。確実に引き返したい場合は `--sprt` を外して実行してみてください。

@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Sequence
 
 from .binary_bayes import ProbabilisticBinarySearch
+from .capabilities import infer_model_capabilities
 from .config import PathfinderConfig, ProviderName, load_config, load_stage3_config, load_stage3_options
 from .criterion_elicitor import CriterionElicitor
 from .decision_filing import DecisionFiler, FolderTreeAdapter
@@ -31,6 +32,7 @@ from .mcp_server import (
     DEFAULT_SORT_HYPOTHESES,
     load_git_commits,
     load_markdown_sections,
+    resolve_triage_thresholds,
     run_stdio_server,
 )
 from .prerag_curator import PreRAGCurator
@@ -41,8 +43,9 @@ from .ux_ops import (
     apply_filing_plan,
     format_curation_plan_friendly,
     format_filing_plan_friendly,
+    format_skipped_media_note,
     format_sort_plan_friendly,
-    load_directory_items,
+    load_directory_items_report,
     undo_last_transaction,
 )
 
@@ -112,6 +115,18 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_tree.add_argument("--beam-width", type=int, default=None, help="ヒープ保持上限")
     p_tree.add_argument("--sprt", action="store_true", help="保守的 Beta 密度比 SPRT 早期打ち切りを有効化")
+    p_tree.add_argument(
+        "--sprt-leaf-only",
+        action="store_true",
+        default=None,
+        help="SPRT を葉ノード観測のみに限定する（視覚探索時は --sprt と併用で自動有効）",
+    )
+    p_tree.add_argument(
+        "--include-media",
+        choices=["auto", "true", "false"],
+        default="false",
+        help="ネイティブ視覚探索（auto: マルチモーダル Decider 連動 / true: 強制 / false: テキストのみ）",
+    )
     _add_common_provider_args(p_tree)
 
     # 2. bisect
@@ -128,6 +143,17 @@ def build_parser() -> argparse.ArgumentParser:
         choices=["point", "transition"],
         default="point",
         help="point: 単一点イベント探索 / transition: 単調状態の初回変化点 (git bisect) 探索",
+    )
+    p_bisect.add_argument(
+        "--reprobe-votes",
+        type=int,
+        default=1,
+        help="transition モード時のピボット多数決反復回数（既定: 1）",
+    )
+    p_bisect.add_argument(
+        "--symmetric-confirm",
+        action="store_true",
+        help="transition モード時の前後対称確認を有効化",
     )
     _add_common_provider_args(p_bisect)
 
@@ -147,6 +173,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_sort.add_argument("--recursive", action="store_true", help="サブディレクトリも含める")
     p_sort.add_argument("--max-files", type=int, default=30, help="最大対象ファイル数")
+    p_sort.add_argument(
+        "--include-media",
+        choices=["auto", "true", "false"],
+        default="false",
+        help="ネイティブ視覚ソート（auto: マルチモーダル Decider 連動 / true: 強制 / false: テキストのみ）",
+    )
     _add_common_provider_args(p_sort)
 
     # 4. triage (Phase 7 親切 UX: デフォルト Dry-run & Undo 対応)
@@ -162,6 +194,14 @@ def build_parser() -> argparse.ArgumentParser:
     p_triage.add_argument("--apply", action="store_true", help="確認後に確信度の高い候補のみ実際に移動する（Undo ログ記録）")
     p_triage.add_argument("--journal", type=Path, default=Path(".sys1_undo_log.json"), help="Undo 復元ログの保存先")
     p_triage.add_argument("--max-files", type=int, default=30, help="最大処理ファイル数")
+    p_triage.add_argument(
+        "--include-media",
+        choices=["auto", "true", "false"],
+        default="false",
+        help="ネイティブ視覚仕訳（auto: マルチモーダル Decider 連動 / true: 強制 / false: テキストのみ）",
+    )
+    p_triage.add_argument("--tau-accept", type=float, default=None, help="受理閾値上書き（未指定: 視覚 0.95 / テキスト 0.60）")
+    p_triage.add_argument("--tau-reject", type=float, default=None, help="棄却閾値上書き（未指定: 視覚 0.05 / テキスト 0.40）")
     _add_common_provider_args(p_triage)
 
     # 5. undo (Phase 7 安心ロールバック)
@@ -203,6 +243,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--stage3-symmetric",
         action="store_true",
         help="Stage 3 の対称評価（位置バイアス緩和）を有効化",
+    )
+    p_curate.add_argument(
+        "--include-media",
+        choices=["auto", "true", "false"],
+        default="false",
+        help="ネイティブ視覚 Pre-RAG（auto: マルチモーダル Decider 連動 / true: 強制 / false: テキストのみ）",
     )
     _add_common_provider_args(p_curate)
 
@@ -275,15 +321,23 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0 if ok else 2
 
     if args.command == "tree":
+        caps = infer_model_capabilities(cfg.provider, cfg.model, cfg.endpoint)
+        use_media = args.include_media == "true" or (
+            args.include_media == "auto" and caps.is_multimodal
+        )
+        effective_sprt_leaf_only = (
+            bool(args.sprt_leaf_only) if args.sprt_leaf_only is not None else bool(use_media)
+        )
         sprt = (
             SPRTMonitor(theta0=0.35, theta1=0.55, alpha=0.05, beta=0.10, mode="beta_density")
             if args.sprt
             else None
         )
         root = args.root.resolve()
+        adapter_t = FileSystemTreeAdapter(root, include_media=use_media)
         finder = Pathfinder(
             client=client,
-            adapter=FileSystemTreeAdapter(root),
+            adapter=adapter_t,
             temperature=cfg.temperature,
             prob_epsilon=cfg.prob_epsilon,
             stop_threshold=cfg.stop_threshold,
@@ -292,6 +346,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             scoring_mode=args.scoring_mode,
             beam_width=args.beam_width,
             sprt_monitor=sprt,
+            sprt_leaf_only=effective_sprt_leaf_only,
+            sprt_min_observations=4,
         )
         res = finder.search(query=args.query, root_id=str(root), top_k=args.top_k)
         out = {
@@ -302,6 +358,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             "api_calls": res.api_calls,
             "total_latency_ms": round(res.total_latency_ms, 1),
             "stopped_by_sprt": res.stopped_by_sprt,
+            "sprt_leaf_only": effective_sprt_leaf_only,
+            "include_media": args.include_media,
+            "media_loaded": use_media,
+            "skipped_low_resolution": list(getattr(adapter_t, "skipped_low_res", [])),
             "targets": [
                 {
                     "path": t.node.node_id,
@@ -319,7 +379,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 f"Query: {res.query}\n"
                 f"Stats: provider={cfg.provider}, expansions={res.expansions}, "
                 f"leaf_checks={res.leaf_checks}, api_calls={res.api_calls}, "
-                f"latency={res.total_latency_ms:.1f} ms, stopped_by_sprt={res.stopped_by_sprt}"
+                f"latency={res.total_latency_ms:.1f} ms, stopped_by_sprt={res.stopped_by_sprt}, "
+                f"media_loaded={use_media}"
             )
             if not res.targets:
                 print("Result: No target reached stop_threshold.")
@@ -335,38 +396,57 @@ def main(argv: Sequence[str] | None = None) -> int:
         if not items_b:
             print("No ordered entries found.", file=sys.stderr)
             return 1
-        pbs = ProbabilisticBinarySearch(client=client, max_steps=args.max_steps, mode=args.mode)
-        res = pbs.search(query=args.query, items=items_b, labels=labels)
+        pbs = ProbabilisticBinarySearch(
+            client=client,
+            max_steps=args.max_steps,
+            mode=args.mode,
+            reprobe_votes=args.reprobe_votes,
+            symmetric_confirm=bool(args.symmetric_confirm),
+        )
+        b_res = pbs.search(query=args.query, items=items_b, labels=labels)
         out = {
-            "query": res.query,
+            "query": b_res.query,
             "provider": cfg.provider,
             "total_items": len(items_b),
-            "best_index": res.best_index,
-            "best_label": res.best_label,
-            "confidence": round(res.confidence, 4),
-            "steps": res.steps,
-            "stopped_by_direct_hit": res.stopped_by_direct_hit,
-            "total_latency_ms": round(res.total_latency_ms, 1),
+            "mode": args.mode,
+            "reprobe_votes": args.reprobe_votes,
+            "symmetric_confirm": bool(args.symmetric_confirm),
+            "best_index": b_res.best_index,
+            "best_label": b_res.best_label,
+            "confidence": round(b_res.confidence, 4),
+            "steps": b_res.steps,
+            "stopped_by_direct_hit": b_res.stopped_by_direct_hit,
+            "total_latency_ms": round(b_res.total_latency_ms, 1),
         }
         if args.json:
             print(json.dumps(out, ensure_ascii=False, indent=2))
         else:
             print(
-                f"Query: {res.query}\n"
-                f"Best:  [{res.best_index + 1}/{len(items_b)}] {res.best_label} "
-                f"(conf={res.confidence:.4f}, steps={res.steps}, direct_hit={res.stopped_by_direct_hit}, "
-                f"latency={res.total_latency_ms:.1f} ms)"
+                f"Query: {b_res.query}\n"
+                f"Best:  [{b_res.best_index + 1}/{len(items_b)}] {b_res.best_label} "
+                f"(conf={b_res.confidence:.4f}, steps={b_res.steps}, direct_hit={b_res.stopped_by_direct_hit}, "
+                f"latency={b_res.total_latency_ms:.1f} ms)"
             )
         return 0
 
     if args.command == "sort":
-        items = load_directory_items(args.dir, recursive=args.recursive, max_files=args.max_files)
+        caps = infer_model_capabilities(cfg.provider, cfg.model, cfg.endpoint)
+        items, media_report = load_directory_items_report(
+            args.dir,
+            recursive=args.recursive,
+            max_files=args.max_files,
+            include_media=args.include_media,
+            capabilities=caps,
+        )
+        skipped_note = format_skipped_media_note(media_report["skipped_media"])
         if not items:
-            print(f"並び替え可能なテキストファイルが見つかりませんでした: {args.dir}", file=sys.stderr)
+            print(f"並び替え可能なファイルが見つかりませんでした: {args.dir}", file=sys.stderr)
+            if skipped_note:
+                print(skipped_note, file=sys.stderr)
             return 1
 
         criterion = args.criterion
-        anchors = ()
+        anchors: tuple[tuple[str, bool], ...] = ()
         if args.wizard:
             print("🧭 2 択ウィザードを開始します（2〜3 問答えるだけで並び替え方針が決まります）。")
 
@@ -391,29 +471,61 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(f"\n✅ 特定された並び替え方針: {criterion}\n")
 
         sorter = DecisionSorter(client=client, max_api_calls=300, adaptive_stage2_ratio=3.0, seed=42)
-        plan = sorter.sort(items, criterion=criterion, anchor_examples=anchors)
+        sort_plan = sorter.sort(items, criterion=criterion, anchor_examples=anchors)
         if args.json:
-            print(json.dumps(plan.to_dict(), ensure_ascii=False, indent=2))
+            payload_s = sort_plan.to_dict()
+            payload_s["media_report"] = media_report
+            print(json.dumps(payload_s, ensure_ascii=False, indent=2))
         else:
-            print(format_sort_plan_friendly(plan, items))
+            print(format_sort_plan_friendly(sort_plan, items))
+            if skipped_note:
+                print(skipped_note)
         return 0
 
     if args.command == "triage":
         inbox = args.inbox.resolve()
         target = args.target.resolve()
-        items = load_directory_items(inbox, recursive=False, max_files=args.max_files)
+        caps = infer_model_capabilities(cfg.provider, cfg.model, cfg.endpoint)
+        items, media_report = load_directory_items_report(
+            inbox,
+            recursive=False,
+            max_files=args.max_files,
+            include_media=args.include_media,
+            capabilities=caps,
+        )
+        skipped_note = format_skipped_media_note(media_report["skipped_media"])
         if not items:
             print(f"仕訳対象ファイルが見つかりませんでした: {inbox}", file=sys.stderr)
+            if skipped_note:
+                print(skipped_note, file=sys.stderr)
             return 1
 
+        tau_accept, tau_reject, thr_mode = resolve_triage_thresholds(
+            items,
+            tau_accept=args.tau_accept,
+            tau_reject=args.tau_reject,
+        )
         adapter = FolderTreeAdapter.from_filesystem(target, view_mode="view_b_folder_summary")
-        filer = DecisionFiler(client=client, adapter=adapter, top_m=3, tau_accept=0.60, tau_reject=0.40, max_api_calls=400)
-        plan = filer.file_items(items, root_id=str(target), criterion=args.criterion)
-        applied = apply_filing_plan(plan, journal_path=args.journal.resolve()) if args.apply else None
+        filer = DecisionFiler(
+            client=client,
+            adapter=adapter,
+            top_m=3,
+            tau_accept=tau_accept,
+            tau_reject=tau_reject,
+            max_api_calls=400,
+        )
+        filing_plan = filer.file_items(items, root_id=str(target), criterion=args.criterion)
+        applied = apply_filing_plan(filing_plan, journal_path=args.journal.resolve()) if args.apply else None
 
         if args.json:
-            payload = plan.to_dict()
+            payload = filing_plan.to_dict()
             payload["applied"] = bool(args.apply)
+            payload["effective_thresholds"] = {
+                "tau_accept": tau_accept,
+                "tau_reject": tau_reject,
+                "mode": thr_mode,
+            }
+            payload["media_report"] = media_report
             if applied:
                 payload["transaction"] = {
                     "transaction_id": applied.transaction_id,
@@ -422,13 +534,25 @@ def main(argv: Sequence[str] | None = None) -> int:
                 }
             print(json.dumps(payload, ensure_ascii=False, indent=2))
         else:
-            print(format_filing_plan_friendly(plan, items, target_root=target, applied=applied))
+            print(format_filing_plan_friendly(filing_plan, items, target_root=target, applied=applied))
+            if skipped_note:
+                print(skipped_note)
         return 0
 
     if args.command == "curate":
-        items = load_directory_items(args.dir, recursive=args.recursive, max_files=args.max_files)
+        caps = infer_model_capabilities(cfg.provider, cfg.model, cfg.endpoint)
+        items, media_report = load_directory_items_report(
+            args.dir,
+            recursive=args.recursive,
+            max_files=args.max_files,
+            include_media=args.include_media,
+            capabilities=caps,
+        )
+        skipped_note = format_skipped_media_note(media_report["skipped_media"])
         if not items:
             print(f"キュレーション対象文書が見つかりませんでした: {args.dir}", file=sys.stderr)
+            if skipped_note:
+                print(skipped_note, file=sys.stderr)
             return 1
 
         # Hybrid Pre-RAG (Issue #10): 引数 > .env の順で Stage 3 を解決する（os.environ は変更しない）
@@ -452,8 +576,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             stage3_escalation_mode=stage3_escalation,
             stage3_symmetric_eval=stage3_symmetric,
         )
-        plan = curator.curate(items, policy=args.policy)
-        payload = plan.to_dict()
+        curation_plan = curator.curate(items, policy=args.policy)
+        payload = curation_plan.to_dict()
+        payload["media_report"] = media_report
         if args.out_manifest is not None:
             out_path = args.out_manifest.resolve()
             out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -462,7 +587,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.json:
             print(json.dumps(payload, ensure_ascii=False, indent=2))
         else:
-            print(format_curation_plan_friendly(plan))
+            print(format_curation_plan_friendly(curation_plan))
+            if skipped_note:
+                print(skipped_note)
             if args.out_manifest is not None:
                 print(f"💾 マニフェストを保存しました: {args.out_manifest.resolve()}")
         return 0

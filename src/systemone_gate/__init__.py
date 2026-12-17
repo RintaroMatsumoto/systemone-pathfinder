@@ -66,7 +66,15 @@ from .memory_bridge import (
     undo_last_apply,
 )
 
-__version__ = "0.7.0"
+from .ops import (
+    GateOpsError,
+    build_bundle_from_criteria,
+    calibrate_bundle,
+    evaluate_adhoc_criteria,
+    init_bundle,
+)
+
+__version__ = "0.8.0"
 
 __all__ = [
     "AuditDriftMonitor",
@@ -78,6 +86,7 @@ __all__ = [
     "EscalationMode",
     "GateBundle",
     "GateDecision",
+    "GateOpsError",
     "GateRequest",
     "Gatekeeper",
     "InsufficientCalibrationError",
@@ -95,10 +104,12 @@ __all__ = [
     "active_evidence_entries",
     "apply_to_store",
     "assert_calibration_size",
+    "build_bundle_from_criteria",
     "build_live_oracle_fn",
     "build_manifest_decisions",
     "build_teach_entry",
     "build_trust_manifest",
+    "calibrate_bundle",
     "can_auto_decide",
     "canonical_json",
     "compute_bundle_hash",
@@ -107,10 +118,12 @@ __all__ = [
     "demote",
     "detect_contradiction",
     "empirical_far",
+    "evaluate_adhoc_criteria",
     "evaluate_threshold",
     "finalize_bundle",
     "fit_conformal_threshold",
     "format_gate_decision_friendly",
+    "init_bundle",
     "localize_transition",
     "max_admissible_false_approvals",
     "n_min",

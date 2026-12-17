@@ -149,7 +149,17 @@ class TestGateMcpServer(unittest.TestCase):
 
     def test_tools_schema_and_descriptions(self) -> None:
         names = [t["name"] for t in TOOLS_SCHEMA]
-        self.assertEqual(names, ["gate_evaluate", "gate_teach", "gate_trust_report", "gate_undo"])
+        self.assertEqual(
+            names,
+            [
+                "gate_init_bundle",
+                "gate_evaluate",
+                "gate_calibrate",
+                "gate_teach",
+                "gate_trust_report",
+                "gate_undo",
+            ],
+        )
         for tool in TOOLS_SCHEMA:
             desc = tool["description"].lower()
             for kw in ("purpose", "inputs", "outputs", "constraints", "errors", "example"):
@@ -162,7 +172,7 @@ class TestGateMcpServer(unittest.TestCase):
         self.assertEqual(init["result"]["serverInfo"]["name"], "systemone-gate")
         listed = handle_jsonrpc_message({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
         assert listed is not None
-        self.assertEqual(len(listed["result"]["tools"]), 4)
+        self.assertEqual(len(listed["result"]["tools"]), 6)
         with tempfile.TemporaryDirectory() as tmp:
             tmp_p = Path(tmp)
             b = tmp_p / "bundle.json"
@@ -210,7 +220,7 @@ class TestGateMcpServer(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr.decode("utf-8", errors="replace"))
         out_lines = [json.loads(x) for x in proc.stdout.decode("utf-8").splitlines() if x.strip()]
         self.assertEqual(out_lines[0]["result"]["serverInfo"]["name"], "systemone-gate")
-        self.assertEqual(len(out_lines[1]["result"]["tools"]), 4)
+        self.assertEqual(len(out_lines[1]["result"]["tools"]), 6)
 
     def test_skill_file_exists(self) -> None:
         skill = ROOT / ".agents" / "skills" / "decision-gatekeeper" / "SKILL.md"

@@ -1,4 +1,4 @@
-# System 1 Pathfinder v0.7.0（日本語ガイド）
+# System 1 Pathfinder v0.8.0（日本語ガイド）
 
 [English README](README.md) | [論文1 (DOI: 10.5281/zenodo.24972909)](https://doi.org/10.5281/zenodo.24972909) | [論文2 (DOI: 10.5281/zenodo.25001970)](https://doi.org/10.5281/zenodo.25001970) | [論文3 (DOI: 10.5281/zenodo.25267409)](https://doi.org/10.5281/zenodo.25267409) | [論文4 (DOI: 10.5281/zenodo.25314795)](https://doi.org/10.5281/zenodo.25314795) | [論文5 (DOI: 10.5281/zenodo.25317402)](https://doi.org/10.5281/zenodo.25317402) | [論文6 (DOI: 10.5281/zenodo.25331938)](https://doi.org/10.5281/zenodo.25331938) | [マニュアル＆用語解説](docs/USER_MANUAL_ja.md)
 
@@ -8,7 +8,7 @@
 
 ---
 
-## できること（v0.7.0・統合 MCP `sys1 mcp` / 4 象限診断 `sys1 doctor` / マルチモーダル睡眠記憶・ネイティブ視覚対応）
+## できること（v0.8.0・統合 20 ツール MCP `sys1 mcp` / Gatekeeper 自然文オンボーディング・校正昇格 / 全書込み Dry-run＋Undo 統一）
 
 ```mermaid
 flowchart LR
@@ -26,9 +26,9 @@ flowchart LR
 | 日付なしメモを本文で並べる | `sys1-sort`（`--wizard` 付き）<br>MCP: `sort_documents`, `suggest_criterion_questions` | タイトルや更新日時が不揃いでも、本文の前後関係で整列。2 択に 2〜3 回答えるだけで方針も特定。 |
 | ゴミを混ぜずにフォルダ仕訳 | `sys1-triage` / `sys1-find undo`<br>MCP: `triage_files`, `apply_triage_moves`, `undo_triage` | 個人メモや機密文書は既存フォルダへ押し込まない（誤配置 0%）。最初は動かさないプレビュー＋ワンコマンド復元。 |
 | RAG DB 構築前のお掃除 | `sys1-curate`<br>MCP: `curate_for_rag` | `企画書_最終.docx` と `企画書_最終_修正.docx` だらけの資料から真の最新版だけを厳選。旧版汚染は 65%→5%、DB サイズは 71% 削減（元ファイルは削除しません）。 |
-| エージェント記憶の睡眠整理（v0.7.0） | `sys1-memory`<br>MCP: `curate_memory`, `memory_manifest`, `undo_memory`, `purge_memory` | 長期運用で溜まった記憶の重複・ノイズ・機密をローカル除外し、最新版を非破壊マニフェスト＋Undo で整理。v0.7.0 ではスクリーンショット/PDF のマルチモーダル記憶（`include_media="auto"\|"true"\|"false"`）、連続同一フレーム圧縮、到着順メタデータ対視覚比較、堅牢化 `transition` Bisect、`derived_from` DAG ごとの物理削除 `purge_memory`（既定 dry-run・復元不可）を追加。 |
-| 添付画像・PDF の承認ゲート | `sys1-gate`<br>MCP: `gate_evaluate`, `gate_teach`, `gate_trust_report`, `gate_undo` | 非対称 Conformal 誤承認率上界・Trust Certificate・fail-closed 機密境界・SPRT 自動降格（規程改定後の誤承認 80→28）を備えた 4 層承認ゲート。 |
-| 画像・PDF も含めた探索・仕訳・Pre-RAG（v0.6.1） | MCP: `search_tree`, `sort_documents`, `triage_files`, `curate_for_rag` に `include_media="auto"`<br>`sys1 doctor` | マルチモーダル Decider（`gemini-decision-2` 等）なら PNG（長辺 512 px 以上）/PDF をネイティブ処理。テキスト専用 Decider では `skipped_media` を明示して安全にテキスト専用フォールバック（詳細は [docs/30_paper5_benchmark_report.md](docs/30_paper5_benchmark_report.md)）。 |
+| エージェント記憶の睡眠整理（v0.8.0） | `sys1-memory`<br>MCP: `curate_memory`, `memory_manifest`, `undo_memory`, `purge_memory` | 長期運用で溜まった記憶の重複・ノイズ・機密をローカル除外し、最新版を非破壊マニフェスト＋Undo で整理。`store_dir` / `--store` 指定時も既定 Dry-run プレビューに統一し、マルチモーダル記憶（`include_media="auto"\|"true"\|"false"`）や `derived_from` DAG 完全削除 `purge_memory` を安全に運用可能。 |
+| 添付画像・PDF の承認ゲート（v0.8.0） | `sys1-gate`<br>MCP: `gate_init_bundle`, `gate_evaluate`, `gate_calibrate`, `gate_teach`, `gate_trust_report`, `gate_undo` | バンドル不要の **L0 お試しチェック**（`--criteria`＋`--attach receipt.jpg`）、自然文からの署名済みバンドル生成（`gate_init_bundle`）、実績ラベル＋赤入れ根拠からの Conformal 校正・L2 自動承認昇格（`gate_calibrate`）、Trust Certificate、fail-closed 機密境界、SPRT 自動降格（規程改定後の誤承認 80→28）を一気通貫で提供。 |
+| 画像・PDF も含めた探索・仕訳・Pre-RAG（v0.8.0） | CLI (`--include-media auto`) / MCP (`include_media="auto"`): `search_tree`, `sort_documents`, `triage_files`, `curate_for_rag` | マルチモーダル Decider（`gemini-decision-2` 等）なら PNG（長辺 512 px 以上）/PDF をネイティブ処理。視覚仕訳は Paper 5 v1.1 校正閾値（`0.95/0.05`）、視覚 SPRT は葉限定モードへ自動適用。テキスト専用 Decider では `skipped_media` を明示して安全にフォールバック（[docs/30b_paper5_v11_benchmark_report.md](docs/30b_paper5_v11_benchmark_report.md)）。 |
 
 ---
 

@@ -1,4 +1,4 @@
-"""System 1 統合 MCP stdio ゲートウェイ（v0.7.0、外部依存ゼロ）。
+"""System 1 統合 MCP stdio ゲートウェイ（v0.8.0、外部依存ゼロ）。
 
 3 つに分かれていた MCP サーバー（``sys1-find mcp`` / ``sys1-memory mcp`` / ``sys1-gate mcp``）を
 単一サーバー ``sys1 mcp`` として統合し、先頭に能力診断ツール ``sys1_capabilities`` を提供する。
@@ -24,7 +24,7 @@ from .mcp_server import (
 from .providers import create_client, create_stage3_client
 
 MCP_PROTOCOL_VERSION = "2024-11-05"
-SERVER_INFO = {"name": "systemone", "version": "0.7.0"}
+SERVER_INFO = {"name": "systemone", "version": "0.8.0"}
 ALL_PROFILES: Tuple[str, ...] = ("core", "memory", "gate")
 
 CAPABILITIES_TOOL_SCHEMA: Dict[str, Any] = {
@@ -159,12 +159,12 @@ def execute_unified_tool(
     if target == "memory":
         from systemone_memory.mcp_server import execute_tool as execute_memory_tool
 
-        return execute_memory_tool(name, arguments)
+        return execute_memory_tool(name, arguments, cfg=cfg)
 
     if target == "gate":
         from systemone_gate.mcp_server import execute_tool as execute_gate_tool
 
-        return execute_gate_tool(name, arguments)
+        return execute_gate_tool(name, arguments, cfg=cfg)
 
     raise ValueError(f"Unknown dispatch target: {target}")
 

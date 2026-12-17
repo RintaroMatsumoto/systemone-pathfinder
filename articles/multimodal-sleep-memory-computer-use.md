@@ -91,8 +91,8 @@ sys1 doctor --caller-modalities text,image,pdf
 sys1-memory curate --dir ./agent_memory --include-media auto --temporal-mode metadata_only --out-manifest ./manifest.json
 
 # 機密スクショとその derived_from 派生要約を一括物理削除（既定 dry-run、--apply で不可逆実行）
-sys1-memory purge --store ./memory_store --id screen_secret_001 --json
-sys1-memory purge --store ./memory_store --id screen_secret_001 --apply --json
+sys1-memory purge --store ./memory_store --entry-id screen_secret_001 --json
+sys1-memory purge --store ./memory_store --entry-id screen_secret_001 --apply --json
 
 # 統合 MCP サーバー（18 ツール: purge_memory 追加済み）
 sys1 mcp --profiles all

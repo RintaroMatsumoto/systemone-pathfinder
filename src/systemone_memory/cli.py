@@ -3,7 +3,7 @@
 
 使い方:
     sys1-memory curate --dir ./memory --out-manifest ./manifest.json
-    sys1-memory curate --dir ./memory --store ./memory_store --json
+    sys1-memory curate --dir ./memory --store ./memory_store [--apply] --json
     sys1-memory manifest --path ./manifest.json
     sys1-memory undo --store ./memory_store
     sys1-memory purge --store ./memory_store --entry-id <id> [--dry-run|--apply] [--json]
@@ -83,21 +83,26 @@ def _curate(args: argparse.Namespace) -> int:
         }
     )
     payload: Dict[str, Any] = {
+        "dry_run": True if (args.store is None or not args.apply) else False,
         "stats": res.stats,
         "manifest": res.manifest.to_dict(),
         "reasons": res.reasons,
         "implicit_contradiction_candidates": [list(p) for p in res.implicit_contradiction_candidates],
     }
     if args.store is not None:
-        store = FileMemoryStore(args.store)
-        existing = {e.id for e in store.list_entries(include_inactive=True)}
-        for e in entries:
-            if e.id not in existing:
-                store.put(e)
-        res.manifest.revision = int(
-            json.loads((args.store / "manifest.json").read_text(encoding="utf-8"))["revision"]
-        )
-        payload["applied"] = store.apply(res.manifest)
+        if args.apply:
+            store = FileMemoryStore(args.store)
+            existing = {e.id for e in store.list_entries(include_inactive=True)}
+            for e in entries:
+                if e.id not in existing:
+                    store.put(e)
+            res.manifest.revision = int(
+                json.loads((args.store / "manifest.json").read_text(encoding="utf-8"))["revision"]
+            )
+            payload["applied"] = store.apply(res.manifest)
+        else:
+            payload["would_apply_to_store"] = args.store.name
+            payload["note"] = "プレビューのみです。ストアへ適用するには --apply を付けて再実行してください。"
     if args.out_manifest is not None:
         args.out_manifest.parent.mkdir(parents=True, exist_ok=True)
         args.out_manifest.write_text(
@@ -112,6 +117,10 @@ def _curate(args: argparse.Namespace) -> int:
             f"（アーカイブ {s['archived']} / 除外 {s['excluded']}・クラスタ {s['cluster_count']}）"
         )
         print(f"Stage 2 呼出: {s['stage2_api_calls']} / Stage 3 ローカル: {s['stage3_local_api_calls']}")
+        if args.store is not None and not args.apply:
+            print("※ プレビューのみ（ストア未変更）。適用するには --apply を付けて再実行してください。")
+        elif args.store is not None and args.apply:
+            print(f"✅ ストア {args.store} へ適用しました（sys1-memory undo --store {args.store} で復元可能）。")
         if args.out_manifest is not None:
             print(f"マニフェスト: {args.out_manifest.resolve()}")
     return 0
@@ -168,7 +177,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     p_curate.add_argument("--no-recursive", action="store_true")
     p_curate.add_argument("--max-files", type=int, default=200)
     p_curate.add_argument("--out-manifest", type=Path, default=None)
-    p_curate.add_argument("--store", type=Path, default=None, help="マニフェストを適用する記憶ストア")
+    p_curate.add_argument("--store", type=Path, default=None, help="マニフェストを適用する記憶ストア（--apply 時のみ書込）")
+    p_curate.add_argument("--apply", action="store_true", help="--store 指定時に実際にストアへ適用する（既定はプレビューのみ）")
     p_curate.add_argument("--temporal-mode", choices=list(TEMPORAL_MODES), default="prompt", help="Stage 3 の時間メタデータ連携方式")
     p_curate.add_argument("--temporal-prior-weight", type=float, default=1.0, help="prompt_prior 時のログオッズ時間事前重み")
     p_curate.add_argument(

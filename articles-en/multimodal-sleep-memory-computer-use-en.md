@@ -87,8 +87,8 @@ sys1 doctor --caller-modalities text,image,pdf
 sys1-memory curate --dir ./agent_memory --include-media auto --temporal-mode metadata_only --out-manifest ./manifest.json
 
 # Physically purge a confidential screenshot and all derived_from summaries (dry-run by default; --apply is irreversible)
-sys1-memory purge --store ./memory_store --id screen_secret_001 --json
-sys1-memory purge --store ./memory_store --id screen_secret_001 --apply --json
+sys1-memory purge --store ./memory_store --entry-id screen_secret_001 --json
+sys1-memory purge --store ./memory_store --entry-id screen_secret_001 --apply --json
 
 # Unified 18-tool MCP stdio gateway (now includes purge_memory)
 sys1 mcp --profiles all

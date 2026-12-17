@@ -1,4 +1,4 @@
-"""外部依存ゼロの組み込み MCP (Model Context Protocol) stdio サーバー（v0.7.0）。
+"""外部依存ゼロの組み込み MCP (Model Context Protocol) stdio サーバー（v0.8.0、TDQS 6 次元準拠）。
 
 Claude Code / Cursor / OpenCode / Antigravity 等の MCP クライアントから
 `sys1-find mcp` として起動し、以下の 9 ツールを JSON-RPC 2.0 (stdio) で提供する
@@ -51,14 +51,39 @@ from .ux_ops import (
 )
 
 MCP_PROTOCOL_VERSION = "2024-11-05"
-SERVER_INFO = {"name": "systemone-pathfinder", "version": "0.7.0"}
+SERVER_INFO = {"name": "systemone-pathfinder", "version": "0.8.0"}
+
+DEFAULT_TEXT_TAU_ACCEPT = 0.60
+DEFAULT_TEXT_TAU_REJECT = 0.40
+DEFAULT_VISUAL_TAU_ACCEPT = 0.95
+DEFAULT_VISUAL_TAU_REJECT = 0.05
+
+
+def resolve_triage_thresholds(
+    items: List[Any],
+    tau_accept: float | None = None,
+    tau_reject: float | None = None,
+) -> Tuple[float, float, str]:
+    """テキスト既定 (0.60/0.40) と Paper 5 v1.1 視覚校正値 (0.95/0.05) を自動選択する。"""
+    has_visual = any(bool(getattr(it, "content_parts", ())) for it in items)
+    base_acc = DEFAULT_VISUAL_TAU_ACCEPT if has_visual else DEFAULT_TEXT_TAU_ACCEPT
+    base_rej = DEFAULT_VISUAL_TAU_REJECT if has_visual else DEFAULT_TEXT_TAU_REJECT
+    if tau_accept is not None or tau_reject is not None:
+        return (
+            float(tau_accept) if tau_accept is not None else base_acc,
+            float(tau_reject) if tau_reject is not None else base_rej,
+            "explicit",
+        )
+    return base_acc, base_rej, ("visual_calibrated" if has_visual else "text_default")
+
 
 _INCLUDE_MEDIA_SCHEMA: Dict[str, Any] = {
     "type": "string",
     "enum": ["auto", "true", "false"],
     "description": (
-        "v0.7.0 native visual support: 'auto' (default false here for backward compatibility: use 'auto' to "
-        "load PNG/PDF only when the active decider is multimodal), 'true' force-load media, or 'false' skip media."
+        "Native visual support: 'auto' loads PNG/PDF (>=512px) only when the active decider is multimodal "
+        "(text-only deciders safely fall back and report skipped_media), 'true' force-loads media, "
+        "'false' (default) skips media."
     ),
     "default": "false",
 }
@@ -80,14 +105,20 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
     {
         "name": "search_tree",
         "description": (
-            "Locate files in an unindexed local directory or documentation tree by topic, with no "
-            "Vector DB and no index build: a calibrated System 1 decision model scores folders and "
-            "files with -log(p) best-first search. READ-ONLY - returns candidate paths with "
-            "sufficiency scores and never modifies, moves or deletes files. Use it when you only "
-            "have a fuzzy description of what you are looking for; use sort_documents to ORDER a "
-            "known set of documents, bisect_history to find WHEN something changed in a timeline, "
-            "and plain glob/grep when you already know an exact filename or string. Returns the "
-            "ranked targets plus expansions and API-call counts."
+            "Purpose: locate files in an unindexed local directory or documentation tree by topic with no "
+            "Vector DB or index build, using calibrated -log(p) best-first search (and optional Modality-First "
+            "native PNG/PDF leaf inspection). Use sort_documents to order files, bisect_history to find when "
+            "something changed, and grep/glob when you know an exact string. "
+            "Inputs: query (natural-language topic), optional root (default '.'), top_k (default 1), scoring_mode "
+            "('normalized' default or 'noul_independent'), use_sprt (default false), sprt_leaf_only (optional; "
+            "auto-enabled when use_sprt=true with visual media to prevent visual R@1 collapse), and include_media "
+            "('auto'|'true'|'false', default 'false'). "
+            "Outputs: JSON with targets (path, label, cumulative_cost, sufficiency_prob), expansions, leaf_checks, "
+            "api_calls, sprt_leaf_only, skipped_low_resolution, and ux_summary. "
+            "Constraints: read-only, never modifies/moves/deletes files; images <512px are skipped and reported; "
+            "use English or bilingual queries on small local models (e.g. strands-decider-e2b). "
+            "Errors: missing directory or invalid include_media/scoring_mode raises ValueError. "
+            "Example: {\"query\":\"Beta-density SPRT\",\"root\":\".\",\"top_k\":2,\"include_media\":\"auto\"}."
         ),
         "annotations": {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False},
         "inputSchema": {
@@ -111,6 +142,13 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
                     "description": "Enable conservative Beta-density SPRT early stopping.",
                     "default": False,
                 },
+                "sprt_leaf_only": {
+                    "type": "boolean",
+                    "description": (
+                        "Optional override for leaf-only SPRT updates (default: auto-true when visual media is "
+                        "loaded to avoid Paper 5 visual R@1 collapse, false for text-only)."
+                    ),
+                },
                 "include_media": _INCLUDE_MEDIA_SCHEMA,
             },
             "required": ["query"],
@@ -119,15 +157,17 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
     {
         "name": "bisect_history",
         "description": (
-            "Find the moment an event happened in a timeline: an O(log N) Burnashev-Zigangirov "
-            "Bayesian binary search that asks a System 1 model 'does the event occur before or "
-            "after this point?'. Works on a chronological Markdown/text log (split by '## ' "
-            "headings; pass file_path) or on a Git commit history (pass git_repo, optionally "
-            "max_commits). READ-ONLY - only reads the file or git log. Use it for questions like "
-            "'when did the retry logic start failing'; use search_tree to find a file by content, "
-            "and grep / git log -S when you have an exact string to match. Provide one source: "
-            "file_path takes precedence over git_repo. Returns the identified index or commit, its "
-            "label, the posterior confidence and the questions asked."
+            "Purpose: find the moment an event or regression occurred in an ordered timeline via O(log N) "
+            "Burnashev-Zigangirov Bayesian binary search over a Markdown/text log ('## ' sections) or Git "
+            "commit history. Use search_tree for files by topic and grep/git log -S for exact strings. "
+            "Inputs: query (event or change point), EITHER file_path (takes precedence) OR git_repo, optional "
+            "max_commits (default 50), mode ('point' default or 'transition' for first change point), "
+            "reprobe_votes (default 1), and symmetric_confirm (default false). "
+            "Outputs: JSON with best_index, best_label, total_items, confidence, steps, stopped_by_direct_hit, "
+            "and ux_summary. "
+            "Constraints: read-only, never modifies git state or files. "
+            "Errors: missing both file_path and git_repo, missing file, or git log failure raises ValueError/RuntimeError. "
+            "Example: {\"query\":\"Switched to async HTTP client\",\"git_repo\":\".\",\"mode\":\"transition\"}."
         ),
         "annotations": {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False},
         "inputSchema": {
@@ -172,12 +212,15 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
     {
         "name": "health_check",
         "description": (
-            "Check the active Decision Model configuration and connectivity before running the "
-            "other tools (provider, model, endpoint reachability). READ-ONLY and side-effect "
-            "free; takes no arguments. Also returns a stage3_hybrid summary "
-            "(enabled / provider / model / healthy) for the optional Hybrid Pre-RAG escalation, "
-            "without exposing API keys or raw URL parameters. Returns "
-            "{provider, endpoint, model, healthy, stage3_hybrid}."
+            "Purpose: run a live connectivity ping against the configured System 1 decider and optional Stage 3 "
+            "hybrid backend. In the unified sys1 mcp gateway, prefer sys1_capabilities first for zero-network "
+            "4-quadrant inspection and call health_check (or sys1_capabilities with check_health=true) when you "
+            "specifically need a live endpoint ping. "
+            "Inputs: none ({}). "
+            "Outputs: JSON with provider, endpoint, model, healthy, stage3_hybrid, capabilities, and ux_summary. "
+            "Constraints: read-only, makes one live health check request, never exposes API keys or secrets. "
+            "Errors: unreachable endpoint returns healthy=false cleanly rather than crashing. "
+            "Example: {}."
         ),
         "annotations": {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False},
         "inputSchema": {"type": "object", "properties": {}},
@@ -185,12 +228,17 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
     {
         "name": "sort_documents",
         "description": (
-            "Sort unstructured text/Markdown files in a directory by their body content "
-            "(even when filenames and timestamps are messy or missing), using zero-output-token "
-            "System 1 relative comparison + HodgeRank. READ-ONLY: returns the ordering, a "
-            "human-friendly summary, and any ambiguous pairs for user review; nothing is renamed or moved. "
-            "Use it to ORDER a folder; to MOVE files into folders use triage_files, and to CLEAN a corpus "
-            "before RAG ingestion use curate_for_rag."
+            "Purpose: sort unstructured text/Markdown (and optional PNG/PDF) files in a directory by body "
+            "content causality or priority when filenames and timestamps are missing or messy, using Multi-Pivot "
+            "+ HodgeRank. Use suggest_criterion_questions first if the user's ordering criterion is vague; use "
+            "triage_files to move files and curate_for_rag to clean a RAG corpus. "
+            "Inputs: directory, criterion (natural-language ordering rule), optional recursive (default false), "
+            "max_files (default 30), and include_media ('auto'|'true'|'false', default 'false'). "
+            "Outputs: JSON with ordered plan, needs_user_clarification pairs, ux_summary, skipped_media, "
+            "media_report, and next_step_hint. "
+            "Constraints: read-only; never renames, moves, or modifies files. "
+            "Errors: missing directory or invalid include_media raises ValueError. "
+            "Example: {\"directory\":\"./notes\",\"criterion\":\"From prerequisite draft to latest revision\"}."
         ),
         "annotations": {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False},
         "inputSchema": {
@@ -211,12 +259,19 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
     {
         "name": "triage_files",
         "description": (
-            "Organize inbox files into an existing target folder hierarchy using two-layer Open-Set "
-            "classification (protects against junk/off-topic/confidential misfiling). "
-            "SAFE BY DEFAULT: dry-run preview only unless apply=true is explicitly passed, and every "
-            "applied move is logged for 1-click undo via undo_triage. MUTATES FILES only with apply=true. "
-            "After the user approves a preview, prefer apply_triage_moves (0 API calls) over re-running "
-            "this tool with apply=true."
+            "Purpose: organize unsorted inbox files (text and optional PNG/PDF) into an existing folder hierarchy "
+            "with Open-Set protection against junk, off-topic, and confidential misfiling. Automatically uses "
+            "Paper 5 v1.1 calibrated visual thresholds (0.95/0.05) when visual media is loaded and text defaults "
+            "(0.60/0.40) otherwise. "
+            "Inputs: inbox_dir, target_root, optional criterion, apply (default false = non-destructive preview), "
+            "journal_path (default '.sys1_undo_log.json'), max_files (default 30), include_media "
+            "('auto'|'true'|'false'), and optional tau_accept / tau_reject overrides. "
+            "Outputs: JSON with plan actions, ready_to_apply_moves, effective_thresholds, ux_summary, "
+            "skipped_media, transaction (when apply=true), and next_step_hint. "
+            "Constraints: safe dry-run preview by default; mutates files ONLY when apply=true; after user approves "
+            "a preview, prefer apply_triage_moves (0 API calls) over re-running triage_files with apply=true. "
+            "Errors: missing inbox_dir or target_root raises ValueError. "
+            "Example: {\"inbox_dir\":\"./downloads\",\"target_root\":\"./workspace\",\"apply\":false,\"include_media\":\"auto\"}."
         ),
         "annotations": {"readOnlyHint": False, "destructiveHint": True, "idempotentHint": False, "openWorldHint": False},
         "inputSchema": {
@@ -241,6 +296,14 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
                 },
                 "max_files": {"type": "integer", "description": "Maximum inbox files to inspect.", "default": 30},
                 "include_media": _INCLUDE_MEDIA_SCHEMA,
+                "tau_accept": {
+                    "type": "number",
+                    "description": "Optional Open-Set accept threshold override (auto: 0.95 visual / 0.60 text).",
+                },
+                "tau_reject": {
+                    "type": "number",
+                    "description": "Optional Open-Set reject threshold override (auto: 0.05 visual / 0.40 text).",
+                },
             },
             "required": ["inbox_dir", "target_root"],
         },
@@ -248,9 +311,14 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
     {
         "name": "undo_triage",
         "description": (
-            "Safely undo the most recent applied triage_files transaction and restore all moved files "
-            "to their original paths. MUTATES FILES (moves them back). Use it immediately after a wrong "
-            "apply; the transaction is consumed so each call reverts one batch."
+            "Purpose: revert the most recent applied triage_files / apply_triage_moves batch and restore all "
+            "moved files to their original paths. Use undo_memory for sleep-memory stores and gate_undo for "
+            "gatekeeper shadow/bundle/teach writes. "
+            "Inputs: optional journal_path (default '.sys1_undo_log.json'). "
+            "Outputs: JSON with ok, transaction_id, restored_count, message, and ux_summary. "
+            "Constraints: mutates filesystem (moves files back); consumes one transaction per call. "
+            "Errors: missing journal or empty history returns ok=false with a clear message. "
+            "Example: {\"journal_path\":\".sys1_undo_log.json\"}."
         ),
         "annotations": {"readOnlyHint": False, "destructiveHint": True, "idempotentHint": False, "openWorldHint": False},
         "inputSchema": {
@@ -267,10 +335,15 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
     {
         "name": "apply_triage_moves",
         "description": (
-            "Apply already-confirmed triage moves WITHOUT calling the model again (0 API calls). "
-            "Every move is recorded in the Undo journal, so undo_triage restores it. Use this after the "
-            "user approves a triage_files dry-run preview instead of moving files with mv/Move-Item. "
-            "MUTATES FILES. Invalid sources or destination directories are skipped and reported, never guessed."
+            "Purpose: execute user-confirmed triage moves from triage_files.ready_to_apply_moves with ZERO model "
+            "API calls while logging every move for 1-command rollback via undo_triage. Prefer this over shell "
+            "mv/Move-Item so the Undo journal stays intact. "
+            "Inputs: moves (list of {src, dst_dir}) and optional journal_path (default '.sys1_undo_log.json'). "
+            "Outputs: JSON with applied, transaction_id, moved_count, skipped_count, errors, plan, ux_summary, "
+            "and next_step_hint. "
+            "Constraints: mutates filesystem; invalid sources or destinations are skipped and reported, never guessed. "
+            "Errors: malformed arguments raise ValueError; per-file move issues are returned in errors[]. "
+            "Example: {\"moves\":[{\"src\":\"./inbox/a.md\",\"dst_dir\":\"./workspace/docs\"}]}."
         ),
         "annotations": {"readOnlyHint": False, "destructiveHint": True, "idempotentHint": False, "openWorldHint": False},
         "inputSchema": {
@@ -300,17 +373,21 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
     {
         "name": "curate_for_rag",
         "description": (
-            "Clean a messy folder BEFORE ingesting it into a RAG / Vector DB: drop blank files and "
-            "exact duplicates, filter junk / personal memos / confidential records with a System 1 "
-            "gate, cluster near-duplicate revisions without metadata, and mark the canonical latest "
-            "version of each topic. READ-ONLY - never deletes or moves source files; it returns a "
-            "manifest where each document is keep_latest, archive_stale (with superseded_by) or "
-            "exclude_noise, plus ux_summary / stats / next_step_hint. Use it before RAG ingestion; "
-            "use sort_documents for a plain ordering of one folder and triage_files to physically "
-            "move files into folders. Optional Hybrid Pre-RAG (configured via .env): Stage 2 stays "
-            "local while Stage 3 revision judging can escalate to a stronger model; "
-            "stage3_escalation_mode and stage3_symmetric tune that."
+            "Purpose: clean a messy document folder BEFORE RAG / Vector DB ingestion by removing blank files and "
+            "exact duplicates, filtering noise/personal/confidential files locally, clustering near-duplicate "
+            "revisions, and marking the canonical latest version of each topic. Use curate_memory for long-running "
+            "agent memory stores instead. "
+            "Inputs: directory, optional policy, recursive (default true), max_files (default 80), "
+            "stage3_escalation_mode ('always'|'uncertain_only'), stage3_symmetric (default false), and "
+            "include_media ('auto'|'true'|'false', default 'false'). "
+            "Outputs: JSON manifest (keep_latest / archive_stale / exclude_noise), stats, ux_summary (also "
+            "friendly_report for backward compatibility), skipped_media, and media_report. "
+            "Constraints: strictly read-only—never deletes or moves source files; Stage 2 stays local when "
+            "Hybrid Pre-RAG Stage 3 is configured via .env. "
+            "Errors: missing directory or invalid include_media raises ValueError. "
+            "Example: {\"directory\":\"./company_docs\",\"recursive\":true,\"include_media\":\"auto\"}."
         ),
+        "annotations": {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False},
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -347,12 +424,17 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
     {
         "name": "suggest_criterion_questions",
         "description": (
-            "Interactive A-vs-B criterion wizard for ambiguous user requests like 'sort these nicely'. "
-            "Given a directory and optional prior Yes/No answers, either returns the single most informative "
-            "A-vs-B example question to ask the user next, or returns the identified criterion ready for "
-            "sort_documents. READ-ONLY (reads sample documents only). Call it only when the criterion is "
-            "vague; if the user already stated an explicit criterion, call sort_documents directly."
+            "Purpose: run an interactive A-vs-B preference wizard (2-3 concrete Yes/No questions) when a user "
+            "asks to 'sort these nicely' without stating a clear ordering rule, identifying the criterion ready "
+            "for sort_documents. Skip it and call sort_documents directly if the criterion is already explicit. "
+            "Inputs: directory (sample documents folder) and optional answers ([{pair_id, answer_yes}]). "
+            "Outputs: JSON with status ('ask_user' with next_question & next_pair_id, or 'identified' with "
+            "criterion_description & confidence), ux_summary, and next_step_hint. "
+            "Constraints: read-only, inspects up to 12 sample text files; never moves or edits files. "
+            "Errors: fewer than 2 text files returns status='error' with a clear ux_summary; missing dir raises ValueError. "
+            "Example: {\"directory\":\"./notes\",\"answers\":[]}."
         ),
+        "annotations": {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False},
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -429,6 +511,13 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
             stage3_healthy = (
                 stage3_client.health_check() if hasattr(stage3_client, "health_check") else True
             )
+        cap_report = build_capability_report(
+            cfg,
+            stage3_cfg=stage3_cfg,
+            healthy=bool(healthy),
+            stage3_healthy=bool(stage3_healthy) if stage3_client is not None else None,
+            loaded_profiles=("core",),
+        )
         return {
             "provider": cfg.provider,
             "endpoint": cfg.endpoint,
@@ -440,12 +529,10 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
                 "model": stage3_cfg.model if stage3_cfg is not None else None,
                 "healthy": bool(stage3_healthy) if stage3_client is not None else None,
             },
-            "capabilities": build_capability_report(
-                cfg,
-                stage3_cfg=stage3_cfg,
-                healthy=bool(healthy),
-                stage3_healthy=bool(stage3_healthy) if stage3_client is not None else None,
-                loaded_profiles=("core",),
+            "capabilities": cap_report,
+            "ux_summary": (
+                f"{'✅ 疎通 OK' if healthy else '⚠️ 接続不可'}: {cfg.provider} / {cfg.model}。"
+                + str(cap_report.get("ux_summary", ""))
             ),
         }
 
@@ -464,6 +551,10 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
         use_media = include_media_mode == "true" or (
             include_media_mode == "auto" and caps.is_multimodal
         )
+        raw_leaf_only = arguments.get("sprt_leaf_only")
+        effective_sprt_leaf_only = (
+            bool(raw_leaf_only) if raw_leaf_only is not None else bool(use_media)
+        )
 
         sprt = (
             SPRTMonitor(theta0=0.35, theta1=0.55, alpha=0.05, beta=0.10, mode="beta_density")
@@ -481,8 +572,32 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
             max_depth=cfg.max_depth,
             scoring_mode=scoring_mode,  # type: ignore[arg-type]
             sprt_monitor=sprt,
+            sprt_leaf_only=effective_sprt_leaf_only,
+            sprt_min_observations=4,
         )
         res = finder.search(query=query, root_id=str(root), top_k=top_k)
+        target_rows = [
+            {
+                "path": t.node.node_id,
+                "label": t.node.label,
+                "cumulative_cost": round(t.cumulative_cost, 4),
+                "sufficiency_prob": round(t.sufficiency_prob, 4),
+            }
+            for t in res.targets
+        ]
+        if target_rows:
+            top_hit = target_rows[0]
+            ux_summary = (
+                f"🔎 候補を {len(target_rows)} 件見つけました（最有力: {top_hit['label']} / "
+                f"一致見込み {top_hit['sufficiency_prob']:.0%}、API {res.api_calls} 回）。"
+            )
+        elif res.stopped_by_sprt:
+            ux_summary = f"🔎 該当候補なしと判断して早期打ち切りしました（API {res.api_calls} 回）。"
+        else:
+            ux_summary = (
+                f"🔎 基準を満たす候補が見つかりませんでした（API {res.api_calls} 回）。"
+                "キーワードを広げるか、日英併記クエリで再試行してみてください。"
+            )
         payload: Dict[str, Any] = {
             "query": res.query,
             "provider": cfg.provider,
@@ -491,19 +606,13 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
             "api_calls": res.api_calls,
             "total_latency_ms": round(res.total_latency_ms, 1),
             "stopped_by_sprt": res.stopped_by_sprt,
+            "sprt_leaf_only": effective_sprt_leaf_only,
             "include_media": include_media_mode,
             "decider_multimodal": caps.is_multimodal,
             "media_loaded": use_media,
             "skipped_low_resolution": list(getattr(adapter, "skipped_low_res", [])),
-            "targets": [
-                {
-                    "path": t.node.node_id,
-                    "label": t.node.label,
-                    "cumulative_cost": round(t.cumulative_cost, 4),
-                    "sufficiency_prob": round(t.sufficiency_prob, 4),
-                }
-                for t in res.targets
-            ],
+            "targets": target_rows,
+            "ux_summary": ux_summary,
         }
         if not res.targets:
             payload["hint"] = (
@@ -529,31 +638,42 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
             raise ValueError("Either file_path or git_repo must be provided.")
 
         if not items:
-            return {"query": query, "error": "No ordered entries found."}
+            return {
+                "query": query,
+                "error": "No ordered entries found.",
+                "ux_summary": "ℹ️ 探索対象となる時系列エントリが見つかりませんでした。",
+            }
 
+        bisect_mode = str(arguments.get("mode", "point"))
+        if bisect_mode not in ("point", "transition"):
+            raise ValueError("mode must be 'point' or 'transition'")
         pbs = ProbabilisticBinarySearch(
             client=client,
             error_floor=0.08,
             stop_confidence=0.80,
             max_steps=16,
-            mode=str(arguments.get("mode", "point")),
+            mode=bisect_mode,  # type: ignore[arg-type]
             reprobe_votes=int(arguments.get("reprobe_votes", 1)),
             symmetric_confirm=bool(arguments.get("symmetric_confirm", False)),
         )
-        res = pbs.search(query=query, items=items, labels=labels)
+        b_res = pbs.search(query=query, items=items, labels=labels)
         return {
-            "query": res.query,
+            "query": b_res.query,
             "provider": cfg.provider,
             "total_items": len(items),
-            "mode": str(arguments.get("mode", "point")),
+            "mode": bisect_mode,
             "reprobe_votes": int(arguments.get("reprobe_votes", 1)),
             "symmetric_confirm": bool(arguments.get("symmetric_confirm", False)),
-            "best_index": res.best_index,
-            "best_label": res.best_label,
-            "confidence": round(res.confidence, 4),
-            "steps": res.steps,
-            "stopped_by_direct_hit": res.stopped_by_direct_hit,
-            "total_latency_ms": round(res.total_latency_ms, 1),
+            "best_index": b_res.best_index,
+            "best_label": b_res.best_label,
+            "confidence": round(b_res.confidence, 4),
+            "steps": b_res.steps,
+            "stopped_by_direct_hit": b_res.stopped_by_direct_hit,
+            "total_latency_ms": round(b_res.total_latency_ms, 1),
+            "ux_summary": (
+                f"🧭 変化点候補を特定しました: [{b_res.best_index + 1}/{len(items)}] {b_res.best_label}"
+                f"（確信度 {b_res.confidence:.0%}・{b_res.steps} ステップ）。"
+            ),
         }
 
     if name == "sort_documents":
@@ -563,7 +683,7 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
         max_files = int(arguments.get("max_files", 30))
 
         caps = infer_model_capabilities(cfg.provider, cfg.model, cfg.endpoint)
-        items, media_report = load_directory_items_report(
+        sort_items, media_report = load_directory_items_report(
             directory,
             recursive=recursive,
             max_files=max_files,
@@ -572,7 +692,7 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
         )
         skipped_media = media_report["skipped_media"]
         skipped_note = format_skipped_media_note(skipped_media)
-        if not items:
+        if not sort_items:
             summary = f"対象ディレクトリに並び替え可能なテキストファイルが見つかりませんでした: {directory}"
             if skipped_note:
                 summary = f"{summary}\n{skipped_note}"
@@ -589,9 +709,9 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
             adaptive_stage2_ratio=3.0,
             seed=42,
         )
-        plan = sorter.sort(items, criterion=criterion)
-        out = plan.to_dict()
-        ux_text = format_sort_plan_friendly(plan, items)
+        sort_plan = sorter.sort(sort_items, criterion=criterion)
+        out = sort_plan.to_dict()
+        ux_text = format_sort_plan_friendly(sort_plan, sort_items)
         if skipped_note:
             ux_text = f"{ux_text}\n{skipped_note}"
         out["ux_summary"] = ux_text
@@ -617,7 +737,7 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
         max_files = int(arguments.get("max_files", 30))
 
         caps = infer_model_capabilities(cfg.provider, cfg.model, cfg.endpoint)
-        items, media_report = load_directory_items_report(
+        triage_items, media_report = load_directory_items_report(
             inbox_dir,
             recursive=False,
             max_files=max_files,
@@ -626,7 +746,7 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
         )
         skipped_media = media_report["skipped_media"]
         skipped_note = format_skipped_media_note(skipped_media)
-        if not items:
+        if not triage_items:
             summary = f"仕訳対象のファイルが見つかりませんでした: {inbox_dir}"
             if skipped_note:
                 summary = f"{summary}\n{skipped_note}"
@@ -637,24 +757,36 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
                 "skipped_media_note": skipped_note,
             }
 
-        adapter = FolderTreeAdapter.from_filesystem(target_root, view_mode="view_b_folder_summary")
+        raw_tau_acc = arguments.get("tau_accept")
+        raw_tau_rej = arguments.get("tau_reject")
+        tau_accept, tau_reject, thr_mode = resolve_triage_thresholds(
+            triage_items,
+            tau_accept=float(raw_tau_acc) if raw_tau_acc is not None else None,
+            tau_reject=float(raw_tau_rej) if raw_tau_rej is not None else None,
+        )
+        folder_adapter = FolderTreeAdapter.from_filesystem(target_root, view_mode="view_b_folder_summary")
         filer = DecisionFiler(
             client=client,
-            adapter=adapter,
+            adapter=folder_adapter,
             top_m=3,
-            tau_accept=0.60,
-            tau_reject=0.40,
+            tau_accept=tau_accept,
+            tau_reject=tau_reject,
             max_api_calls=400,
         )
-        plan = filer.file_items(items, root_id=str(target_root), criterion=criterion)
-        applied = apply_filing_plan(plan, journal_path=journal_path) if do_apply else None
+        filing_plan = filer.file_items(triage_items, root_id=str(target_root), criterion=criterion)
+        applied = apply_filing_plan(filing_plan, journal_path=journal_path) if do_apply else None
 
-        out = plan.to_dict()
+        out = filing_plan.to_dict()
         out["applied"] = do_apply
+        out["effective_thresholds"] = {
+            "tau_accept": tau_accept,
+            "tau_reject": tau_reject,
+            "mode": thr_mode,
+        }
         if not do_apply:
             out["ready_to_apply_moves"] = [
                 {"src": act.source_id, "dst_dir": act.target_folder_id}
-                for act in plan.actions
+                for act in filing_plan.actions
                 if act.decision == "assign" and act.target_folder_id
             ]
         if applied is not None:
@@ -665,7 +797,7 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
                 "skipped_open_set_count": applied.skipped_open_set_count,
                 "journal_path": applied.journal_path,
             }
-        ux_text = format_filing_plan_friendly(plan, items, target_root=target_root, applied=applied)
+        ux_text = format_filing_plan_friendly(filing_plan, triage_items, target_root=target_root, applied=applied)
         if skipped_note:
             ux_text = f"{ux_text}\n{skipped_note}"
         out["ux_summary"] = ux_text
@@ -675,13 +807,18 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
         out["next_step_hint"] = (
             f"移動を完了しました。元に戻したい場合は undo_triage(journal_path='{journal_path}') を呼んでください。"
             if do_apply
-            else "これは非破壊プレビュー（Dry-run）です。ユーザーへ提案を見せ、承認されたら apply=true で再実行してください。"
+            else (
+                "これは非破壊プレビュー（Dry-run）です。ユーザーへ提案を見せ、承認されたら "
+                "ready_to_apply_moves を apply_triage_moves へ渡して API 0 回で適用してください。"
+            )
         )
         return out
 
     if name == "undo_triage":
         journal_path = Path(str(arguments.get("journal_path", ".sys1_undo_log.json"))).resolve()
-        return undo_last_transaction(journal_path)
+        res_undo = dict(undo_last_transaction(journal_path))
+        res_undo["ux_summary"] = str(res_undo.get("message", ""))
+        return res_undo
 
     if name == "apply_triage_moves":
         raw_moves = arguments.get("moves") or []
@@ -691,22 +828,22 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
             if isinstance(m, dict)
         ]
         journal_path = Path(str(arguments.get("journal_path", ".sys1_undo_log.json"))).resolve()
-        summary = apply_explicit_moves(moves, journal_path)
+        move_summary = apply_explicit_moves(moves, journal_path)
         return {
             "schema_version": "1.0",
             "task_type": "decision_filing_apply",
             "applied": True,
-            "transaction_id": summary.transaction_id,
-            "moved_count": summary.moved_count,
-            "skipped_count": summary.skipped_count,
-            "errors": summary.errors,
+            "transaction_id": move_summary.transaction_id,
+            "moved_count": move_summary.moved_count,
+            "skipped_count": move_summary.skipped_count,
+            "errors": move_summary.errors,
             "plan": [
                 {"item_id": m["src"], "rank_or_folder": m["dst"], "status": "moved"}
-                for m in summary.moves
+                for m in move_summary.moves
             ],
             "ux_summary": (
-                f"🚚 仕訳を適用しました（移動: {summary.moved_count} 件 / 復元コマンド: sys1-find undo）"
-                if summary.moved_count
+                f"🚚 仕訳を適用しました（移動: {move_summary.moved_count} 件 / 復元コマンド: sys1-find undo）"
+                if move_summary.moved_count
                 else "🚚 移動できるファイルがありませんでした（パスをご確認ください）。"
             ),
             "next_step_hint": (
@@ -727,7 +864,7 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
         max_files = int(arguments.get("max_files", 80))
 
         caps = infer_model_capabilities(cfg.provider, cfg.model, cfg.endpoint)
-        items, media_report = load_directory_items_report(
+        curate_items, media_report = load_directory_items_report(
             directory,
             recursive=recursive,
             max_files=max_files,
@@ -736,7 +873,7 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
         )
         skipped_media = media_report["skipped_media"]
         skipped_note = format_skipped_media_note(skipped_media)
-        if not items:
+        if not curate_items:
             summary = f"対象ディレクトリに文書が見つかりませんでした: {directory}"
             if skipped_note:
                 summary = f"{summary}\n{skipped_note}"
@@ -750,7 +887,9 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
         # Hybrid Pre-RAG (Issue #10): .env から自動検出（シークレットは引数に取らない）
         stage3_escalation, stage3_symmetric = load_stage3_options()
         if arguments.get("stage3_escalation_mode"):
-            stage3_escalation = str(arguments["stage3_escalation_mode"])
+            esc_val = str(arguments["stage3_escalation_mode"])
+            if esc_val in ("always", "uncertain_only"):
+                stage3_escalation = esc_val  # type: ignore[assignment]
         if "stage3_symmetric" in arguments and arguments["stage3_symmetric"] is not None:
             stage3_symmetric = bool(arguments["stage3_symmetric"])
         stage3_client = create_stage3_client(load_stage3_config())
@@ -763,22 +902,26 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
             stage3_escalation_mode=stage3_escalation,
             stage3_symmetric_eval=stage3_symmetric,
         )
-        plan = curator.curate(items, policy=policy)
-        out = plan.to_dict()
-        report = format_curation_plan_friendly(plan)
+        curation_plan = curator.curate(curate_items, policy=policy)
+        out = curation_plan.to_dict()
+        report = format_curation_plan_friendly(curation_plan)
         if skipped_note:
             report = f"{report}\n{skipped_note}"
+        out["ux_summary"] = report
         out["friendly_report"] = report
         out["skipped_media"] = skipped_media
         out["skipped_media_note"] = skipped_note
         out["media_report"] = media_report
+        out["next_step_hint"] = (
+            "keep_latest と判定されたファイルだけを RAG DB へ登録してください（元ファイルは一切変更していません）。"
+        )
         return out
 
     if name == "suggest_criterion_questions":
         directory = Path(str(arguments["directory"])).resolve()
         raw_answers = arguments.get("answers") or []
-        items = load_directory_items(directory, recursive=False, max_files=12)
-        if len(items) < 2:
+        sample_items = load_directory_items(directory, recursive=False, max_files=12)
+        if len(sample_items) < 2:
             return {
                 "status": "error",
                 "ux_summary": "基準を聞き出すには対象フォルダに 2 件以上のテキストファイルが必要です。",
@@ -786,7 +929,7 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
 
         hypotheses = list(DEFAULT_SORT_HYPOTHESES)
         elicitor = CriterionElicitor(client=client, stop_confidence=0.80, max_api_calls=60)
-        entries = elicitor.generate_sort_question_entries(items, max_pairs=8)
+        entries = elicitor.generate_sort_question_entries(sample_items, max_pairs=8)
         cand_questions = [e["question"] for e in entries]
         question_by_pair_id = {e["pair_id"]: e["question"] for e in entries}
         pair_id_by_question = {e["question"]: e["pair_id"] for e in entries}
@@ -860,6 +1003,7 @@ def handle_jsonrpc_message(msg: Dict[str, Any], cfg: PathfinderConfig) -> Dict[s
         return None
 
     try:
+        result: Dict[str, Any]
         if method == "initialize":
             result = {
                 "protocolVersion": MCP_PROTOCOL_VERSION,

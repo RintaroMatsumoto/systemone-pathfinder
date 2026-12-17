@@ -311,12 +311,12 @@ class TestUnifiedMcpGatewayAndSys1Cli(unittest.TestCase):
     def test_profiles_and_tool_count(self) -> None:
         all_tools = get_unified_tools_schema(parse_profiles("all"))
         names = [t["name"] for t in all_tools]
-        self.assertEqual(len(names), 18)
+        self.assertEqual(len(names), 20)
         self.assertEqual(len(names), len(set(names)))
         self.assertEqual(names[0], "sys1_capabilities")
 
         core_gate = get_unified_tools_schema(parse_profiles("core,gate"))
-        self.assertEqual(len(core_gate), 14)
+        self.assertEqual(len(core_gate), 16)
         self.assertNotIn("curate_memory", [t["name"] for t in core_gate])
 
         with self.assertRaises(ValueError):
@@ -398,7 +398,7 @@ class TestUnifiedMcpGatewayAndSys1Cli(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr.decode("utf-8", errors="replace"))
         out = [json.loads(x) for x in proc.stdout.decode("utf-8").splitlines() if x.strip()]
         self.assertEqual(out[0]["result"]["serverInfo"]["name"], "systemone")
-        self.assertEqual(len(out[1]["result"]["tools"]), 18)
+        self.assertEqual(len(out[1]["result"]["tools"]), 20)
         cap_payload = json.loads(out[2]["result"]["content"][0]["text"])
         self.assertEqual(cap_payload["routing"]["quadrant"], "Q4_MM_DECIDER__VLM_CALLER")
 

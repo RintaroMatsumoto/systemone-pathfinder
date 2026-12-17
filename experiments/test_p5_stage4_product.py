@@ -23,10 +23,10 @@ from systemone_pathfinder.sys1_cli import main as sys1_main  # noqa: E402
 class TestStage4ProductFinish(unittest.TestCase):
     """v0.6.1 のスキル・doctor・MCP 表面の一貫性を検証する。"""
 
-    def test_version_is_070(self) -> None:
-        self.assertEqual(systemone_pathfinder.__version__, "0.7.0")
+    def test_version_is_080(self) -> None:
+        self.assertEqual(systemone_pathfinder.__version__, "0.8.0")
         pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
-        self.assertIn('version = "0.7.0"', pyproject)
+        self.assertIn('version = "0.8.0"', pyproject)
 
     def test_skills_document_native_visual_and_text_only_boundary(self) -> None:
         search_skill = (ROOT / ".agents" / "skills" / "ragless-tree-search" / "SKILL.md").read_text(encoding="utf-8")
@@ -60,7 +60,7 @@ class TestStage4ProductFinish(unittest.TestCase):
                 rc = sys1_main(["doctor", "--provider", "mock", "--caller-modalities", "text,image,pdf"])
             self.assertEqual(rc, 0)
             text = buf.getvalue()
-            self.assertIn("Native Vision v0.6.1: YES", text)
+            self.assertIn("Native Vision v0.8.0: YES", text)
             self.assertIn("Visual Tools", text)
             self.assertIn("search_tree=native_visual", text)
 
@@ -72,7 +72,7 @@ class TestStage4ProductFinish(unittest.TestCase):
             self.assertEqual(rc_json, 0)
             payload = json.loads(buf_json.getvalue())
             vs = payload["visual_search"]
-            self.assertEqual(vs["version"], "0.6.1")
+            self.assertEqual(vs["version"], "0.8.0")
             self.assertTrue(vs["decider_native_vision"])
             self.assertEqual(vs["tools"]["curate_for_rag"], "native_visual")
             self.assertIn("text_only_boundary", vs)
@@ -92,7 +92,7 @@ class TestStage4ProductFinish(unittest.TestCase):
                 rc = sys1_main(["doctor", "--caller-modalities", "text"])
             self.assertEqual(rc, 0)
             text = buf.getvalue()
-            self.assertIn("Native Vision v0.6.1: NO", text)
+            self.assertIn("Native Vision v0.8.0: NO", text)
             self.assertIn("text-only fallback", text)
             self.assertIn("search_tree=text_only_fallback", text)
 

@@ -157,7 +157,7 @@ class TestVisualCore(unittest.TestCase):
             search = execute_tool("search_tree", {"query": "alpha", "root": str(root), "include_media": "auto"}, cfg)
             self.assertTrue(search["media_loaded"])
             report = build_capability_report(cfg)
-            self.assertEqual(report["visual_search"]["version"], "0.6.1")
+            self.assertEqual(report["visual_search"]["version"], "0.8.0")
             self.assertTrue(report["visual_search"]["decider_native_vision"])
             text_cfg = PathfinderConfig(
                 provider="systemone", endpoint="http://127.0.0.1:8001", model="strands-decider-e2b", api_key="",

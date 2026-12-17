@@ -120,7 +120,7 @@ def _call_internal_openai_vlm(
         "max_tokens": 512,
         "messages": [{"role": "user", "content": content_blocks}],
     }
-    headers = {"Content-Type": "application/json", "User-Agent": "systemone-gate/0.5.0"}
+    headers = {"Content-Type": "application/json", "User-Agent": "systemone-gate/0.8.0"}
     if api_key:
         headers["Authorization"] = f"Bearer {api_key}"
     req = urllib.request.Request(

@@ -1,151 +1,173 @@
-# User Manual — System 1 Pathfinder (`sys1-find`)
+# User Manual — System 1 Pathfinder (`v0.8.0`)
 
-**System 1 Pathfinder** is a zero-dependency Python library, CLI tool (`sys1-find`), and built-in MCP (Model Context Protocol) server that turns calibrated **System 1 decision models** into evaluators for classical search and sequential control algorithms—without building a Vector DB or embedding index.
+**System 1 Pathfinder** is a zero-dependency Python library, friendly CLI suite (`sys1`, `sys1-find`, `sys1-sort`, `sys1-triage`, `sys1-curate`, `sys1-memory`, `sys1-gate`), 4 harmonized Agent Skills, and a unified **20-tool MCP stdio gateway** (`sys1 mcp`) powered by calibrated **System 1 decision models**—with zero Vector DBs, zero external runtime dependencies, and uniform **dry-run-by-default + Undo** safety.
 
 > [!IMPORTANT]
-> **Key Premise & Relationship with Existing RAG**
-> - **A Decision Model is ALWAYS called at runtime.** The `--provider mock` flag is strictly an offline dummy for testing/CI and cannot perform semantic search. Live search requires a local or cloud model (typically ~1–3 seconds with fast cloud APIs or lightweight models). If simple keyword search (`grep` / `SQLite FTS5`) suffices, use that directly—it is orders of magnitude faster.
-> - **No Conflict with Existing RAG:** `systemone-pathfinder` is strictly read-only and creates no database or index files. When running alongside an existing Vector + FTS5 RAG system (e.g., inside an MCP-enabled coding agent), route **already-indexed corpora and chat logs** to your existing RAG, and reserve `sys1-find` for **(1) unindexed/one-off folders** (`search_tree`) and **(2) ordered change-point localization** (`bisect_history` over git commits or changelogs).
+> **Three Core Premises**
+> 1. **A Decision Model is called at runtime.** `--provider mock` is an offline test dummy only. If exact keyword search (`grep` / `SQLite FTS5`) or an already-built RAG index answers your question, use those first.
+> 2. **Safe by default across every mutating command.** File triage (`triage_files` / `sys1-triage`), sleep-memory curation (`curate_memory` / `sys1-memory curate`), and Gatekeeper writes (`gate_init_bundle`, `gate_calibrate`, `gate_teach`, `shadow`, `sleep`) all default to **non-destructive dry-run previews** until you explicitly pass `dry_run=false` / `apply=true` / `--apply`, and all are reversible via `undo` (only `purge_memory(dry_run=false)` / `sys1-memory purge --apply` is intentionally irreversible).
+> 3. **Start with `sys1 doctor` (MCP: `sys1_capabilities`).** It inspects your active Decider × Caller LLM quadrant (Q1–Q4), modality limits, privacy readiness, and recommended `escalation_mode` in one call.
 
 ---
 
-## 1. Adopted Algorithms (Final Architecture)
+## 1. Feature Map (Choose the Right Tool)
 
-1. **Scale-Unified RAG-less Tree / Graph Search (`Pathfinder`)**
-   - Converts calibrated probabilities $p$ into additive edge costs $w = -\log(p)$ and explores directories, docs, or DAGs using a Min-Heap (Dijkstra / Heuristic Best-First Search).
-   - **Unified Probability Scale**: Uses exact transition probability `1.0` for single-child branches ($B=1$), `choice` for $2 \le B \le 12$, and 10-question parallel `noul` batches followed by **parent-level global temperature normalization** for $B > 12$.
-   - **Backtracking**: When a leaf node fails the `noul` sufficiency check (`stop_threshold`), the Min-Heap automatically backtracks to the next best branch.
-
-2. **Burnashev-Zigangirov Bayesian Binary Search (`ProbabilisticBinarySearch`)**
-   - An $O(\log N)$ "natural-language `git bisect`" over ordered histories (changelogs, engineering logs, git commits).
-   - Evaluates each pivot at most once (preventing deterministic double-counting) and separates direct match checks (`is_here` via `noul`) from binary directional updates (`before` vs `after` clipped by error floor $\eta$).
-
-3. **Beta-Density SPRT Early Stopping (`SPRTMonitor`)**
-   - Accumulates log-likelihood ratios over continuous `noul` probability streams using a Beta density ratio ($H_0: \mathrm{Beta}(a_0, b_0)$ vs $H_1: \mathrm{Beta}(a_1, b_1)$) so $\mathbb{E}_{H_0}[\exp(\Delta\Lambda_t)] = 1$ holds strictly.
-   - Stops hopeless searches early (`ACCEPT_H0`) to save API calls and latency.
-
-4. **Active Information-Gain Search (`AkinatorSearcher`)**
-   - Builds a likelihood matrix $P(q_j=\text{yes}\mid h_i)$ in parallel batches and greedily selects the question maximizing Shannon mutual information.
+| Goal | CLI / MCP Tools | Highlights |
+| :--- | :--- | :--- |
+| **1. Vectorless Search & Natural-Language Git Bisect** | `sys1-find tree` / `bisect`<br>MCP: `search_tree`, `bisect_history` | $-\log(p)$ tree search (including Modality-First PNG/PDF leaves with automatic leaf-only visual SPRT) and $O(\log N)$ change-point localization (`--mode transition`, `--reprobe-votes`, `--symmetric-confirm`). |
+| **2. Content Sort, Open-Set Triage & Pre-RAG Cleaning** | `sys1-sort`, `sys1-triage`, `sys1-curate`, `sys1-find undo`<br>MCP: `sort_documents`, `suggest_criterion_questions`, `triage_files`, `apply_triage_moves`, `undo_triage`, `curate_for_rag` | Sort date-free files by body causality (with 2–3 question A-vs-B wizard), file unsorted inbox items with auto-calibrated visual thresholds (`0.95/0.05` visual vs `0.60/0.40` text) + 0-call apply + 1-command Undo, and clean noisy/stale files before RAG ingestion. |
+| **3. Multimodal Sleep-Time Memory Hygiene & DAG Purge** | `sys1-memory curate` / `manifest` / `undo` / `purge`<br>MCP: `curate_memory`, `memory_manifest`, `undo_memory`, `purge_memory` | Deduplicate and clean text + screenshot/PDF agent memory (`temporal_mode="metadata_only"` for trusted append-only logs), preview before mutating `store_dir`, and irreversibly purge sensitive entries plus all `derived_from` DAG descendants. |
+| **4. Calibrated Multimodal Approval Gatekeeper** | `sys1-gate evaluate` / `init` / `calibrate` / `teach` / `shadow` / `trust-report` / `undo`<br>MCP: `gate_init_bundle`, `gate_evaluate`, `gate_calibrate`, `gate_teach`, `gate_trust_report`, `gate_undo` | Instant L0 ad-hoc check with plain-language `criteria` + bare file paths (`["receipt.jpg"]`), natural-language SHA-256 bundle builder (`gate_init_bundle`), RART corrections (`gate_teach`), and closed-loop Conformal calibration + L2 promotion (`gate_calibrate`). |
 
 ---
 
 ## 2. Installation
 
-Requires **Python 3.10+** (zero external dependencies for core features):
+Requires **Python 3.10+** (stdlib only—zero third-party runtime packages):
 
 ```bash
-git clone https://github.com/RintaroMatsumoto/systemone-pathfinder.git
-cd systemone-pathfinder
-pip install -e .
+pip install systemone-pathfinder
+# or run without installing:
+uvx --from systemone-pathfinder sys1 doctor --provider mock
 ```
 
 ---
 
-## 3. Configuring Local & Cloud Providers (Step-by-Step)
+## 3. Provider Configuration (`.env`)
 
-Copy `.env.example` to `.env` in your working directory (or export environment variables) and paste one of the configurations below:
+Copy `.env.example` to `.env` and pick one backend:
 
-1. **Google Gemini Decisions API (`gemini-decision-1`, native System 1)**: Get an API key from [Google AI Studio](https://aistudio.google.com/):
+1. **Google Gemini Decisions API (multimodal `gemini-decision-2` recommended; `gemini-decision-1` for text-only)**:
    ```ini
    DECIDER_PROVIDER=gemini
-   DECIDER_MODEL=gemini-decision-1
+   DECIDER_MODEL=gemini-decision-2
    GEMINI_API_KEY=your-gemini-api-key
    ```
-2. **Local Strands Decider v2 / Laya (native `/v1/systemone`)**: Start `strands-decider serve` on port `8001`:
+2. **Local Strands Decider v2 / Laya (fully local, ideal for `strict_privacy`)**:
    ```ini
    DECIDER_PROVIDER=systemone
    DECIDER_ENDPOINT=http://127.0.0.1:8001
    DECIDER_MODEL=strands-decider-e2b
    DECIDER_API_KEY=
    ```
-3. **Cloud Jev (`/v1/systemone`)**:
+3. **OpenCode Go / Cloud `/v1/systemone` (`gemini-decision-2`, `gpt-6-luna-decision`, `jev-v1`)**:
    ```ini
    DECIDER_PROVIDER=systemone
-   DECIDER_ENDPOINT=https://api.jev.ai
-   DECIDER_MODEL=jev-v1
-   DECIDER_API_KEY=your-jev-api-key
+   DECIDER_ENDPOINT=https://your-systemone-endpoint
+   DECIDER_MODEL=gemini-decision-2
+   DECIDER_API_KEY=your-api-key
    ```
 
-Verify connectivity anytime with `sys1-find health --json`. You can also override settings per command using `--provider`, `--endpoint`, and `--model`.
+**Verified Modality Constraints**:
+- `gemini-decision-2`: text, images ($\ge 512$ px long edge), multi-page PDF (prefer PDF direct over per-page PNGs), audio, video.
+- `gpt-6-luna-decision`: text and single PNG images ($\ge 1024$ px) only—PDF returns HTTP 400.
+- `strands-decider-e2b` / `laya` / `gemini-decision-1`: text-only; `include_media="auto"` safely falls back to text and reports `skipped_media`.
+
+Verify setup anytime:
+```bash
+sys1 doctor --caller-modalities text,image,pdf --check-health
+```
 
 ---
 
-## 4. Usage Guide
+## 4. Copy-Paste Recipes (CLI)
 
-### A. Command Line (`sys1-find`)
+### A. Search & Natural-Language Git Bisect
+```bash
+# Tree search with native visual leaves and safe leaf-only visual SPRT
+sys1-find tree --root ./my-project --query "Where is retry backoff handled?" --include-media auto --sprt --json
 
-1. **Check connectivity**:
-   ```bash
-   sys1-find health --json
-   ```
-2. **Search an unindexed repository or docs folder**:
-   ```bash
-   sys1-find tree --root ./my-project --query "Where is rate limiting implemented?" --json
-   ```
-   Useful flags: `--top-k 3`, `--sprt` (enable conservative Beta SPRT early stopping), `--beam-width 20`, `--scoring-mode noul_independent`.
-3. **Find a change point in Git history or Markdown logs**:
-   ```bash
-   # Search recent 50 git commits
-   sys1-find bisect --git-log --repo ./my-project --max-commits 50 --query "Switched to async HTTP client" --json
+# First change point in git history (add --reprobe-votes 3 --symmetric-confirm on noisy logs)
+sys1-find bisect --git-log --repo . --max-commits 50 --mode transition --query "Switched to async HTTP client" --json
+```
 
-   # Search a Markdown changelog/log split by '## ' headings
-   sys1-find bisect --file CHANGELOG.md --query "Dropped latency below 200ms" --json
-   ```
+### B. Sort, Safe Triage & Pre-RAG Curation
+```bash
+# Sort with interactive 2-3 question A-vs-B preference wizard
+sys1-sort --dir ./notes --wizard
 
-### B. MCP Server for Coding Agents (`sys1-find mcp`)
+# Open-Set triage (dry-run preview first; auto-uses 0.95/0.05 thresholds when PNG/PDF are loaded)
+sys1-triage --inbox ./downloads --target ./workspace --include-media auto
+sys1-triage --inbox ./downloads --target ./workspace --include-media auto --apply
+sys1-find undo
 
-Add the following block to your MCP client config (Claude Code, Cursor, OpenCode, Antigravity, etc.):
+# Pre-RAG cleaning (read-only manifest)
+sys1-curate --dir ./company_docs --recursive --include-media auto --out-manifest ./rag_manifest.json
+```
+
+### C. Sleep-Time Memory Hygiene & DAG Purge
+```bash
+# Non-destructive preview first (even with --store, nothing is mutated without --apply)
+sys1-memory curate --dir ./agent_memory --temporal-mode metadata_only --include-media auto --store ./memory_store --out-manifest ./manifest.json
+sys1-memory manifest --path ./manifest.json
+
+# Apply after review (reversible with undo)
+sys1-memory curate --dir ./agent_memory --temporal-mode metadata_only --include-media auto --store ./memory_store --apply
+sys1-memory undo --store ./memory_store
+
+# Irreversible physical purge of a sensitive entry + all derived_from descendants
+sys1-memory purge --store ./memory_store --entry-id screen_secret_001 --dry-run --json
+sys1-memory purge --store ./memory_store --entry-id screen_secret_001 --apply --json
+```
+
+### D. Calibrated Multimodal Gatekeeper (Zero to L2 Auto-Approval)
+```bash
+# 1. Instant L0 check from plain criteria & bare attachment paths (always DEFER, never auto-approves)
+sys1-gate evaluate \
+  --criteria "Receipt clearly shows date and amount" \
+  --criteria "Total is within 50000 JPY" \
+  --attach ./receipt_0412.jpg \
+  --text "Business dinner expense claim" \
+  --live
+
+# 2. Build a signed p4-bundle-1.0 JSON from plain language (dry-run preview -> --apply to write)
+sys1-gate init --id expense_v1 \
+  --criteria "Receipt clearly shows date and amount" \
+  --criteria "Total is within 50000 JPY" \
+  --prohibit "CONFIDENTIAL" --prohibit "TEST_DATA" \
+  --out ./expense_bundle.json --apply
+
+# 3. Record one-line human corrections (RART) in the bitemporal memory store
+sys1-gate teach --store ./gate_store --text "Receipts over 10k JPY require manager stamp" --rationale "Audit rejection rule" --source finance-lead --apply
+
+# 4. Calibrate Conformal threshold on >= 19 labeled samples (for alpha=0.05) and promote L1 -> L2
+sys1-gate calibrate --bundle ./expense_bundle.json --samples ./labeled_shadow.jsonl --store ./gate_store --promote-to-l2
+sys1-gate calibrate --bundle ./expense_bundle.json --samples ./labeled_shadow.jsonl --store ./gate_store --promote-to-l2 --apply
+sys1-gate trust-report --bundle ./expense_bundle.json
+sys1-gate undo --store .
+```
+
+---
+
+## 5. Unified 20-Tool MCP Gateway (`sys1 mcp`)
+
+Register **one** MCP server in Claude Code, Cursor, OpenCode, or Antigravity (CLI flags like `--provider` and `--model` propagate cleanly to all `core`, `memory`, and `gate` tools):
 
 ```json
 {
   "mcpServers": {
-    "systemone-pathfinder": {
-      "command": "sys1-find",
-      "args": ["mcp"],
+    "systemone": {
+      "command": "sys1",
+      "args": ["mcp", "--profiles", "all", "--caller-modalities", "text,image,pdf"],
       "env": {
-        "DECIDER_PROVIDER": "systemone",
-        "DECIDER_ENDPOINT": "http://127.0.0.1:8001",
-        "DECIDER_MODEL": "strands-decider-e2b"
+        "DECIDER_PROVIDER": "gemini",
+        "DECIDER_MODEL": "gemini-decision-2",
+        "GEMINI_API_KEY": "your-api-key"
       }
     }
   }
 }
 ```
 
-Exposed MCP tools: `search_tree`, `bisect_history`, and `health_check`.
-
-### C. Python Library API
-
-```python
-from systemone_pathfinder import (
-    FileSystemTreeAdapter,
-    Pathfinder,
-    ProbabilisticBinarySearch,
-    SPRTMonitor,
-    create_client,
-    load_config,
-)
-
-cfg = load_config()
-client = create_client(cfg)
-
-# 1. Tree search with conservative Beta SPRT
-finder = Pathfinder(
-    client=client,
-    adapter=FileSystemTreeAdapter("."),
-    sprt_monitor=SPRTMonitor(theta0=0.35, theta1=0.55),
-)
-res = finder.search("Where is calibration handled?", root_id=".", top_k=1)
-
-# 2. Bayesian binary search
-pbs = ProbabilisticBinarySearch(client=client)
-b_res = pbs.search("First release using Strands Decider", items=release_notes, labels=versions)
-```
+- **Common (1)**: `sys1_capabilities`
+- **`core` (9)**: `search_tree`, `bisect_history`, `health_check`, `sort_documents`, `triage_files`, `apply_triage_moves`, `undo_triage`, `curate_for_rag`, `suggest_criterion_questions`
+- **`memory` (4)**: `curate_memory`, `memory_manifest`, `undo_memory`, `purge_memory`
+- **`gate` (6)**: `gate_init_bundle`, `gate_evaluate`, `gate_calibrate`, `gate_teach`, `gate_trust_report`, `gate_undo`
 
 ---
 
-## 5. Troubleshooting
+## 6. Troubleshooting
 
-- **`sys1-find` command not found**: Ensure Python's `Scripts/` (Windows) or `bin/` (Linux/macOS) is on `PATH`, or invoke via `python -m systemone_pathfinder.cli ...`.
-- **Slow root expansion on huge flat folders**: When a directory has $> 12$ items, `Pathfinder` evaluates 10 items per `noul` batch. Keep hierarchies grouped into meaningful subfolders where possible.
-- **High false-rejection with `--sprt`**: Use conservative thresholds (`theta0=0.35, theta1=0.55`) rather than aggressive ones (`0.20 / 0.75`) when searching positive targets that need backtracking.
+- **`sys1` command not found**: Ensure Python's `Scripts/` (Windows) or `bin/` (macOS/Linux) is on `PATH`, or run `python -m systemone_pathfinder.sys1_cli doctor`.
+- **`gate_evaluate` always returns `DEFER`**: Inspect `ux_summary` and `reasons`—common causes are `live=false` without `answers`, uncalibrated L0/L1 bundle (`run gate_calibrate` with $\ge n_{\min}(\alpha)$ labeled samples), unsupported attachment modality, or cloud decider blocked by `strict_privacy`.
+- **High false-rejection with `--sprt` on text search**: Remove `--sprt` when exhaustive backtracking is required on positive targets; for visual search, `sprt_leaf_only=True` is enabled automatically.

@@ -1,12 +1,17 @@
 # -*- coding: utf-8 -*-
-"""`sys1-gate` CLI: 判定評価・Shadow 監査・Trust Certificate 確認・睡眠整理・Undo・MCP。
+"""`sys1-gate` CLI: バンドル作成・判定評価・Shadow 監査・校正昇格・Trust Certificate 確認・睡眠整理・Undo・MCP。
 
 使い方:
-    sys1-gate evaluate --bundle bundle.json --request request.json [--answers answers.json]
+    sys1-gate init --id expense_v1 --criteria "日付と金額が明記" --criteria "5万円以内" --out bundle.json [--apply]
+    sys1-gate evaluate --bundle bundle.json --request request.json [--answers answers.json] [--live]
+    sys1-gate evaluate --criteria "日付と金額が明記" --attach receipt.jpg --text "精算申請" --live
     sys1-gate shadow --bundle bundle.json --request request.json --store ./store [--apply]
+    sys1-gate calibrate --bundle bundle.json --samples labeled_shadow.jsonl [--store ./store] [--promote-to-l2] [--apply]
     sys1-gate cert --decision decision.json
     sys1-gate sleep --store ./store [--apply] [--as-of 2026-12-31]
+    sys1-gate teach --store ./store --text "..." --rationale "..." --source reviewer [--apply]
     sys1-gate undo --store ./store
+    sys1-gate trust-report --bundle bundle.json
     sys1-gate mcp
 """
 
@@ -16,13 +21,16 @@ import argparse
 import json
 import sys
 from pathlib import Path
-from typing import Any, Optional, Sequence
+from typing import Any, Dict, Optional, Sequence
 
 from .bundle import BundleValidationError
 from .ops import (
     GateOpsError,
     build_request_from_dict,
+    calibrate_bundle,
+    evaluate_adhoc_criteria,
     evaluate_request,
+    init_bundle,
     load_bundle,
     shadow_record,
     sleep_hygiene,
@@ -55,21 +63,83 @@ def _emit(payload: Any, as_json: bool) -> None:
     if as_json:
         print(json.dumps(payload, ensure_ascii=False, indent=2))
     else:
-        print(json.dumps(payload, ensure_ascii=False))
+        if isinstance(payload, dict) and payload.get("ux_summary"):
+            print(payload["ux_summary"])
+            hint = payload.get("next_step_hint")
+            if hint:
+                print(f"次のステップ: {hint}")
+        else:
+            print(json.dumps(payload, ensure_ascii=False))
+
+
+def _cmd_init(args: argparse.Namespace) -> int:
+    res = init_bundle(
+        bundle_id=args.id,
+        criteria=args.criteria or [],
+        prohibitions=args.prohibit or [],
+        defer_keywords=args.defer_keyword or [],
+        evidence_notes=args.evidence or [],
+        document_description=args.doc_desc,
+        include_ood_check=not bool(args.no_ood_check),
+        alpha_primary=float(args.alpha),
+        maturity_level=args.maturity,
+        out_path=args.out,
+        apply=bool(args.apply),
+    )
+    _emit(res, args.json)
+    return 0
 
 
 def _cmd_evaluate(args: argparse.Namespace) -> int:
-    bundle = load_bundle(args.bundle)
-    req = build_request_from_dict(_read_json(args.request))
+    if args.request is not None:
+        req = build_request_from_dict(_read_json(args.request))
+    else:
+        req_dict: Dict[str, Any] = {
+            "case_id": args.case_id,
+            "text": args.text or "",
+            "attachments": [str(p) for p in (args.attach or [])],
+            "privacy_mode": args.privacy_mode,
+        }
+        if not req_dict["text"] and not req_dict["attachments"]:
+            raise GateOpsError("Provide --request <json> OR at least one of --text / --attach.")
+        req = build_request_from_dict(req_dict)
+
     answers = _read_json(args.answers) if args.answers else None
-    decision = evaluate_request(
-        bundle,
-        req,
-        answers,
-        live=bool(args.live),
-        escalation_mode=args.escalation_mode,
-    )
+    if args.bundle is not None:
+        bundle = load_bundle(args.bundle)
+        decision = evaluate_request(
+            bundle,
+            req,
+            answers,
+            live=bool(args.live),
+            escalation_mode=args.escalation_mode,
+        )
+    elif args.criteria:
+        decision = evaluate_adhoc_criteria(
+            args.criteria,
+            req,
+            answers,
+            prohibitions=args.prohibit or [],
+            live=bool(args.live),
+            escalation_mode=args.escalation_mode,
+        )
+    else:
+        raise GateOpsError("Provide --bundle <bundle.json> OR --criteria '<check>' (repeatable).")
     _emit(decision, args.json)
+    return 0
+
+
+def _cmd_calibrate(args: argparse.Namespace) -> int:
+    res = calibrate_bundle(
+        args.bundle,
+        samples_path=args.samples,
+        store_dir=args.store,
+        alpha=args.alpha,
+        reject_threshold=args.reject_threshold,
+        promote_to_l2=bool(args.promote_to_l2),
+        apply=bool(args.apply),
+    )
+    _emit(res, args.json)
     return 0
 
 
@@ -151,9 +221,30 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="sys1-gate", description="Calibrated Multimodal Decision Gatekeeper (Layer 2)")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p_eval = sub.add_parser("evaluate", help="バンドルとリクエストを評価し GateDecision JSON を返す（読み取り専用）")
-    p_eval.add_argument("--bundle", type=Path, required=True)
-    p_eval.add_argument("--request", type=Path, required=True)
+    p_init = sub.add_parser("init", help="自然文の承認条件から SHA-256 署名済み bundle.json を作成（既定 dry-run）")
+    p_init.add_argument("--id", type=str, required=True, help="バンドル識別子（例: expense_v1）")
+    p_init.add_argument("--criteria", action="append", required=True, help="自然文の承認条件（複数回指定可）")
+    p_init.add_argument("--prohibit", action="append", default=None, help="Layer 1 即時差戻しキーワード（複数回指定可）")
+    p_init.add_argument("--defer-keyword", action="append", default=None, help="Layer 1 要確認キーワード（複数回指定可）")
+    p_init.add_argument("--evidence", action="append", default=None, help="参照規程・根拠メモ（複数回指定可）")
+    p_init.add_argument("--doc-desc", type=str, default="", help="対象文書の説明（OOD 判定用）")
+    p_init.add_argument("--no-ood-check", action="store_true", help="OOD チェック質問を含めない")
+    p_init.add_argument("--alpha", type=float, default=0.05, help="目標誤承認率上界 alpha（既定: 0.05）")
+    p_init.add_argument("--maturity", choices=("L0", "L0_INITIAL", "L1", "L1_SHADOW"), default="L1_SHADOW")
+    p_init.add_argument("--out", type=Path, default=None, help="保存先 JSON パス（--apply 時は必須）")
+    p_init.add_argument("--apply", action="store_true", help="実際にファイルへ書き込む（既定はプレビューのみ）")
+    p_init.add_argument("--json", action="store_true")
+    p_init.set_defaults(func=_cmd_init)
+
+    p_eval = sub.add_parser("evaluate", help="バンドルまたは --criteria でリクエストを評価（読み取り専用）")
+    p_eval.add_argument("--bundle", type=Path, default=None, help="bundle.json（未指定時は --criteria で L0 お試し審査）")
+    p_eval.add_argument("--criteria", action="append", default=None, help="アドホック L0 お試し条件（複数回指定可・常に安全側 DEFER）")
+    p_eval.add_argument("--prohibit", action="append", default=None, help="アドホック L0 時の即時差戻しキーワード")
+    p_eval.add_argument("--request", type=Path, default=None, help="request.json（未指定時は --text / --attach から構築）")
+    p_eval.add_argument("--case-id", type=str, default="case_cli", help="--request 省略時の案件 ID")
+    p_eval.add_argument("--text", type=str, default="", help="--request 省略時の申請テキスト")
+    p_eval.add_argument("--attach", action="append", default=None, help="--request 省略時の添付ファイルパス（複数回指定可）")
+    p_eval.add_argument("--privacy-mode", choices=("standard", "strict_privacy", "local_only"), default="standard")
     p_eval.add_argument("--answers", type=Path, default=None, help="静的な oracle answers JSON（任意）")
     p_eval.add_argument("--live", action="store_true", help=".env のデシジョンモデルをライブ呼び出しする")
     p_eval.add_argument(
@@ -164,6 +255,17 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_eval.add_argument("--json", action="store_true")
     p_eval.set_defaults(func=_cmd_evaluate)
+
+    p_cal = sub.add_parser("calibrate", help="ラベル付き実績から Conformal 校正・赤入れ同期・任意 L2 昇格（既定 dry-run）")
+    p_cal.add_argument("--bundle", type=Path, required=True, help="更新対象の bundle.json")
+    p_cal.add_argument("--samples", type=Path, default=None, help="ラベル付き校正 JSON / JSONL ファイル")
+    p_cal.add_argument("--store", type=Path, default=None, help="赤入れ根拠を同期する FileMemoryStore ディレクトリ")
+    p_cal.add_argument("--alpha", type=float, default=None, help="目標誤承認上界 alpha 上書き")
+    p_cal.add_argument("--reject-threshold", type=float, default=None, help="高リスク自動差戻し閾値（任意）")
+    p_cal.add_argument("--promote-to-l2", action="store_true", help="n >= n_min(alpha) 適合時に L1 -> L2 昇格する")
+    p_cal.add_argument("--apply", action="store_true", help="実際に bundle.json を更新する（Undo 記録付き）")
+    p_cal.add_argument("--json", action="store_true")
+    p_cal.set_defaults(func=_cmd_calibrate)
 
     p_shadow = sub.add_parser("shadow", help="Shadow 評価。既定は dry-run、--apply で監査ログへ追記")
     p_shadow.add_argument("--bundle", type=Path, required=True)
@@ -206,7 +308,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_teach.add_argument("--json", action="store_true")
     p_teach.set_defaults(func=_cmd_teach)
 
-    p_undo = sub.add_parser("undo", help="直近の Gate 書込み（shadow/teach/sleep）を巻き戻す")
+    p_undo = sub.add_parser("undo", help="直近の Gate 書込み（shadow / bundle / teach / sleep）を巻き戻す")
     p_undo.add_argument("--store", type=Path, required=True)
     p_undo.add_argument("--json", action="store_true")
     p_undo.set_defaults(func=_cmd_undo)
@@ -216,7 +318,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_report.add_argument("--json", action="store_true")
     p_report.set_defaults(func=_cmd_report)
 
-    p_mcp = sub.add_parser("mcp", help="MCP stdio サーバーを起動（4 ツール）")
+    p_mcp = sub.add_parser("mcp", help="MCP stdio サーバーを起動（6 ツール）")
     p_mcp.set_defaults(func=lambda a: _run_mcp())
     return parser
 
@@ -235,6 +337,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
 def _run_mcp() -> int:
     from .mcp_server import run_stdio_server
+
     return run_stdio_server()
 
 

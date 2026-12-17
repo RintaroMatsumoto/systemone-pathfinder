@@ -464,10 +464,14 @@ def build_capability_report(
                 "append-only logs; v0.7.0 adds multimodal include_media=auto|true|false and "
                 "purge_memory for irreversible derived_from DAG physical deletion, dry_run by default)"
             ),
-            "multimodal_approval_gate": "decision-gatekeeper (PNG/PDF/audio approval gate with Conformal FAR control & Trust Certificates)",
+            "multimodal_approval_gate": (
+                "decision-gatekeeper (PNG/JPG/PDF/audio/video approval gate: ad-hoc L0 criteria preview via "
+                "gate_evaluate(criteria=...), natural-language bundle init via gate_init_bundle, Conformal "
+                "calibration & L2 promotion via gate_calibrate, Trust Certificates, and reversible gate_teach/gate_undo)"
+            ),
         },
         "memory_hygiene": {
-            "version": "0.7.0",
+            "version": "0.8.0",
             "multimodal_memory": bool(decider_caps.is_multimodal),
             "include_media_modes": {
                 "auto": "attach media only when the decider is multimodal; text-only deciders fall back and report skipped_media",
@@ -480,14 +484,16 @@ def build_capability_report(
             "image_min_long_edge_px": 512,
             "summary": (
                 "Multimodal sleep-time memory hygiene: Stage 0 byte/media dedupe + continuous frame "
-                "compression, optional visual Stage 2/3 gates, and irreversible purge_memory DAG "
-                "cascade (dry_run=true by default; CLI sys1-memory purge --apply / MCP dry_run=false)."
+                "compression, optional visual Stage 2/3 gates, dry-run default on curate_memory(store_dir=...), "
+                "and irreversible purge_memory DAG cascade (dry_run=true by default; CLI --apply / MCP dry_run=false)."
             ),
         },
         "visual_search": {
-            "version": "0.6.1",
+            "version": "0.8.0",
             "decider_native_vision": decider_caps.supports("image") and decider_caps.supports("pdf"),
             "image_min_long_edge_px": decider_caps.min_image_long_edge_px,
+            "visual_triage_thresholds": {"tau_accept": 0.95, "tau_reject": 0.05},
+            "visual_sprt_leaf_only_default": True,
             "tools": {
                 "search_tree": "native_visual" if decider_caps.is_multimodal else "text_only_fallback",
                 "sort_documents": "native_visual" if decider_caps.is_multimodal else "text_only_fallback",
