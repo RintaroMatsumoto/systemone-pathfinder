@@ -97,30 +97,10 @@
 - 総 API コール 2405（キャッシュヒット 1916）、入力トークン 1,507,948、出力トークン 12,830、概算 list-price コスト $0.4546（OpenCode Go は Go Plus 枠 $0、埋め込みは単価未確定・未取得）。
 - エラー・無効試行カウント: 12（リトライ試行・埋め込みフォールバックを含む全件を `experiments/p5_stage3_cumulative_audit.json` に開示）。
 - 開示されたエラー試行サンプル（サニタイズ済み）:
-  - `gemini-embedding` / `gemini-embedding-2` / `v2_embed_index`: HTTP 502: <!DOCTYPE html>
-<html lang=en>
-  <meta charset=utf-8>
-  <meta name=viewport content="initial-scale=1, minimum-scale=1, width=device-width">
-  <title>Error 502 (Server Error)!!1</title>
-  <st
-  - `vertex` / `gemini-3.8-flash` / `v2_qa_ocr_cleaned`: HTTP 429: {
-  "error": {
-    "code": 429,
-    "message": "Resource exhausted. Please try again later. Please refer to https://cloud.google.com/vertex-ai/generative-ai/docs/error-code-429 for more deta
-  - `vertex` / `gemini-3.8-flash` / `v2_qa_ocr_cleaned`: HTTP 429: {
-  "error": {
-    "code": 429,
-    "message": "Resource exhausted. Please try again later. Please refer to https://cloud.google.com/vertex-ai/generative-ai/docs/error-code-429 for more deta
-  - `vertex` / `gemini-3.8-flash` / `v2_qa_ocr_cleaned`: HTTP 429: {
-  "error": {
-    "code": 429,
-    "message": "Resource exhausted. Please try again later. Please refer to https://cloud.google.com/vertex-ai/generative-ai/docs/error-code-429 for more deta
-  - `opencode-go` / `gpt-6-luna-decision` / `v4_xvendor_luna`: MediaTokenAssertionError: Media token assertion failed: input_tokens=715 < 1000 (kinds=['text', 'image'])
-  - `opencode-go` / `gpt-6-luna-decision` / `v4_xvendor_luna`: MediaTokenAssertionError: Media token assertion failed: input_tokens=715 < 1000 (kinds=['text', 'image'])
-  - `opencode-go` / `gpt-6-luna-decision` / `v4_xvendor_luna`: RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 400: Bad Request
-  - `opencode-go` / `gpt-6-luna-decision` / `v4_xvendor_luna`: RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 400: Bad Request
-  - `opencode-go` / `gpt-6-luna-decision` / `v4_xvendor_luna`: MediaTokenAssertionError: Media token assertion failed: input_tokens=719 < 1000 (kinds=['text', 'image'])
-  - `opencode-go` / `gpt-6-luna-decision` / `v4_xvendor_luna`: RuntimeError: SystemOne API request failed (https://opencode.ai/inference/go/systemone/v1/systemone): HTTP Error 400: Bad Request
+  - `gemini-embedding` / `gemini-embedding-2` / `v2_embed_index`: `HTTP 502 (Server Error)`（リトライで回復）
+  - `vertex` / `gemini-3.8-flash` / `v2_qa_ocr_cleaned` (×3): `HTTP 429 Resource exhausted`（バックオフ再試行で回復）
+  - `opencode-go` / `gpt-6-luna-decision` / `v4_xvendor_luna` (×3): `MediaTokenAssertionError: input_tokens=715..719 < 1000 (kinds=['text', 'image'])`
+  - `opencode-go` / `gpt-6-luna-decision` / `v4_xvendor_luna` (×3): `RuntimeError: SystemOne API request failed: HTTP Error 400: Bad Request`
 - モデル別: {"gemini-3.5-flash-lite": {"calls": 12, "input_tokens": 102987, "output_tokens": 506, "estimated_cost_usd": 0.010501}, "gemini-3.8-flash": {"calls": 100, "input_tokens": 406180, "output_tokens": 12324, "estimated_cost_usd": 0.35085}, "gemini-decision-2": {"calls": 1937, "input_tokens": 932936, "output_tokens": 0, "estimated_cost_usd": 0.093294}, "gemini-embedding-2": {"calls": 332, "input_tokens": 59391, "output_tokens": 0, "estimated_cost_usd": 0.0}, "gpt-6-luna-decision": {"calls": 24, "input_tokens": 6454, "output_tokens": 0, "estimated_cost_usd": 0.0}}
 - 使用許可モデルのみ使用: `gemini-decision-2`, `gpt-6-luna-decision`, `gemini-3.8-flash`, `gemini-3.5-flash-lite`, `gemini-embedding-2`。
 

@@ -20,7 +20,7 @@ from .loaders import load_directory_entries
 from .store import FileMemoryStore
 
 MCP_PROTOCOL_VERSION = "2024-11-05"
-SERVER_INFO = {"name": "systemone-memory", "version": "0.5.0"}
+SERVER_INFO = {"name": "systemone-memory", "version": "0.6.0"}
 
 TOOLS_SCHEMA: List[Dict[str, Any]] = [
     {

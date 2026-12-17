@@ -66,7 +66,7 @@ from .memory_bridge import (
     undo_last_apply,
 )
 
-__version__ = "0.5.0"
+__version__ = "0.6.0"
 
 __all__ = [
     "AuditDriftMonitor",

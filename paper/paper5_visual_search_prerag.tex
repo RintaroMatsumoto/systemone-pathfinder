@@ -134,7 +134,7 @@ Fixed-seed synthetic checks (API cost \$0) confirm all four propositions and the
 
 \begin{table*}[t]
 \centering
-\caption{Exp.~V1 test results. R@1/R@3 are over the corresponding layer; negative abstain is the fraction of negative queries where no leaf passed the sufficiency threshold. Calls and input tokens are means over the visual layer.}
+\caption{Exp.~V1 test results. R@1/R@3 are over the corresponding layer; negative abstain is the fraction of negative queries where no leaf passed the sufficiency threshold. Calls and input tokens are means over the visual layer. For Embedding RAG, 0 mean tokens reflects response-cache hits in the final pass (uncached query embeddings averaged 14.0 tokens; 24{,}187 index tokens are accounted separately in $Q^{*}_{\mathrm{vis}}$).}
 \label{tab:v1}
 \scriptsize
 \setlength{\tabcolsep}{3pt}
@@ -234,7 +234,7 @@ Table~\ref{tab:holm} summarises the four confirmatory tests. Valid-run totals re
   \item \textbf{Visual filing over-rejection.} The visual Open-Set filer rejects all OOD items but also rejects most ID items because the membership thresholds are calibrated for text probabilities; this is a calibration failure boundary, not evidence that visual filing is inherently inferior.
   \item \textbf{Boundary 2 stimulus leakage.} The one-digit revision stimuli contained explicit OLD/NEW footer words and thus over-facilitated the task; the unconfirmed N2 verdict does not establish robustness for true one-digit differences.
   \item \textbf{OCR-cleaned RAG clustering.} Text-only bigram clustering merged all topics into one cluster on OCR text, causing the OCR-cleaned baseline to lose nine of ten latest topics. This baseline is therefore a lower bound for text-only curation rather than a fully tuned text system.
-  \item \textbf{Embedding retrieval gap.} The multimodal embedding probe succeeded, but image embeddings retrieved only 0\% of visual targets (text-layer R@1 was 100\%). Modality alignment for this embedding model is a boundary of the comparison as configured.
+  \item \textbf{Embedding retrieval gap.} The multimodal embedding probe succeeded, but image embeddings retrieved only 0\% of visual targets (text-layer R@1 was 100\%). In the mixed text-and-image index, text queries consistently achieved higher cosine similarity to text notes and READMEs (top-1 cosine $\approx0.75$) than to cross-modal PNG embeddings, causing text files to crowd out visual targets in top-3 retrieval; modality alignment for this embedding model is a boundary of the comparison as configured.
 \end{enumerate}
 
 \section{Conclusion}
