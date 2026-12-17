@@ -62,7 +62,13 @@ def _cmd_evaluate(args: argparse.Namespace) -> int:
     bundle = load_bundle(args.bundle)
     req = build_request_from_dict(_read_json(args.request))
     answers = _read_json(args.answers) if args.answers else None
-    decision = evaluate_request(bundle, req, answers)
+    decision = evaluate_request(
+        bundle,
+        req,
+        answers,
+        live=bool(args.live),
+        escalation_mode=args.escalation_mode,
+    )
     _emit(decision, args.json)
     return 0
 
@@ -71,7 +77,15 @@ def _cmd_shadow(args: argparse.Namespace) -> int:
     bundle = load_bundle(args.bundle)
     req = build_request_from_dict(_read_json(args.request))
     answers = _read_json(args.answers) if args.answers else None
-    res = shadow_record(bundle, req, answers, args.store, apply=bool(args.apply))
+    res = shadow_record(
+        bundle,
+        req,
+        answers,
+        args.store,
+        apply=bool(args.apply),
+        live=bool(args.live),
+        escalation_mode=args.escalation_mode,
+    )
     _emit(res, args.json)
     return 0
 
@@ -141,6 +155,13 @@ def build_parser() -> argparse.ArgumentParser:
     p_eval.add_argument("--bundle", type=Path, required=True)
     p_eval.add_argument("--request", type=Path, required=True)
     p_eval.add_argument("--answers", type=Path, default=None, help="静的な oracle answers JSON（任意）")
+    p_eval.add_argument("--live", action="store_true", help=".env のデシジョンモデルをライブ呼び出しする")
+    p_eval.add_argument(
+        "--escalation-mode",
+        choices=("caller", "internal", "none"),
+        default="caller",
+        help="ライブ実行時の Layer 2 エスカレーション方針（既定: caller）",
+    )
     p_eval.add_argument("--json", action="store_true")
     p_eval.set_defaults(func=_cmd_evaluate)
 
@@ -149,6 +170,13 @@ def build_parser() -> argparse.ArgumentParser:
     p_shadow.add_argument("--request", type=Path, required=True)
     p_shadow.add_argument("--store", type=Path, required=True)
     p_shadow.add_argument("--answers", type=Path, default=None)
+    p_shadow.add_argument("--live", action="store_true", help=".env のデシジョンモデルをライブ呼び出しする")
+    p_shadow.add_argument(
+        "--escalation-mode",
+        choices=("caller", "internal", "none"),
+        default="caller",
+        help="ライブ実行時の Layer 2 エスカレーション方針（既定: caller）",
+    )
     p_shadow.add_argument("--apply", action="store_true")
     p_shadow.add_argument("--json", action="store_true")
     p_shadow.set_defaults(func=_cmd_shadow)

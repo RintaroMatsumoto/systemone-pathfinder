@@ -1,4 +1,4 @@
-# System 1 Pathfinder v0.4.1（日本語ガイド）
+# System 1 Pathfinder v0.5.0（日本語ガイド）
 
 [English README](README.md) | [論文1 (DOI: 10.5281/zenodo.24972909)](https://doi.org/10.5281/zenodo.24972909) | [論文2 (DOI: 10.5281/zenodo.25001970)](https://doi.org/10.5281/zenodo.25001970) | [論文3 (DOI: 10.5281/zenodo.25267409)](https://doi.org/10.5281/zenodo.25267409) | [論文4 (DOI: 10.5281/zenodo.25314795)](https://doi.org/10.5281/zenodo.25314795) | [マニュアル＆用語解説](docs/USER_MANUAL_ja.md)
 
@@ -8,7 +8,7 @@
 
 ---
 
-## できること（v0.4.1）
+## できること（v0.5.0・統合 MCP `sys1 mcp` / 4 象限診断 `sys1 doctor` 対応）
 
 ```mermaid
 flowchart LR
@@ -44,7 +44,8 @@ cp .env.example .env
 uvx --from systemone-pathfinder sys1-find health --provider mock
 pipx run --spec systemone-pathfinder sys1-find health --provider mock
 
-# 1. 接続チェック
+# 1. 能力診断・4 象限チェック・接続確認
+sys1 doctor --provider mock --caller-modalities text,image,pdf
 sys1-find health --provider mock
 
 # 2. フォルダの中身を自然文で探索（デシジョン検索）

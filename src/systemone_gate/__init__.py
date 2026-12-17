@@ -35,6 +35,14 @@ from .gatekeeper import (
     Layer1Result,
     TrustCertificate,
 )
+from .live_adapter import (
+    EscalationMode,
+    StrictPrivacyBlockedError,
+    UnsupportedModalityError,
+    build_live_oracle_fn,
+    create_live_oracle_from_env,
+    format_gate_decision_friendly,
+)
 from .maturity import (
     MaturityEvidence,
     MaturityLevel,
@@ -58,7 +66,7 @@ from .memory_bridge import (
     undo_last_apply,
 )
 
-__version__ = "0.1.0"
+__version__ = "0.5.0"
 
 __all__ = [
     "AuditDriftMonitor",
@@ -67,6 +75,7 @@ __all__ = [
     "ConformalThreshold",
     "DEFAULT_CONFIDENTIAL_MARKERS",
     "DriftSignal",
+    "EscalationMode",
     "GateBundle",
     "GateDecision",
     "GateRequest",
@@ -80,10 +89,13 @@ __all__ = [
     "MaturityScope",
     "MaturityState",
     "MaturityTransitionError",
+    "StrictPrivacyBlockedError",
     "TrustCertificate",
+    "UnsupportedModalityError",
     "active_evidence_entries",
     "apply_to_store",
     "assert_calibration_size",
+    "build_live_oracle_fn",
     "build_manifest_decisions",
     "build_teach_entry",
     "build_trust_manifest",
@@ -91,12 +103,14 @@ __all__ = [
     "canonical_json",
     "compute_bundle_hash",
     "conformal_p_value",
+    "create_live_oracle_from_env",
     "demote",
     "detect_contradiction",
     "empirical_far",
     "evaluate_threshold",
     "finalize_bundle",
     "fit_conformal_threshold",
+    "format_gate_decision_friendly",
     "localize_transition",
     "max_admissible_false_approvals",
     "n_min",

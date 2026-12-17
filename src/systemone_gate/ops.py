@@ -15,7 +15,13 @@ from typing import Any, Dict, List, Optional, Sequence
 from systemone_pathfinder.client import ContentPart
 
 from .bundle import GateBundle, parse_bundle
-from .gatekeeper import GateRequest, Gatekeeper
+from .gatekeeper import GateRequest, Gatekeeper, OracleFn
+from .live_adapter import (
+    EscalationMode,
+    InternalVlmFn,
+    create_live_oracle_from_env,
+    format_gate_decision_friendly,
+)
 from .maturity import MaturityScope
 from .memory_bridge import (
     apply_to_store,
@@ -100,11 +106,50 @@ def evaluate_request(
     request: GateRequest,
     answers: Optional[Dict[str, Any]] = None,
     *,
-    clock_fn=None,
+    live: bool = False,
+    escalation_mode: EscalationMode = "caller",
+    cfg: Any = None,
+    internal_vlm_fn: Optional[InternalVlmFn] = None,
+    clock_fn: Any = None,
 ) -> Dict[str, Any]:
-    """Gatekeeper を 1 回実行し、GateDecision を辞書で返す。"""
-    gk = Gatekeeper(bundle, oracle_fn=_oracle_from_answers(answers), clock_fn=clock_fn)
-    return gk.evaluate(request).to_dict()
+    """Gatekeeper を 1 回実行し、GateDecision（親切 UX サマリ付き）を辞書で返す。
+
+    - 既定（``live=False``）: ``answers`` によるオフライン決定論実行（未指定時は fail-closed で DEFER）。
+    - ライブ（``live=True``）: ``systemone_pathfinder`` 設定から実デシジョンモデルを呼び出し、
+      ``escalation_mode``（``caller`` / ``internal`` / ``none``）に従って Layer 2 を制御する。
+    """
+    decider_caps = None
+    effective_mode: str = "offline"
+    if live and answers is None:
+        oracle_fn: Optional[OracleFn]
+        oracle_fn, decider_caps = create_live_oracle_from_env(
+            cfg=cfg,
+            escalation_mode=escalation_mode,
+            internal_vlm_fn=internal_vlm_fn,
+        )
+        effective_mode = escalation_mode
+        exec_mode = "live"
+    elif answers is not None:
+        oracle_fn = _oracle_from_answers(answers)
+        exec_mode = "offline"
+    else:
+        oracle_fn = None
+        exec_mode = "offline"
+
+    gk = Gatekeeper(bundle, oracle_fn=oracle_fn, clock_fn=clock_fn)
+    decision = gk.evaluate(request).to_dict()
+    friendly = format_gate_decision_friendly(
+        decision,
+        request=request,
+        live=(exec_mode == "live"),
+        escalation_mode=effective_mode,
+        decider_caps=decider_caps,
+    )
+    decision["execution_mode"] = exec_mode
+    if decider_caps is not None:
+        decision["decider_capabilities"] = decider_caps.to_dict()
+    decision.update(friendly)
+    return decision
 
 
 # --------------------------------------------------------------------------
@@ -136,9 +181,11 @@ def shadow_record(
     store_dir: Path,
     *,
     apply: bool = False,
+    live: bool = False,
+    escalation_mode: EscalationMode = "caller",
 ) -> Dict[str, Any]:
     """Shadow 評価を行い、apply=True のときだけ監査ログへ 1 行追記する。"""
-    decision = evaluate_request(bundle, request, answers)
+    decision = evaluate_request(bundle, request, answers, live=live, escalation_mode=escalation_mode)
     record = {
         "case_id": request.case_id,
         "action": decision.get("action"),

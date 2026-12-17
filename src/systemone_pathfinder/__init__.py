@@ -1,4 +1,4 @@
-"""System 1 Pathfinder v0.3.0: Zero-index search, content-based sort, Open-Set filing, and Pre-RAG curation."""
+"""System 1 Pathfinder v0.5.0: Zero-index search, content-based sort, Open-Set filing, Pre-RAG curation, and capability routing."""
 
 from .akinator import AkinatorResult, AkinatorSearcher, Hypothesis
 from .binary_bayes import BinarySearchResult, ProbabilisticBinarySearch
@@ -9,6 +9,15 @@ from .calibration import (
     compute_brier_score,
     compute_ece,
     prob_to_cost,
+)
+from .capabilities import (
+    ModalityCheckResult,
+    ModelCapabilities,
+    QuadrantProfile,
+    build_capability_report,
+    check_request_modalities,
+    infer_model_capabilities,
+    resolve_quadrant,
 )
 from .client import (
     ContentPart,
@@ -53,12 +62,14 @@ from .ux_ops import (
     apply_filing_plan,
     format_curation_plan_friendly,
     format_filing_plan_friendly,
+    format_skipped_media_note,
     format_sort_plan_friendly,
     load_directory_items,
+    scan_skipped_media,
     undo_last_transaction,
 )
 
-__version__ = "0.4.1"
+__version__ = "0.5.0"
 
 __all__ = [
     "__version__",
@@ -78,6 +89,15 @@ __all__ = [
     "FileSystemTreeAdapter",
     "FilingAction",
     "FilingPlan",
+    "ModalityCheckResult",
+    "ModelCapabilities",
+    "QuadrantProfile",
+    "build_capability_report",
+    "check_request_modalities",
+    "format_skipped_media_note",
+    "infer_model_capabilities",
+    "resolve_quadrant",
+    "scan_skipped_media",
     "FolderTreeAdapter",
     "FolderView",
     "FoundTarget",

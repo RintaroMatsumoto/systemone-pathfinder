@@ -1,0 +1,440 @@
+"""デシジョンモデル・親エージェントの能力宣言（Capability Registry）と 4 象限ルーティング。
+
+外部依存ゼロ（Python 3.10+ 標準ライブラリのみ）。
+テキスト専用／マルチモーダル対応のデシジョンモデルと、テキスト専用／VLM の親エージェントが
+混在する環境で、UI/UX の混乱・誤送信・二重 VLM 課金を防ぐための共通判断レイヤーを提供する。
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import os
+import shutil
+from dataclasses import dataclass
+from typing import Any, Dict, List, Literal, Optional, Sequence, Tuple
+
+from .client import ContentPart, content_kinds
+from .config import PathfinderConfig
+
+Modality = Literal["text", "image", "pdf", "audio", "video"]
+EscalationRecommendation = Literal["caller", "internal", "none"]
+QuadrantId = Literal[
+    "Q1_TEXT_DECIDER__TEXT_LLM",
+    "Q2_TEXT_DECIDER__VLM_CALLER",
+    "Q3_MM_DECIDER__TEXT_LLM",
+    "Q4_MM_DECIDER__VLM_CALLER",
+]
+
+VALID_MODALITIES: Tuple[str, ...] = ("text", "image", "pdf", "audio", "video")
+NON_TEXT_MODALITIES: Tuple[str, ...] = ("image", "pdf", "audio", "video")
+
+
+@dataclass(frozen=True)
+class ModelCapabilities:
+    """単一デシジョンモデルの能力プロファイル。"""
+
+    provider: str
+    model: str
+    modalities: Tuple[str, ...]
+    local_only: bool
+    supports_batch_questions: bool = True
+    recommended_query_language: Literal["en_or_bilingual", "any"] = "any"
+    min_image_long_edge_px: int = 0
+    notes: str = ""
+
+    @property
+    def is_multimodal(self) -> bool:
+        """テキスト以外のモダリティ（image/pdf/audio/video）を 1 つ以上サポートするか。"""
+        return any(m in NON_TEXT_MODALITIES for m in self.modalities)
+
+    def supports(self, modality: str) -> bool:
+        """指定モダリティをサポートするか。"""
+        return modality.strip().lower() in self.modalities
+
+    def to_dict(self) -> Dict[str, Any]:
+        """JSON シリアライズ用辞書へ変換する（秘密情報を含めない）。"""
+        return {
+            "provider": self.provider,
+            "model": self.model,
+            "modalities": list(self.modalities),
+            "is_multimodal": self.is_multimodal,
+            "local_only": self.local_only,
+            "supports_batch_questions": self.supports_batch_questions,
+            "recommended_query_language": self.recommended_query_language,
+            "min_image_long_edge_px": self.min_image_long_edge_px,
+            "notes": self.notes,
+        }
+
+
+@dataclass(frozen=True)
+class ModalityCheckResult:
+    """リクエスト添付モダリティの事前検証結果。"""
+
+    supported: bool
+    required_modalities: Tuple[str, ...]
+    unsupported_modalities: Tuple[str, ...]
+    reason: str = ""
+    hint: str = ""
+
+    def to_dict(self) -> Dict[str, Any]:
+        """JSON シリアライズ用辞書へ変換する。"""
+        return {
+            "supported": self.supported,
+            "required_modalities": list(self.required_modalities),
+            "unsupported_modalities": list(self.unsupported_modalities),
+            "reason": self.reason,
+            "hint": self.hint,
+        }
+
+
+@dataclass(frozen=True)
+class QuadrantProfile:
+    """Decider × 親 LLM の 4 象限分類と推奨 UX ルーティング。"""
+
+    quadrant: QuadrantId
+    decider_multimodal: bool
+    caller_multimodal: bool
+    recommended_gate_escalation_mode: EscalationRecommendation
+    strict_privacy_ready: bool
+    summary_ja: str
+    summary_en: str
+    routing_rules: Tuple[str, ...]
+
+    def to_dict(self) -> Dict[str, Any]:
+        """JSON シリアライズ用辞書へ変換する。"""
+        return {
+            "quadrant": self.quadrant,
+            "decider_multimodal": self.decider_multimodal,
+            "caller_multimodal": self.caller_multimodal,
+            "recommended_gate_escalation_mode": self.recommended_gate_escalation_mode,
+            "strict_privacy_ready": self.strict_privacy_ready,
+            "summary_ja": self.summary_ja,
+            "summary_en": self.summary_en,
+            "routing_rules": list(self.routing_rules),
+        }
+
+
+def is_local_endpoint(provider: str, endpoint: str) -> bool:
+    """接続先がローカル閉域（外部送信なし）かを判定する。"""
+    p = provider.strip().lower()
+    if p == "mock":
+        return True
+    ep = endpoint.strip().lower()
+    if not ep:
+        return p == "systemone"
+    return (
+        "://127.0.0.1" in ep
+        or "://localhost" in ep
+        or "://[::1]" in ep
+        or ep.startswith("127.0.0.1")
+        or ep.startswith("localhost")
+    )
+
+
+def parse_modalities_csv(raw: Optional[str]) -> Tuple[str, ...]:
+    """カンマ区切りモダリティ文字列を正規化タプルへ変換する。"""
+    if not raw or not raw.strip():
+        return ()
+    out: List[str] = []
+    for tok in raw.split(","):
+        m = tok.strip().lower()
+        if m in VALID_MODALITIES and m not in out:
+            out.append(m)
+    if out and "text" not in out:
+        out.insert(0, "text")
+    return tuple(out)
+
+
+def infer_model_capabilities(
+    provider: str,
+    model: str,
+    endpoint: str = "",
+    *,
+    modalities_override: Optional[Sequence[str]] = None,
+) -> ModelCapabilities:
+    """プロバイダ・モデル名・エンドポイントから能力プロファイルを推論する。
+
+    環境変数 ``DECIDER_MODALITIES``（または ``modalities_override``）が与えられた場合は
+    その宣言を優先し、将来の新モデルにもコード変更なしで追従する。
+    """
+    prov = provider.strip().lower()
+    mdl = model.strip()
+    mdl_lower = mdl.lower()
+    local_only = is_local_endpoint(prov, endpoint)
+
+    override_tuple: Tuple[str, ...] = ()
+    if modalities_override is not None:
+        cleaned = [str(m).strip().lower() for m in modalities_override if str(m).strip().lower() in VALID_MODALITIES]
+        if cleaned and "text" not in cleaned:
+            cleaned.insert(0, "text")
+        override_tuple = tuple(dict.fromkeys(cleaned))
+    else:
+        env_raw = os.getenv("DECIDER_MODALITIES", "").strip()
+        if env_raw:
+            override_tuple = parse_modalities_csv(env_raw)
+
+    if prov == "mock":
+        mods = override_tuple or ("text", "image", "pdf", "audio")
+        return ModelCapabilities(
+            provider=prov,
+            model=mdl or "mock",
+            modalities=mods,
+            local_only=True,
+            supports_batch_questions=True,
+            recommended_query_language="any",
+            min_image_long_edge_px=512 if "image" in mods else 0,
+            notes="Offline deterministic mock decider for CI and dry-run verification.",
+        )
+
+    if any(k in mdl_lower for k in ("gemini-decision-2", "gpt-6-luna-decision", "decision-2")):
+        mods = override_tuple or ("text", "image", "pdf", "audio", "video")
+        return ModelCapabilities(
+            provider=prov,
+            model=mdl,
+            modalities=mods,
+            local_only=local_only,
+            supports_batch_questions=True,
+            recommended_query_language="any",
+            min_image_long_edge_px=512 if "image" in mods else 0,
+            notes="Multimodal calibrated System 1 decider (512px floor for images; video is experimental passthrough).",
+        )
+
+    if any(k in mdl_lower for k in ("strands-decider", "e2b", "laya")):
+        mods = override_tuple or ("text",)
+        return ModelCapabilities(
+            provider=prov,
+            model=mdl,
+            modalities=mods,
+            local_only=local_only,
+            supports_batch_questions=True,
+            recommended_query_language="en_or_bilingual",
+            min_image_long_edge_px=512 if "image" in mods else 0,
+            notes="Local/compact text-only decider. Use English or bilingual queries; never send raw images directly.",
+        )
+
+    if any(k in mdl_lower for k in ("gemini-decision-1", "jev")):
+        mods = override_tuple or ("text",)
+        return ModelCapabilities(
+            provider=prov,
+            model=mdl,
+            modalities=mods,
+            local_only=local_only,
+            supports_batch_questions=True,
+            recommended_query_language="any",
+            min_image_long_edge_px=512 if "image" in mods else 0,
+            notes="Text-only calibrated System 1 decider.",
+        )
+
+    # 未知モデル: 安全側（テキストのみ）を既定とし、DECIDER_MODALITIES で明示拡張可能
+    mods = override_tuple or ("text",)
+    return ModelCapabilities(
+        provider=prov,
+        model=mdl or "unknown",
+        modalities=mods,
+        local_only=local_only,
+        supports_batch_questions=True,
+        recommended_query_language="any",
+        min_image_long_edge_px=512 if "image" in mods else 0,
+        notes="Unknown model defaulted to text-only for safety; set DECIDER_MODALITIES to declare media support.",
+    )
+
+
+def check_request_modalities(
+    caps: ModelCapabilities,
+    parts: Sequence[ContentPart],
+) -> ModalityCheckResult:
+    """リクエスト内の添付モダリティを送信前に検証し、非対応なら fail-closed 情報を返す。"""
+    kinds = content_kinds(parts)
+    required = tuple(sorted(kinds)) if kinds else ("text",)
+    unsupported = tuple(k for k in required if not caps.supports(k))
+    if not unsupported:
+        return ModalityCheckResult(
+            supported=True,
+            required_modalities=required,
+            unsupported_modalities=(),
+        )
+    joined = ",".join(unsupported)
+    return ModalityCheckResult(
+        supported=False,
+        required_modalities=required,
+        unsupported_modalities=unsupported,
+        reason=f"unsupported_modality:{joined}:model={caps.model}",
+        hint=(
+            f"現在の判定モデル ({caps.model}) は [{joined}] に非対応です。"
+            "マルチモーダルモデル（gemini-decision-2 / gpt-6-luna-decision）へ切り替えるか、"
+            "ローカル OCR / 親 VLM でテキスト抽出してから渡してください。"
+        ),
+    )
+
+
+def detect_local_ocr_engine() -> str:
+    """外部依存を追加せず、環境に導入済みのローカル OCR エンジンを検知する。"""
+    if shutil.which("tesseract"):
+        return "tesseract"
+    if importlib.util.find_spec("rapidocr_onnxruntime") is not None:
+        return "rapidocr_onnxruntime"
+    if importlib.util.find_spec("rapidocr") is not None:
+        return "rapidocr"
+    return ""
+
+
+def is_internal_system2_configured() -> bool:
+    """Gatekeeper 内部 Layer 2（System 2 VLM）の接続設定が存在するか確認する。"""
+    endpoint = os.getenv("GATE_SYSTEM2_ENDPOINT", "").strip()
+    model = os.getenv("GATE_SYSTEM2_MODEL", "").strip()
+    return bool(endpoint and model)
+
+
+def resolve_quadrant(
+    caps: ModelCapabilities,
+    *,
+    caller_modalities: Sequence[str] = ("text",),
+    system2_configured: bool = False,
+    local_ocr_available: bool = False,
+) -> QuadrantProfile:
+    """Decider × 親 LLM の 4 象限分類と、混乱しないための推奨ルーティングを返す。"""
+    caller_set = {str(m).strip().lower() for m in caller_modalities}
+    caller_mm = any(m in NON_TEXT_MODALITIES for m in caller_set)
+    decider_mm = caps.is_multimodal
+    strict_ready = bool(caps.local_only and (local_ocr_available or not decider_mm))
+
+    if not decider_mm and not caller_mm:
+        return QuadrantProfile(
+            quadrant="Q1_TEXT_DECIDER__TEXT_LLM",
+            decider_multimodal=False,
+            caller_multimodal=False,
+            recommended_gate_escalation_mode="internal" if system2_configured else "none",
+            strict_privacy_ready=bool(caps.local_only),
+            summary_ja=(
+                "【Q1: テキスト専用 Decider × テキスト専用 LLM】テキスト探索・ソート・仕訳・記憶整理に最適。"
+                "画像/PDF はローカル OCR 抽出または fail-closed（DEFER）で安全に扱います。"
+            ),
+            summary_en=(
+                "Q1 (Text Decider x Text Caller): Ideal for text search/sort/triage/memory. "
+                "Media attachments require local OCR extraction or fail closed to DEFER."
+            ),
+            routing_rules=(
+                "テキスト系の検索・整理・記憶管理はそのまま Decider で実行する。",
+                "画像・PDF・音声を含む承認リクエストは事前モダリティガードで検知し、ローカル OCR が無ければ DEFER する。",
+                "小型ローカルモデル利用時は英語または日英併記クエリを使う。"
+                if caps.recommended_query_language == "en_or_bilingual"
+                else "自然文クエリでそのまま利用可能。",
+            ),
+        )
+
+    if not decider_mm and caller_mm:
+        return QuadrantProfile(
+            quadrant="Q2_TEXT_DECIDER__VLM_CALLER",
+            decider_multimodal=False,
+            caller_multimodal=True,
+            recommended_gate_escalation_mode="caller",
+            strict_privacy_ready=bool(caps.local_only),
+            summary_ja=(
+                "【Q2: テキスト専用 Decider × 親 VLM】大量テキスト処理と仕訳は Decider、"
+                "画像・PDF の視認は親 VLM が担当する分担構成です。"
+            ),
+            summary_en=(
+                "Q2 (Text Decider x VLM Caller): Delegate bulk text search/triage/memory to Decider; "
+                "caller VLM inspects media or extracts text before calling Decider."
+            ),
+            routing_rules=(
+                "テキストファイルの探索・ソート・Pre-RAG・記憶整理は Decider に任せる。",
+                "画像・PDF は Decider へ直接送らず、親 VLM で確認するかローカル OCR テキストを渡す。",
+                "承認ゲートの要精査案件は escalation_mode='caller' で親 VLM へ戻す。",
+            ),
+        )
+
+    if decider_mm and not caller_mm:
+        rec_mode: EscalationRecommendation = "internal" if system2_configured else "caller"
+        return QuadrantProfile(
+            quadrant="Q3_MM_DECIDER__TEXT_LLM",
+            decider_multimodal=True,
+            caller_multimodal=False,
+            recommended_gate_escalation_mode=rec_mode,
+            strict_privacy_ready=strict_ready,
+            summary_ja=(
+                "【Q3: マルチモーダル Decider × テキスト専用 LLM】画像・PDF・音声の一次審査は Decider が直接実行。"
+                "親 LLM は画像を読めないため、要精査時は内部 VLM（escalation_mode='internal'）でテキスト根拠を返すのが推奨です。"
+            ),
+            summary_en=(
+                "Q3 (Multimodal Decider x Text Caller): Decider screens media directly in Layer 1.5; "
+                "use escalation_mode='internal' when an internal VLM is configured so text rationales bridge back to the text caller."
+            ),
+            routing_rules=(
+                "承認ゲート（gate_evaluate, live=true）は添付 PNG/PDF/WAV をそのまま Layer 1.5 へ渡せる（画像は長辺 512px 以上）。",
+                "要精査時は内部 VLM（GATE_SYSTEM2_* 設定時）がテキスト根拠を返す。未設定なら DEFER して人間確認へ回す。",
+                "機密文書は strict_privacy モード＋ローカル閉域設定のみ外部送信ゼロを保証する（クラウド Decider は自動遮断）。",
+            ),
+        )
+
+    return QuadrantProfile(
+        quadrant="Q4_MM_DECIDER__VLM_CALLER",
+        decider_multimodal=True,
+        caller_multimodal=True,
+        recommended_gate_escalation_mode="caller",
+        strict_privacy_ready=strict_ready,
+        summary_ja=(
+            "【Q4: マルチモーダル Decider × 親 VLM（最強ハイブリッド）】Layer 1.5 で高速・安価に一括ゲートし、"
+            "怪しい案件だけ escalation_mode='caller' で親 VLM へ差し戻すことで二重 VLM 課金を防ぎます。"
+        ),
+        summary_en=(
+            "Q4 (Multimodal Decider x VLM Caller): Decider runs fast Layer 1.5 batch screening; "
+            "default escalation_mode='caller' hands only ambiguous/OOD cases back to the caller VLM to avoid double-VLM billing."
+        ),
+        routing_rules=(
+            "gate_evaluate(live=true, escalation_mode='caller') で Layer 1.5 まで高速審査し、caller_handoff.needed=true の案件だけ親 VLM が添付画像を精査する。",
+            "独立した監査ログが必要な業務のみ escalation_mode='internal' を明示指定する。",
+            "画像は長辺 512px 以上を維持し、複数ページ資料は PNG 分割ではなく PDF 直入力を優先する。",
+        ),
+    )
+
+
+def build_capability_report(
+    cfg: PathfinderConfig,
+    *,
+    stage3_cfg: Optional[PathfinderConfig] = None,
+    caller_modalities: Sequence[str] = ("text",),
+    healthy: Optional[bool] = None,
+    stage3_healthy: Optional[bool] = None,
+    loaded_profiles: Sequence[str] = ("core", "memory", "gate"),
+) -> Dict[str, Any]:
+    """ツール・CLI・MCP から共通利用できる能力診断レポート辞書を生成する（秘密情報なし）。"""
+    decider_caps = infer_model_capabilities(cfg.provider, cfg.model, cfg.endpoint)
+    stage3_caps = (
+        infer_model_capabilities(stage3_cfg.provider, stage3_cfg.model, stage3_cfg.endpoint)
+        if stage3_cfg is not None
+        else None
+    )
+    ocr_engine = detect_local_ocr_engine()
+    sys2_configured = is_internal_system2_configured()
+    quadrant = resolve_quadrant(
+        decider_caps,
+        caller_modalities=caller_modalities,
+        system2_configured=sys2_configured,
+        local_ocr_available=bool(ocr_engine),
+    )
+    return {
+        "decider": {
+            **decider_caps.to_dict(),
+            "healthy": healthy,
+        },
+        "stage3_hybrid": {
+            "enabled": stage3_caps is not None,
+            **(stage3_caps.to_dict() if stage3_caps is not None else {}),
+            "healthy": stage3_healthy,
+        },
+        "environment": {
+            "caller_modalities": list(dict.fromkeys(str(m).strip().lower() for m in caller_modalities)),
+            "local_ocr_engine": ocr_engine or None,
+            "internal_system2_configured": sys2_configured,
+            "loaded_mcp_profiles": list(loaded_profiles),
+        },
+        "routing": quadrant.to_dict(),
+        "tool_boundaries": {
+            "search_and_bisect": "ragless-tree-search (text files & git/changelog)",
+            "sort_triage_prerag": "decision-organizer (text files; skipped media are reported transparently)",
+            "agent_memory": "memory-hygiene (bitemporal memory store; use temporal_mode='metadata_only' for append-only logs)",
+            "multimodal_approval_gate": "decision-gatekeeper (PNG/PDF/audio approval gate with Conformal FAR control & Trust Certificates)",
+        },
+        "ux_summary": quadrant.summary_ja,
+    }

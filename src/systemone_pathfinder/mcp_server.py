@@ -1,16 +1,18 @@
-"""外部依存ゼロの組み込み MCP (Model Context Protocol) stdio サーバー（v0.3.0）。
+"""外部依存ゼロの組み込み MCP (Model Context Protocol) stdio サーバー（v0.5.0）。
 
 Claude Code / Cursor / OpenCode / Antigravity 等の MCP クライアントから
-`sys1-find mcp` として起動し、以下の 8 ツールを JSON-RPC 2.0 (stdio) で提供する：
+`sys1-find mcp` として起動し、以下の 9 ツールを JSON-RPC 2.0 (stdio) で提供する
+（全ドメイン統合サーバーは `sys1 mcp` を推奨）：
 
 [検索・診断ツール (v0.2 互換)]
 - search_tree                : RAG レス階層木経路探索
 - bisect_history             : Markdown 履歴 / Git コミット履歴の自然言語ベイズ二分探索
-- health_check               : デシジョンモデルプロバイダ設定と疎通確認
+- health_check               : デシジョンモデルプロバイダ設定・能力宣言・疎通確認
 
-[ソート・仕訳・Pre-RAG 親切 UX ツール (v0.3 新規)]
+[ソート・仕訳・Pre-RAG 親切 UX ツール (v0.3+)]
 - sort_documents             : タイトル曖昧・日付なし文書群の本文ベース並び替え
 - triage_files               : 非破壊 Dry-run 既定の Open-Set フォルダ自動仕訳（apply 時 Undo 記録）
+- apply_triage_moves         : 承認済み移動プランを API 0 呼出で適用（Undo 記録付き）
 - undo_triage                : 直前のファイル仕訳を 1 発で完全原状回復
 - curate_for_rag             : 社内フォルダから RAG DB 登録用の最新版厳選・ゴミ/機密除外マニフェスト生成
 - suggest_criterion_questions: 曖昧な「いい感じに並べて」要望に対し、2 択具体例質問で基準を特定する対話支援
@@ -27,6 +29,7 @@ from typing import Any, Dict, List, Tuple
 
 from .akinator import AkinatorSearcher, Hypothesis
 from .binary_bayes import ProbabilisticBinarySearch
+from .capabilities import build_capability_report
 from .config import PathfinderConfig, load_stage3_config, load_stage3_options
 from .criterion_elicitor import CriterionElicitor
 from .decision_filing import DecisionFiler, FolderTreeAdapter
@@ -40,13 +43,15 @@ from .ux_ops import (
     apply_filing_plan,
     format_curation_plan_friendly,
     format_filing_plan_friendly,
+    format_skipped_media_note,
     format_sort_plan_friendly,
     load_directory_items,
+    scan_skipped_media,
     undo_last_transaction,
 )
 
 MCP_PROTOCOL_VERSION = "2024-11-05"
-SERVER_INFO = {"name": "systemone-pathfinder", "version": "0.4.1"}
+SERVER_INFO = {"name": "systemone-pathfinder", "version": "0.5.0"}
 
 DEFAULT_SORT_HYPOTHESES: Tuple[Hypothesis, ...] = (
     Hypothesis("chronological", "古い出来事から新しい出来事への時系列順（Chronological order: oldest first）"),
@@ -405,6 +410,13 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
                 "model": stage3_cfg.model if stage3_cfg is not None else None,
                 "healthy": bool(stage3_healthy) if stage3_client is not None else None,
             },
+            "capabilities": build_capability_report(
+                cfg,
+                stage3_cfg=stage3_cfg,
+                healthy=bool(healthy),
+                stage3_healthy=bool(stage3_healthy) if stage3_client is not None else None,
+                loaded_profiles=("core",),
+            ),
         }
 
     if name == "search_tree":
@@ -499,8 +511,18 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
         max_files = int(arguments.get("max_files", 30))
 
         items = load_directory_items(directory, recursive=recursive, max_files=max_files)
+        skipped_media = scan_skipped_media(directory, recursive=recursive)
+        skipped_note = format_skipped_media_note(skipped_media)
         if not items:
-            return {"ux_summary": f"対象ディレクトリに並び替え可能なテキストファイルが見つかりませんでした: {directory}", "plan": []}
+            summary = f"対象ディレクトリに並び替え可能なテキストファイルが見つかりませんでした: {directory}"
+            if skipped_note:
+                summary = f"{summary}\n{skipped_note}"
+            return {
+                "ux_summary": summary,
+                "plan": [],
+                "skipped_media": skipped_media,
+                "skipped_media_note": skipped_note,
+            }
 
         sorter = DecisionSorter(
             client=client,
@@ -510,7 +532,12 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
         )
         plan = sorter.sort(items, criterion=criterion)
         out = plan.to_dict()
-        out["ux_summary"] = format_sort_plan_friendly(plan, items)
+        ux_text = format_sort_plan_friendly(plan, items)
+        if skipped_note:
+            ux_text = f"{ux_text}\n{skipped_note}"
+        out["ux_summary"] = ux_text
+        out["skipped_media"] = skipped_media
+        out["skipped_media_note"] = skipped_note
         out["next_step_hint"] = (
             "並び順をユーザーへ見やすく提示してください。'needs_user_clarification' がある場合は、そのペアだけ確認を促してください。"
         )
@@ -530,8 +557,18 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
         max_files = int(arguments.get("max_files", 30))
 
         items = load_directory_items(inbox_dir, recursive=False, max_files=max_files)
+        skipped_media = scan_skipped_media(inbox_dir, recursive=False)
+        skipped_note = format_skipped_media_note(skipped_media)
         if not items:
-            return {"ux_summary": f"仕訳対象のファイルが見つかりませんでした: {inbox_dir}", "plan": []}
+            summary = f"仕訳対象のファイルが見つかりませんでした: {inbox_dir}"
+            if skipped_note:
+                summary = f"{summary}\n{skipped_note}"
+            return {
+                "ux_summary": summary,
+                "plan": [],
+                "skipped_media": skipped_media,
+                "skipped_media_note": skipped_note,
+            }
 
         adapter = FolderTreeAdapter.from_filesystem(target_root, view_mode="view_b_folder_summary")
         filer = DecisionFiler(
@@ -561,7 +598,12 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
                 "skipped_open_set_count": applied.skipped_open_set_count,
                 "journal_path": applied.journal_path,
             }
-        out["ux_summary"] = format_filing_plan_friendly(plan, items, target_root=target_root, applied=applied)
+        ux_text = format_filing_plan_friendly(plan, items, target_root=target_root, applied=applied)
+        if skipped_note:
+            ux_text = f"{ux_text}\n{skipped_note}"
+        out["ux_summary"] = ux_text
+        out["skipped_media"] = skipped_media
+        out["skipped_media_note"] = skipped_note
         out["next_step_hint"] = (
             f"移動を完了しました。元に戻したい場合は undo_triage(journal_path='{journal_path}') を呼んでください。"
             if do_apply
@@ -617,8 +659,18 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
         max_files = int(arguments.get("max_files", 80))
 
         items = load_directory_items(directory, recursive=recursive, max_files=max_files)
+        skipped_media = scan_skipped_media(directory, recursive=recursive)
+        skipped_note = format_skipped_media_note(skipped_media)
         if not items:
-            return {"ux_summary": f"対象ディレクトリに文書が見つかりませんでした: {directory}", "manifest": []}
+            summary = f"対象ディレクトリに文書が見つかりませんでした: {directory}"
+            if skipped_note:
+                summary = f"{summary}\n{skipped_note}"
+            return {
+                "ux_summary": summary,
+                "manifest": [],
+                "skipped_media": skipped_media,
+                "skipped_media_note": skipped_note,
+            }
 
         # Hybrid Pre-RAG (Issue #10): .env から自動検出（シークレットは引数に取らない）
         stage3_escalation, stage3_symmetric = load_stage3_options()
@@ -638,7 +690,12 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
         )
         plan = curator.curate(items, policy=policy)
         out = plan.to_dict()
-        out["friendly_report"] = format_curation_plan_friendly(plan)
+        report = format_curation_plan_friendly(plan)
+        if skipped_note:
+            report = f"{report}\n{skipped_note}"
+        out["friendly_report"] = report
+        out["skipped_media"] = skipped_media
+        out["skipped_media_note"] = skipped_note
         return out
 
     if name == "suggest_criterion_questions":

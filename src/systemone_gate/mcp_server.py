@@ -25,25 +25,29 @@ from .ops import (
 )
 
 MCP_PROTOCOL_VERSION = "2024-11-05"
-SERVER_INFO = {"name": "systemone-gate", "version": "0.1.0"}
+SERVER_INFO = {"name": "systemone-gate", "version": "0.5.0"}
 
 TOOLS_SCHEMA: List[Dict[str, Any]] = [
     {
         "name": "gate_evaluate",
         "description": (
             "Purpose: evaluate one approval-gate request with the calibrated multimodal gatekeeper and return "
-            "a GateDecision plus Trust Certificate (action APPROVE/REJECT/DEFER, conformal threshold validity, "
-            "maturity level, escalation, OOD flag, evidence IDs, privacy mode, drift snapshot). "
+            "a GateDecision, friendly ux_summary, caller_handoff, and Trust Certificate (APPROVE/REJECT/DEFER). "
             "Inputs: bundle_path (validated p4-bundle JSON path), request object (case_id, text, optional "
-            "attachments paths, evidence_ids, scope, sensitivity, privacy_mode, metadata) and optional answers "
-            "object mapping stage ('L1.5'/'L2') to normalized model answers. "
-            "Outputs: JSON object with action, route_layer, score, threshold, reasons and certificate. "
-            "Constraints: read-only, deterministic, no network or API calls; missing oracle answers fail closed "
-            "to DEFER; no API keys or secrets are read or emitted. "
-            "Errors: invalid bundle/hash raises BundleValidationError; unknown privacy_mode or malformed request "
-            "raises ValueError/GateOpsError with a short message. "
+            "attachments paths, evidence_ids, scope, sensitivity, privacy_mode, metadata), optional answers "
+            "object for deterministic offline replay, optional live (default false; set true to call the "
+            "configured System 1 decider from .env), and optional escalation_mode ('caller' default to hand "
+            "ambiguous/OOD cases back to a caller VLM without double-VLM billing, 'internal' for GATE_SYSTEM2_*, "
+            "or 'none'). "
+            "Outputs: JSON object with action, ux_badge, ux_summary, caller_handoff, route_layer, score, "
+            "threshold, reasons, and certificate. "
+            "Constraints: read-only on disk; offline deterministic unless live=true; missing answers with "
+            "live=false, unsupported media modalities, or cloud deciders in strict_privacy mode all fail closed "
+            "to DEFER; no API keys or secrets are emitted. "
+            "Errors: invalid bundle/hash raises BundleValidationError; unknown privacy_mode, escalation_mode, "
+            "or malformed request raises ValueError/GateOpsError with a short message. "
             "Example: {\"bundle_path\":\"bundle.json\",\"request\":{\"case_id\":\"c1\",\"text\":\"...\","
-            "\"evidence_ids\":[\"ev_1\"]},\"answers\":{\"L1.5\":{\"is_review_document\":{\"probability\":0.99}}}}."
+            "\"evidence_ids\":[\"ev_1\"]},\"live\":true,\"escalation_mode\":\"caller\"}."
         ),
         "annotations": {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False},
         "inputSchema": {
@@ -65,7 +69,18 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
                     },
                     "required": ["case_id"],
                 },
-                "answers": {"type": "object", "description": "Optional static oracle answers by stage (L1.5/L2)."},
+                "answers": {"type": "object", "description": "Optional static oracle answers by stage (L1.5/L2) for offline replay."},
+                "live": {
+                    "type": "boolean",
+                    "description": "Set true to invoke the configured System 1 decider from .env (default false = offline deterministic).",
+                    "default": False,
+                },
+                "escalation_mode": {
+                    "type": "string",
+                    "enum": ["caller", "internal", "none"],
+                    "description": "Live Layer 2 escalation policy: 'caller' (default; hands off to caller VLM/human), 'internal' (GATE_SYSTEM2_* VLM), or 'none'.",
+                    "default": "caller",
+                },
             },
             "required": ["bundle_path", "request"],
         },
@@ -149,7 +164,17 @@ def execute_tool(name: str, arguments: Dict[str, Any]) -> Dict[str, Any]:
         bundle = load_bundle(str(arguments["bundle_path"]))
         req = build_request_from_dict(arguments.get("request") or {})
         answers = arguments.get("answers") if isinstance(arguments.get("answers"), dict) else None
-        return evaluate_request(bundle, req, answers)
+        live = bool(arguments.get("live", False))
+        esc_raw = str(arguments.get("escalation_mode", "caller")).strip().lower()
+        if esc_raw not in ("caller", "internal", "none"):
+            raise ValueError(f"Unsupported escalation_mode={esc_raw!r}. Use caller, internal, or none.")
+        return evaluate_request(
+            bundle,
+            req,
+            answers,
+            live=live,
+            escalation_mode=esc_raw,  # type: ignore[arg-type]
+        )
     if name == "gate_teach":
         dry_run = bool(arguments.get("dry_run", True))
         return teach(

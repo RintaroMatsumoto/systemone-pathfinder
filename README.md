@@ -1,4 +1,4 @@
-# System 1 Pathfinder (`v0.4.1`)
+# System 1 Pathfinder (`v0.5.0`)
 
 <!-- mcp-name: io.github.RintaroMatsumoto/systemone-pathfinder -->
 
@@ -10,7 +10,7 @@
 [![Glama MCP Server](https://glama.ai/mcp/servers/RintaroMatsumoto/systemone-pathfinder/badges/score.svg)](https://glama.ai/mcp/servers/RintaroMatsumoto/systemone-pathfinder)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-**Zero-dependency Python library, friendly CLI (`sys1-find`, `sys1-sort`, `sys1-triage`, `sys1-curate`, `sys1-memory`, `sys1-gate`), Agent Skills, and MCP stdio servers for local & cloud native System 1 decision models (`Strands Decider v2`, `Jev`, `Laya`, Google `gemini-decision-1` / `gemini-decision-2`, `gpt-6-luna-decision`).**
+**Zero-dependency Python library, friendly CLI (`sys1`, `sys1-find`, `sys1-sort`, `sys1-triage`, `sys1-curate`, `sys1-memory`, `sys1-gate`), 4 harmonized Agent Skills, and a unified 17-tool MCP stdio gateway (`sys1 mcp`) for local & cloud native System 1 decision models (`Strands Decider v2`, `Jev`, `Laya`, Google `gemini-decision-1` / `gemini-decision-2`, `gpt-6-luna-decision`).**
 
 > [日本語 README](README_ja.md) | [日本語マニュアル・用語解説](docs/USER_MANUAL_ja.md) | [User Manual (EN)](docs/USER_MANUAL_en.md) | [Paper 1 (LaTeX)](paper/main.tex) | [Paper 2 (LaTeX)](paper/paper2_sort_filing_prerag.tex) | [Paper 3 (LaTeX)](paper/paper3_sleep_memory.tex) | [Paper 4 (LaTeX)](paper/paper4_multimodal_gatekeeper.tex) | [Blog Articles (EN)](articles-en/)
 
@@ -18,7 +18,7 @@
 
 ## What It Does — Zero Indexes, Zero Rules, Zero External Dependencies
 
-Instead of asking a slow generative LLM (System 2) to write text, System 1 decision models return **calibrated probabilities with 0 output tokens**. `systemone-pathfinder v0.4.1` embeds those probabilities inside classical algorithms across the full document lifecycle:
+Instead of asking a slow generative LLM (System 2) to write text, System 1 decision models return **calibrated probabilities with 0 output tokens**. `systemone-pathfinder v0.5.0` embeds those probabilities inside classical algorithms across the full document, memory, and multimodal approval lifecycle—with 4-quadrant (Decider × Caller LLM) capability routing so text-only and multimodal models never collide:
 
 ```mermaid
 flowchart LR
@@ -52,7 +52,8 @@ cp .env.example .env
 uvx --from systemone-pathfinder sys1-find health --provider mock
 pipx run --spec systemone-pathfinder sys1-find health --provider mock
 
-# 1. Verify connectivity (start with offline --provider mock)
+# 1. Diagnose capabilities, 4-quadrant routing & connectivity (offline --provider mock works immediately)
+sys1 doctor --provider mock --caller-modalities text,image,pdf
 sys1-find health --provider mock
 
 # 2. RAG-less directory search & natural-language git bisect
@@ -71,31 +72,31 @@ sys1-curate --dir ./docs --recursive --out-manifest ./rag_manifest.json --provid
 
 # 6. Sleep-Time Memory Curation & Calibrated Multimodal Gatekeeper (Dry-run by default + Undo)
 sys1-memory curate --dir ./memory --temporal-mode metadata_only --out-manifest ./manifest.json
-sys1-gate evaluate --bundle ./bundle.json --request ./request.json --json
-sys1-gate mcp
+sys1-gate evaluate --bundle ./bundle.json --request ./request.json --live --escalation-mode caller --json
+sys1 mcp --profiles all
 ```
 
 ### Multi-Provider Configuration (`.env` or `--provider`)
 
-| `DECIDER_PROVIDER` | Backends | Dependencies |
-| :--- | :--- | :--- |
-| `systemone` *(default)* | Local `Strands Decider v2` / `Laya`, Cloud `Jev` (`/v1/systemone`) | stdlib only |
-| `gemini` | Google Gemini Decisions API (`v1beta/decisions`, `gemini-decision-1`) | stdlib only |
-| `mock` | Offline rule-based mock for CI & testing | stdlib only |
+| `DECIDER_PROVIDER` | Backends | Modalities (auto-detected via `capabilities.py`) | Dependencies |
+| :--- | :--- | :--- | :--- |
+| `systemone` *(default)* | Local `Strands Decider v2` / `Laya`, Cloud `Jev` / OpenCode Go (`gemini-decision-2`, `gpt-6-luna-decision`) | `text` (local 2B) / `text,image,pdf,audio` (Decision 2 / Luna) | stdlib only |
+| `gemini` | Google Gemini Decisions API (`v1beta/decisions`, `gemini-decision-1/2`) | `text` (v1) / `text,image,pdf,audio` (v2) | stdlib only |
+| `mock` | Offline deterministic mock for CI & testing | `text,image,pdf,audio` | stdlib only |
 
-### MCP Server Integration (9 Tools via `sys1-find mcp`)
+### Unified MCP Gateway (17 Tools via `sys1 mcp`)
 
-Add this to Claude Code, Cursor, OpenCode, or Antigravity MCP config to unlock `search_tree`, `bisect_history`, `health_check`, `sort_documents`, `triage_files`, `undo_triage`, `apply_triage_moves`, `curate_for_rag`, and `suggest_criterion_questions`:
+Register **one** MCP server (`sys1 mcp`) in Claude Code, Cursor, OpenCode, or Antigravity to unlock `sys1_capabilities` (4-quadrant discovery) plus all `core` (9), `memory` (3), and `gate` (4) tools—or pass `--profiles core,gate` to keep your tool budget lean. Legacy individual servers (`sys1-find mcp`, `sys1-memory mcp`, `sys1-gate mcp`) remain 100% supported:
 
 ```json
 {
   "mcpServers": {
-    "systemone-pathfinder": {
-      "command": "sys1-find",
-      "args": ["mcp"],
+    "systemone": {
+      "command": "sys1",
+      "args": ["mcp", "--profiles", "all", "--caller-modalities", "text,image,pdf"],
       "env": {
         "DECIDER_PROVIDER": "gemini",
-        "DECIDER_MODEL": "gemini-decision-1",
+        "DECIDER_MODEL": "gemini-decision-2",
         "GEMINI_API_KEY": "your-api-key"
       }
     }
@@ -103,11 +104,11 @@ Add this to Claude Code, Cursor, OpenCode, or Antigravity MCP config to unlock `
 }
 ```
 
-No global install? Use `uvx` instead of `sys1-find`:
+No global install? Use `uvx` instead of `sys1`:
 
 ```json
 "command": "uvx",
-"args": ["--from", "systemone-pathfinder", "sys1-find", "mcp"]
+"args": ["--from", "systemone-pathfinder", "sys1", "mcp", "--profiles", "all"]
 ```
 
 ### Agent Skills Included (`.agents/skills/`)
@@ -125,4 +126,5 @@ No global install? Use `uvx` instead of `sys1-find`:
 - **Paper 2 (Sort, Open-Set Filing, Elicitation & Pre-RAG)**: [paper/paper2_sort_filing_prerag.tex](paper/paper2_sort_filing_prerag.tex) | [Concept DOI: 10.5281/zenodo.25001970](https://doi.org/10.5281/zenodo.25001970) | [Revalidated Report](docs/11_phase5_6_benchmark_report.md)
 - **Paper 3 (Sleep-Time Memory Curation)**: [paper/paper3_sleep_memory.tex](paper/paper3_sleep_memory.tex) | [Concept DOI: 10.5281/zenodo.25267409](https://doi.org/10.5281/zenodo.25267409) | [LongMemEval](docs/21_longmemeval_condition_comparison.md) | [MemoryAgentBench](docs/20_memoryagentbench_report.md)
 - **Paper 4 (Calibrated Multimodal Decision Gatekeeper)**: [paper/paper4_multimodal_gatekeeper.tex](paper/paper4_multimodal_gatekeeper.tex) | [PDF](paper/paper4_multimodal_gatekeeper.pdf) | [Concept DOI: 10.5281/zenodo.25314795](https://doi.org/10.5281/zenodo.25314795) ([v1.0: 25314796](https://doi.org/10.5281/zenodo.25314796)) | [Benchmark Report](docs/25_paper4_benchmark_report.md)
-- **Test Suite**: Run all 209 stdlib unit tests + 6 pytest tests via `py -m unittest discover -s experiments -p "test_*.py"` and `py -m pytest experiments/test_memoryagentbench_harness.py`.
+- **Unified UX / Capability Spec (v0.5.0)**: [docs/26_unified_ux_mcp_skills_spec.md](docs/26_unified_ux_mcp_skills_spec.md)
+- **Test Suite**: Run all 222 stdlib unit tests + 6 pytest tests via `py -m unittest discover -s experiments -p "test_*.py"` and `py -m pytest experiments/test_memoryagentbench_harness.py`.

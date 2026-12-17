@@ -27,6 +27,41 @@ SUPPORTED_TEXT_EXTS = {
     ".css", ".sql", ".sh", ".ps1", ".tex", ".xml",
 }
 
+KNOWN_MEDIA_EXTS = {
+    ".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".tif", ".tiff",
+    ".pdf", ".wav", ".mp3", ".m4a", ".ogg", ".flac", ".mp4", ".mov", ".webm",
+}
+
+
+def scan_skipped_media(directory: Path, recursive: bool = False) -> Dict[str, int]:
+    """テキスト専用ローダーでスキップされる画像・PDF・音声・動画ファイルを拡張子別に集計する。"""
+    root = directory.resolve()
+    if not root.exists() or not root.is_dir():
+        return {}
+    counts: Dict[str, int] = {}
+    iterator = root.rglob("*") if recursive else root.iterdir()
+    for p in sorted(iterator):
+        if any(part in DEFAULT_SKIP_DIRS or part.startswith(".") for part in p.relative_to(root).parts):
+            continue
+        if not p.is_file():
+            continue
+        ext = p.suffix.lower()
+        if ext in KNOWN_MEDIA_EXTS:
+            counts[ext] = counts.get(ext, 0) + 1
+    return counts
+
+
+def format_skipped_media_note(skipped: Dict[str, int]) -> str:
+    """スキップされた非テキストメディアがある場合の親切な 1 行案内を返す（0 件時は空文字）。"""
+    total = sum(skipped.values())
+    if total <= 0:
+        return ""
+    detail = ", ".join(f"{ext}×{cnt}" for ext, cnt in sorted(skipped.items()))
+    return (
+        f"※ 画像・PDF・音声等の非テキストファイル {total} 件（{detail}）は、"
+        "現在のテキスト専用整理の対象外のためスキップしました（添付資料の承認審査は `gate_evaluate` をご利用ください）。"
+    )
+
 
 def load_directory_items(
     directory: Path,

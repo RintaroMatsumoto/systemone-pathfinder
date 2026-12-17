@@ -1,0 +1,172 @@
+"""統合 CLI エントリポイント ``sys1``（``sys1 mcp`` / ``sys1 doctor`` / ``sys1 capabilities``）。
+
+単一コマンドで 4 象限能力診断と統合 MCP サーバー起動を提供する。
+既存の 6 コマンド（``sys1-find`` / ``sys1-sort`` / ``sys1-triage`` / ``sys1-curate`` /
+``sys1-memory`` / ``sys1-gate``）は後方互換のためそのまま維持する。
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from dataclasses import replace
+from typing import Optional, Sequence
+
+from .capabilities import build_capability_report, parse_modalities_csv
+from .config import PathfinderConfig, load_config, load_stage3_config
+from .providers import create_client, create_stage3_client
+from .unified_mcp import parse_profiles, run_unified_stdio_server
+
+
+def _force_utf8_console() -> None:
+    for stream in (sys.stdout, sys.stderr):
+        rec = getattr(stream, "reconfigure", None)
+        if rec is not None:
+            try:
+                rec(encoding="utf-8", errors="replace")
+            except (ValueError, OSError):
+                pass
+
+
+def _resolve_cfg(args: argparse.Namespace) -> PathfinderConfig:
+    cfg = load_config()
+    if getattr(args, "provider", None):
+        prov = args.provider
+        cfg = replace(cfg, provider=prov)
+        if prov == "mock" and not getattr(args, "model", None):
+            cfg = replace(cfg, model="mock", endpoint="")
+    if getattr(args, "endpoint", None):
+        cfg = replace(cfg, endpoint=str(args.endpoint).rstrip("/"))
+    if getattr(args, "model", None):
+        cfg = replace(cfg, model=str(args.model))
+    return cfg
+
+
+def _format_doctor_text(report: dict) -> str:
+    dec = report["decider"]
+    env = report["environment"]
+    rt = report["routing"]
+    lines = [
+        "=== System 1 Capability & Quadrant Doctor ===",
+        f"Decider          : {dec['provider']} / {dec['model']} (local_only={dec['local_only']})",
+        f"Decider Modality : {', '.join(dec['modalities'])} (multimodal={dec['is_multimodal']})",
+        f"Caller Modality  : {', '.join(env['caller_modalities'])}",
+        f"Local OCR Engine : {env['local_ocr_engine'] or 'not installed'}",
+        f"Internal Sys2 VLM: {'configured' if env['internal_system2_configured'] else 'not configured'}",
+        f"Active Quadrant  : {rt['quadrant']}",
+        f"Recommended Gate : escalation_mode={rt['recommended_gate_escalation_mode']} (strict_privacy_ready={rt['strict_privacy_ready']})",
+    ]
+    if dec.get("healthy") is not None:
+        lines.append(f"Endpoint Health  : {'OK' if dec['healthy'] else 'UNREACHABLE'}")
+    lines.append("")
+    lines.append(rt["summary_ja"])
+    lines.append("Routing Rules:")
+    for rule in rt["routing_rules"]:
+        lines.append(f"  - {rule}")
+    return "\n".join(lines)
+
+
+def _cmd_doctor(args: argparse.Namespace) -> int:
+    cfg = _resolve_cfg(args)
+    stage3_cfg = load_stage3_config()
+    caller_mods = parse_modalities_csv(args.caller_modalities) or ("text",)
+    profiles = parse_profiles(args.profiles)
+    healthy: Optional[bool] = None
+    stage3_healthy: Optional[bool] = None
+    if args.check_health:
+        main_client = create_client(cfg)
+        hc_fn = getattr(main_client, "health_check", None)
+        healthy = bool(hc_fn()) if callable(hc_fn) else True
+        if stage3_cfg is not None:
+            s3 = create_stage3_client(stage3_cfg)
+            if s3 is not None:
+                s3_hc = getattr(s3, "health_check", None)
+                stage3_healthy = bool(s3_hc()) if callable(s3_hc) else True
+    report = build_capability_report(
+        cfg,
+        stage3_cfg=stage3_cfg,
+        caller_modalities=caller_mods,
+        healthy=healthy,
+        stage3_healthy=stage3_healthy,
+        loaded_profiles=profiles,
+    )
+    if args.json:
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+    else:
+        print(_format_doctor_text(report))
+    return 0
+
+
+def _cmd_mcp(args: argparse.Namespace) -> int:
+    cfg = _resolve_cfg(args)
+    profiles = parse_profiles(args.profiles)
+    caller_mods = parse_modalities_csv(args.caller_modalities) or ("text",)
+    return run_unified_stdio_server(
+        cfg,
+        profiles=profiles,
+        default_caller_modalities=caller_mods,
+    )
+
+
+def build_parser() -> argparse.ArgumentParser:
+    """``sys1`` 統合 CLI パーサを構築する。"""
+    parser = argparse.ArgumentParser(
+        prog="sys1",
+        description="System 1 Unified Gateway (4-quadrant capability doctor + unified MCP stdio server)",
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    for cmd_name, help_text in (
+        ("doctor", "現在のモデル能力・4 象限・プライバシー準備状況・推奨設定を診断する"),
+        ("capabilities", "doctor のエイリアス（能力診断レポートを表示）"),
+    ):
+        p_doc = sub.add_parser(cmd_name, help=help_text)
+        p_doc.add_argument("--provider", choices=("systemone", "gemini", "mock"), default=None)
+        p_doc.add_argument("--endpoint", type=str, default=None)
+        p_doc.add_argument("--model", type=str, default=None)
+        p_doc.add_argument(
+            "--caller-modalities",
+            type=str,
+            default="text",
+            help="呼び出し元エージェントの対応モダリティ（例: text または text,image,pdf）",
+        )
+        p_doc.add_argument("--profiles", type=str, default="all", help="表示する MCP プロファイル（all / core,memory,gate）")
+        p_doc.add_argument("--check-health", action="store_true", help="実エンドポイントへの疎通チェックを実行する")
+        p_doc.add_argument("--json", action="store_true", help="JSON 形式で出力する")
+        p_doc.set_defaults(func=_cmd_doctor)
+
+    p_mcp = sub.add_parser("mcp", help="全ドメイン統合 MCP stdio サーバーを起動（既定: all = 17 ツール）")
+    p_mcp.add_argument("--provider", choices=("systemone", "gemini", "mock"), default=None)
+    p_mcp.add_argument("--endpoint", type=str, default=None)
+    p_mcp.add_argument("--model", type=str, default=None)
+    p_mcp.add_argument(
+        "--profiles",
+        type=str,
+        default="all",
+        help="読み込むドメインプロファイル（all または core,memory,gate のカンマ区切り）",
+    )
+    p_mcp.add_argument(
+        "--caller-modalities",
+        type=str,
+        default="text",
+        help="親エージェントの既定モダリティ（例: text または text,image,pdf）",
+    )
+    p_mcp.set_defaults(func=_cmd_mcp)
+    return parser
+
+
+def main(argv: Optional[Sequence[str]] = None) -> int:
+    """``sys1`` CLI エントリポイント。"""
+    _force_utf8_console()
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    try:
+        return int(args.func(args))
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
