@@ -1,4 +1,4 @@
-# ユーザーマニュアル — System 1 Pathfinder (`v0.9.1`)
+# ユーザーマニュアル — System 1 Pathfinder (`v0.10.0`)
 
 **System 1 Pathfinder（システムワン・パスファインダー）** は、事前のデータベース構築やインデックス作成を行わずに、手元のフォルダ・画像/PDF・履歴・長期記憶・承認審査を **System 1 デシジョンモデル** で安全に処理するための Python ライブラリ／統一 CLI（`sys1` および互換の `sys1-*` 6 コマンド）／4 スキル／統合 MCP サーバー（21 ツール）です。
 
@@ -131,22 +131,30 @@ sys1-curate --dir ./company_docs --recursive --include-media auto --out-manifest
 - MCP の `triage_files(apply=true)` は既定で `UNPREVIEWED_APPLY_DISABLED` を返します。自動化で明示的に許可する場合だけ `SYS1_ALLOW_UNPREVIEWED_APPLY=1` を設定してください（CLI `sys1-triage --apply` は人間の明示操作として同じ指紋・トークン・Undo 経路を通ります）。
 - **保証できる範囲**: プレビュー済み計画との一致（Plan Integrity）、移動先・候補外への差し替え防止、Open-Set 除外ファイルの混入防止、リプレイ防止、プレビュー〜適用直前のファイル内容・symlink TOCTOU 検知、0 回モデル呼び出し適用と 1 コマンド Undo。
 - **MCP 単体では保証できない範囲**: トークンは「人間が承認した証明」ではありません（エージェントの自己承認はホスト側 MCP Elicitation / 承認 UI で防ぎます）。またシェル（`mv` / `Move-Item`）による迂回の物理的阻止は OS 権限分離またはワークスペースのスナップショットが必要です。
+- **ハーネス側 `mv` / `Move-Item` deny 設定例（v0.10.0・第 1 防衛線）**: Claude Code の `.claude/settings.json` では `"permissions": {"deny": ["Bash(mv:*)", "Bash(mv *)", "Bash(Move-Item:*)", "Bash(Move-Item *)"]}`、OpenCode の `opencode.json` では `"permission": {"bash": {"mv *": "deny", "Move-Item *": "deny", "move *": "deny"}}` のように設定できます（キー名・構文は各ハーネスの現行バージョンの公式ドキュメントで確認してください）。ただしこれは非敵対的な近道を減らす第 1 防衛線であり、シェルエイリアス・関数・ラッパー、フルパス実行、`cmd /c move`、`python -c` やスクリプト経由の `shutil.move`、`git mv`、シンボリックリンク、ハーネス設定の改変、別シェルからの実行などの迂回は止められません。物理的な原状回復・権限逸脱防止には OS 権限分離またはワークスペース事前スナップショット（Phase C の Tier 2/3）が必要であり、deny ルールだけで「何でも安全」にはなりません。
 
 ### レシピ C：エージェント長期記憶の条件付き整理・L1 校正・DAG 完全削除（`sys1 memory` / `sys1-memory`）
 ```bash
 # 1. まず非破壊プレビュー（--store を付けても --apply 無しなら書き換えません）
-#    既定は条件対応モード（conditional_v090）。未校正 L0 は自動アーカイブせず安全側で保留します
+#    既定は条件対応モード（conditional_v010: Stage 2 純化 + topic_disjoint/anchor_disjoint）。
+#    未校正 L0 は自動アーカイブせず安全側で保留します
 sys1 memory curate --dir ./agent_memory --include-media auto --store ./memory_store --out-manifest ./mem_manifest.json
 
 # 2. 【L0 → L1 育成】確認シートを出力 → still_valid に true（残す）/ false（旧版）を 19 件以上記入 → 校正 JSON を自動生成
 sys1 memory calibrate --manifest ./mem_manifest.json --template-out ./review_labels.json
 sys1 memory calibrate --manifest ./mem_manifest.json --labels ./review_labels.json --out ./calibration.json
-sys1 memory calibrate --manifest ./mem_manifest.json --labels ./review_labels.json --out ./calibration.json --apply
+sys1 memory calibrate --manifest ./mem_manifest.json --labels ./review_labels.json --scope s1_single --out ./calibration.json --apply
 
 # 3. 校正済みゲートで適用（--max-archive-risk 0.50 安全床が既定有効。undo で元に戻せます）
 sys1 memory manifest --path ./mem_manifest.json
 sys1 memory curate --dir ./agent_memory --calibration ./calibration.json --include-media auto --store ./memory_store --apply
 sys1 memory undo --store ./memory_store
+
+# 3'. 任意の Hybrid Escalation（既定 escalation_mode=none。例: Keep-Only でアーカイブを増やさず確認待ちだけ削減）
+#     S2 は MEMORY_ESCALATION_*（systemone / gemini_decision / mock / gemini_generate / openai_compat）で設定
+sys1 memory curate --dir ./agent_memory --calibration ./calibration.json --escalation-mode keep_only --strict-privacy --store ./memory_store
+#     Full-Archive E2E は専用の E2E 校正（--scope hybrid_e2e_single）が必要。S1 閾値の流用は不可
+sys1 memory calibrate --manifest ./e2e_manifest.json --labels ./e2e_labels.json --scope hybrid_e2e_single --out ./e2e_calibration.json --apply
 
 # 4. 機密スクショと派生要約を DAG ごと物理削除（必ず --dry-run 確認後に --apply、復元不能！）
 sys1 memory purge --store ./memory_store --entry-id screen_secret_001 --dry-run --json
@@ -167,6 +175,9 @@ sys1 memory purge --store ./memory_store --entry-id screen_secret_001 --apply --
 **正直な制約**
 
 - 保証は「校正データと評価単位が交換可能」という仮定の下での周辺（marginal）的な誤アーカイブ率 ≤ α に限られます。条件別・カテゴリ別の安全、分布シフト後の安全、100% 安全は保証しません。
+- **Stage 2 と Escalation の責務（v0.10.0）**: 既定 `conditional_v010` の Stage 2 はノイズ・白紙・雑談・非業務フィラー・厳格機密だけを拒否し、業務上の事実・規程は新旧を問わず Stage 3 へ通します。同一トピックは同じバッチに混ぜず、topic なしの通常テキストは内容アンカーを共有しない文書同士だけをまとめます（機密・メディア付き・アンカー空は単一文書）。Stage 2 API エラー項目は `stage2_api_error` として常に保留し、S2 へ送りません。
+- **Hybrid Escalation の 3 モード**: `none`（既定）／`keep_only`（S1 の保留だけを確認し、新規アーカイブなし・既存 S1 校正を再利用）／`full_archive_calibrated`（S2 の旧版候補も使うため E2E 専用校正が必要）＋研究用 `full_archive_alpha_split`。`stage3_escalator` は確率 API の `DecisionClient` ではなく専用プロトコル `EscalationClient` を使い、生成系 JSON アダプタ（`gemini_generate` / `openai_compat` / カスタム callable）と `DecisionClientEscalatorAdapter`（`systemone` / `gemini_decision` / `mock`）がある。校正 JSON 読み込みの互換判定は raw `escalation_mode` ではなく `calibration_scope` 互換表（`s1_single` は none/keep_only 両方、`hybrid_e2e_single` は E2E 専用、`hybrid_alpha_split` は split 専用）で行います。
+- **機密・strict_privacy**: `sensitivity="confidential"` を含むクラスタはクラウド System 2 へ一切送らず `confidential_escalation_blocked` で保留します。`--strict-privacy`（または `MEMORY_ESCALATION_STRICT_PRIVACY=1`）では非ローカル S2 を全面停止して `strict_privacy_escalation_blocked` で fail-closed 保留にします（ローカル閉域 S2 のみ許可）。
 - 校正済みでも、既定の安全床 `--max-archive-risk 0.50`（実効閾値 `min(λ, 0.50)`）により置換確率 50% 未満の記憶は自動アーカイブせず安全側保留（`safety_floor_exceeded`）にします。
 - 機密の外部送信ゼロを保つには、`sys1_capabilities` で `decider.local_only == true` のローカル判定モデルを使う必要があります。クラウドモデルでは機密保護は別途のローカルガード・運用設定に依存します。
 - 校正ファイルなし・校正サンプルが `n_min(α)` 未満（既定 α=0.05 で 19 件）・指紋不一致・閾値不成立のときは自動アーカイブを一切行わず、全候補を `keep` + 要確認（安全側保留）にします。
@@ -322,7 +333,9 @@ print(preview["ux_summary"])
 - **`gate_evaluate` がいつも `DEFER` になります**
   次のいずれかです（`ux_summary` と `reasons` に理由が出ます）：① `live=true` を付けていない、② アドホック L0 または L1 Shadow 状態（未校正）、③ 校正サンプルが `n_min(α)` 未満、④ `strict_privacy` でクラウドモデルへ接続しようとした。`sys1 gate trust-report --bundle <file>` で不足条件を確認できます。
 - **`curate_memory` がいつも「安全側で保留（要確認）」になり自動アーカイブされません**
-  未校正（L0）の安全動作です。`sys1 memory calibrate --manifest ./manifest.json --template-out ./review_labels.json`（MCP は `memory_calibrate(manifest_path=..., export_template=true)`）で確認シートを出し、`still_valid` を 19 件以上記入して `memory_calibrate` で校正 JSON を作成してください。
+  未校正（L0）の安全動作です。`sys1 memory calibrate --manifest ./manifest.json --template-out ./review_labels.json`（MCP は `memory_calibrate(manifest_path=..., export_template=true)`）で確認シートを出し、`still_valid` を 19 件以上記入して `memory_calibrate` で校正 JSON（schema v2、`calibration_scope` 付き）を作成してください。v0.9 の校正ファイルは v010 では自動移行されないため、`--policy-mode conditional_v010` のまま再校正するか、再現時のみ `--policy-mode conditional_v090` を明示してください。
+- **Escalation を有効にしたのに保留が減りません／エラーになります**
+  既定は `escalation_mode="none"` です。`keep_only` / `full_archive_calibrated` 等を指定する場合は `MEMORY_ESCALATION_PROVIDER`（`systemone` / `gemini_decision` / `mock` / `gemini_generate` / `openai_compat`）または Python API の `stage3_escalator`（`EscalationClient` または callable）が必要です。`full_archive_calibrated` は `calibration_scope="hybrid_e2e_single"` の専用校正が必要で、S1 校正ファイルを流用すると L0 保留になります。機密・`strict_privacy` によるブロックは安全側の仕様です。
 - **フォルダ探索で存在するはずのファイルが見つかりません（`--sprt` 使用時）**
   `--sprt` は「存在しない探し物を早く見切る」ための統計ブレーキです。確実に存在するターゲットを網羅的に探したい場合は `--sprt` を外して実行してください（視覚探索では誤打ち切りを防ぐ葉限定モード `sprt_leaf_only=True` が自動で有効になります）。
   SPRT はハズレが続くと早期打ち切りするブレーキです。確実に引き返したい場合は `--sprt` を外して実行してみてください。

@@ -73,11 +73,17 @@ def _format_doctor_text(report: dict) -> str:
             lines.append("Visual Tools     : " + ", ".join(f"{k}={v}" for k, v in tools.items()))
     mh = report.get("memory_hygiene") or {}
     if mh:
+        providers = "|".join(mh.get("escalation_providers") or [])
         lines.append(
-            f"Memory Hygiene v{mh.get('version', '0.9.1')}: "
-            f"policy={mh.get('default_policy_mode', 'conditional_v090')} "
+            f"Memory Hygiene v{mh.get('version', '0.10.0')}: "
+            f"policy={mh.get('default_policy_mode', 'conditional_v010')} "
             f"safety_floor={mh.get('default_max_archive_risk', 0.50)} "
             f"calibrate={mh.get('memory_calibrate', True)} "
+            f"escalation_modes={'|'.join(mh.get('escalation_modes') or [])} "
+            f"escalation_providers={providers} "
+            f"default_escalation={mh.get('default_escalation_mode', 'none')} "
+            f"s2_privacy=fail_closed "
+            f"confirm_calibrate={mh.get('calibration_schema_version', '2')} "
             f"multimodal_memory={mh.get('multimodal_memory')} "
             f"purge_memory={mh.get('purge_memory')} "
             f"(dry_run_default={mh.get('dry_run_default')}, "
@@ -86,10 +92,11 @@ def _format_doctor_text(report: dict) -> str:
     ts = report.get("triage_safety") or {}
     if ts:
         lines.append(
-            f"Triage Safety  v{ts.get('version', '0.9.1')}: "
+            f"Triage Safety  v{ts.get('version', '0.10.0')}: "
             f"plan_token={ts.get('plan_bound_single_use_token')} "
             f"toctou={ts.get('toctou_checks')} "
-            f"unpreviewed_apply_disabled={ts.get('unpreviewed_apply_disabled_default')}"
+            f"unpreviewed_apply_disabled={ts.get('unpreviewed_apply_disabled_default')} "
+            f"atomic_claim={ts.get('plan_token_atomic_claim', True)}"
         )
     lines.append("")
     lines.append(rt["summary_ja"])

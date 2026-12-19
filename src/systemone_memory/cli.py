@@ -22,12 +22,18 @@ from typing import Any, Dict, Optional, Sequence
 
 from .calibrate import calibrate_memory_gate, extract_review_template
 from .conditional import (
+    CALIBRATION_SCOPES,
     CLUSTER_LINKAGES,
     CURATION_POLICY_MODES,
+    DEFAULT_CURATION_POLICY_MODE,
     DEFAULT_MAX_ARCHIVE_RISK,
+    DEFAULT_POLICY_V010,
     DEFAULT_POLICY_V090,
+    ESCALATION_MODES,
+    STAGE2_BATCH_POLICIES,
     client_model_name,
 )
+from .escalation import create_escalator_from_env, read_strict_privacy_env
 from .curate import (
     DEFAULT_POLICY,
     INCLUDE_MEDIA_MODES,
@@ -82,6 +88,10 @@ def _curate(args: argparse.Namespace) -> int:
     if not entries:
         print(f"記憶の対象ファイルが見つかりませんでした: {args.dir}", file=sys.stderr)
         return 1
+    escalator = None
+    if args.escalation_mode != "none":
+        escalator = create_escalator_from_env()
+    strict_privacy = bool(args.strict_privacy) or read_strict_privacy_env()
     res = curate_memory(
         _client(),
         entries,
@@ -96,6 +106,12 @@ def _curate(args: argparse.Namespace) -> int:
         cluster_linkage=args.cluster_linkage,
         relation_probe_symmetric=not args.no_relation_symmetric,
         max_archive_risk=args.max_archive_risk,
+        escalation_mode=args.escalation_mode,
+        stage3_escalator=escalator,
+        strict_privacy=strict_privacy,
+        stage2_batch_policy=args.stage2_batch_policy,
+        alpha_split_s1=args.alpha_s1,
+        alpha_split_s2=args.alpha_s2,
     )
     res.stats.update(
         {
@@ -212,6 +228,10 @@ def _calibrate(args: argparse.Namespace) -> int:
         decider_model=decider_model,
         out_path=args.out,
         apply=bool(args.apply),
+        calibration_scope=args.scope,
+        alpha_s1=args.alpha_s1,
+        alpha_s2=args.alpha_s2,
+        split_seed=args.split_seed,
     )
     if args.json:
         print(json.dumps(result, ensure_ascii=False, indent=2))
@@ -267,8 +287,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     p_curate.add_argument(
         "--policy-mode",
         choices=list(CURATION_POLICY_MODES),
-        default="conditional_v090",
-        help="legacy_v080（再現用）または conditional_v090（既定・条件対応）",
+        default=DEFAULT_CURATION_POLICY_MODE,
+        help="conditional_v010（既定・Stage 2 純化）、conditional_v090 / legacy_v080（研究・回帰用）",
     )
     p_curate.add_argument("--conformal-alpha", type=float, default=0.05, help="誤アーカイブ率の目標上限 α（既定 0.05）")
     p_curate.add_argument("--calibration", type=Path, default=None, help="校正 JSON のパス（省略時は L0：自動アーカイブなし）")
@@ -279,6 +299,21 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         help="候補クラスタリング（既定 complete：完全連結＋アンカーガード）",
     )
     p_curate.add_argument("--no-relation-symmetric", action="store_true", help="関係 probe の双方向平均化を無効化（研究用）")
+    p_curate.add_argument(
+        "--escalation-mode",
+        choices=list(ESCALATION_MODES),
+        default="none",
+        help="S2 エスカレーション（既定 none。keep_only / full_archive_calibrated / full_archive_alpha_split）",
+    )
+    p_curate.add_argument("--strict-privacy", action="store_true", help="非ローカル S2 へのエスカレーションを全面遮断し fail-closed 保留にする")
+    p_curate.add_argument(
+        "--stage2-batch-policy",
+        choices=list(STAGE2_BATCH_POLICIES),
+        default=None,
+        help="Stage 2 バッチ方針（v010 既定 topic_disjoint。single_document は研究用）",
+    )
+    p_curate.add_argument("--alpha-s1", type=float, default=None, help="full_archive_alpha_split の S1 分岐 α（既定 alpha/2）")
+    p_curate.add_argument("--alpha-s2", type=float, default=None, help="full_archive_alpha_split の S2 分岐 α（既定 alpha - alpha_s1）")
     p_curate.add_argument(
         "--max-archive-risk",
         type=float,
@@ -305,6 +340,15 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         help="安全床の上限リスク（既定 0.50）",
     )
     p_cal.add_argument("--apply", action="store_true", help="--out へ校正 JSON を書き出す（既定はプレビューのみ）")
+    p_cal.add_argument(
+        "--scope",
+        choices=list(CALIBRATION_SCOPES),
+        default=None,
+        help="校正スコープ（省略時 manifest から自動判定: s1_single / hybrid_e2e_single / hybrid_alpha_split）",
+    )
+    p_cal.add_argument("--alpha-s1", type=float, default=None, help="hybrid_alpha_split の S1 分岐 α（既定 alpha/2）")
+    p_cal.add_argument("--alpha-s2", type=float, default=None, help="hybrid_alpha_split の S2 分岐 α（既定 alpha - alpha_s1）")
+    p_cal.add_argument("--split-seed", type=int, default=0, help="hybrid_alpha_split の Cal_1/Cal_2 分割シード（既定 0）")
     p_cal.add_argument("--json", action="store_true")
     p_cal.set_defaults(func=_calibrate)
 
@@ -331,9 +375,13 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
     args = parser.parse_args(argv)
     if hasattr(args, "policy") and args.policy is None:
-        args.policy = (
-            DEFAULT_POLICY if getattr(args, "policy_mode", "conditional_v090") == "legacy_v080" else DEFAULT_POLICY_V090
-        )
+        mode = getattr(args, "policy_mode", DEFAULT_CURATION_POLICY_MODE)
+        if mode == "legacy_v080":
+            args.policy = DEFAULT_POLICY
+        elif mode == "conditional_v010":
+            args.policy = DEFAULT_POLICY_V010
+        else:
+            args.policy = DEFAULT_POLICY_V090
     return args.func(args)
 
 

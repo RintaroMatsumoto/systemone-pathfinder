@@ -57,7 +57,7 @@ from .ux_ops import (
 )
 
 MCP_PROTOCOL_VERSION = "2024-11-05"
-SERVER_INFO = {"name": "systemone-pathfinder", "version": "0.9.1"}
+SERVER_INFO = {"name": "systemone-pathfinder", "version": "0.10.0"}
 
 DEFAULT_TEXT_TAU_ACCEPT = 0.60
 DEFAULT_TEXT_TAU_REJECT = 0.40

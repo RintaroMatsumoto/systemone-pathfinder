@@ -1,0 +1,101 @@
+{
+  "experiment": "paper8_hybrid_conformal_v3",
+  "prereg_revision": "Rev.1.1",
+  "phase": "test",
+  "started_at_utc": "2026-12-19T13:48:29+00:00",
+  "status": "ok",
+  "checks": {
+    "local_s1": {
+      "reachable": true,
+      "health_check": true,
+      "model": "strands-decider-e2b",
+      "health_latency_s": 0.0288,
+      "probe_ok": true,
+      "probe_noul": 0.9422,
+      "probe_latency_ms": 479.9,
+      "probe_latency_s": 0.48,
+      "probe_input_tokens": 305,
+      "probe_output_tokens": 1
+    },
+    "cloud_models": {
+      "ok": true,
+      "checks": {
+        "s2_model": {
+          "model": "gemini-3.8-flash",
+          "ok": true,
+          "latency_s": 2.4881,
+          "prompt_tokens": 4,
+          "output_tokens": 2,
+          "error": ""
+        },
+        "qa_model": {
+          "model": "gemini-3.5-flash-lite",
+          "ok": true,
+          "latency_s": 0.4904,
+          "prompt_tokens": 4,
+          "output_tokens": 2,
+          "error": ""
+        },
+        "embedding_model": {
+          "model": "gemini-embedding-2",
+          "ok": true,
+          "dimension": 3072,
+          "error": ""
+        }
+      }
+    }
+  },
+  "budget": {
+    "limit_usd": 2.5,
+    "spent_usd": 0.28840205,
+    "reserved_usd": 0.0,
+    "remaining_usd": 2.21159795,
+    "settled_count": 4,
+    "released_count": 0
+  },
+  "preflight_usage": {
+    "total": {
+      "calls": 3,
+      "input_tokens": 16,
+      "output_tokens": 4,
+      "cost_usd": 1.83e-05,
+      "actual_calls": 3,
+      "cached_calls": 0,
+      "errors": 0,
+      "wall_s": 3.3558
+    },
+    "phases": {
+      "preflight_s2": {
+        "calls": 1,
+        "input_tokens": 4,
+        "output_tokens": 2,
+        "cost_usd": 1.05e-05,
+        "actual_calls": 1,
+        "cached_calls": 0,
+        "errors": 0,
+        "wall_s": 2.4881
+      },
+      "preflight_qa": {
+        "calls": 1,
+        "input_tokens": 4,
+        "output_tokens": 2,
+        "cost_usd": 6.2e-06,
+        "actual_calls": 1,
+        "cached_calls": 0,
+        "errors": 0,
+        "wall_s": 0.4904
+      },
+      "preflight_embed": {
+        "calls": 1,
+        "input_tokens": 8,
+        "output_tokens": 0,
+        "cost_usd": 1.6e-06,
+        "actual_calls": 1,
+        "cached_calls": 0,
+        "errors": 0,
+        "wall_s": 0.3773
+      }
+    }
+  },
+  "finished_at_utc": "2026-12-19T13:48:33+00:00"
+}

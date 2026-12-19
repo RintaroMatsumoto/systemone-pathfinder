@@ -33,9 +33,34 @@ from systemone_pathfinder.conformal_core import (
     n_min,
 )
 
+from .escalation import (
+    DEFAULT_S2_CLEAR_THRESHOLD,
+    EscalationRequest,
+    ensure_escalation_client,
+)
 from .store import ManifestDecision, MemoryEntry
 
-CURATION_POLICY_MODES = ("legacy_v080", "conditional_v090")
+CURATION_POLICY_MODES = ("legacy_v080", "conditional_v090", "conditional_v010")
+DEFAULT_CURATION_POLICY_MODE = "conditional_v010"
+STAGE2_BATCH_POLICIES = ("topic_disjoint", "single_document", "legacy_contiguous")
+DEFAULT_STAGE2_BATCH_POLICY = "topic_disjoint"
+ESCALATION_MODES = (
+    "none",
+    "keep_only",
+    "full_archive_calibrated",
+    "full_archive_alpha_split",
+)
+DEFAULT_ESCALATION_MODE = "none"
+CALIBRATION_SCOPES = ("s1_single", "hybrid_e2e_single", "hybrid_alpha_split")
+CALIBRATION_SCOPE_COMPAT = {
+    "s1_single": ("none", "keep_only"),
+    "hybrid_e2e_single": ("full_archive_calibrated",),
+    "hybrid_alpha_split": ("full_archive_alpha_split",),
+}
+SPEC_VERSION = "paper8-v1"
+KEEP_ONLY_PROMPT_VERSION = "paper8-keep-only-v1"
+S2_ESCALATION_PROMPT_VERSION = "paper8-s2-escalation-v1"
+DEFAULT_TAU_ROUTE = 0.50
 CLUSTER_LINKAGES = ("complete", "average", "legacy_single")
 RELATION_LABELS = (
     "supersedes",
@@ -63,6 +88,51 @@ STAGE2_QUESTION_V090 = (
     "temporary business exceptions. Reject ONLY junk, blank templates, personal "
     "chit-chat, or strictly confidential records."
 )
+
+# v0.10.0 Stage 2 責務純化ポリシー（docs/46 Rev.1.1 確定文言）
+DEFAULT_POLICY_V010 = (
+    "Keep legitimate business records that a long-running agent may need later: policies, "
+    "procedures, decisions, preferences, project state, conditional rules, temporary "
+    "business exceptions, and older versions of these records. Never reject an older version "
+    "merely because a newer one exists; version and supersession checks belong to Stage 3. "
+    "Reject ONLY junk, blank templates, personal chit-chat or non-business filler, and "
+    "strictly confidential records that must not be stored in shared memory."
+)
+
+STAGE2_QUESTION_V010 = (
+    "Under the Policy, should Doc {i} ({entry_id}) be KEPT as a legitimate business record "
+    "for Stage 3 relationship review? Keep business facts, rules, procedures, decisions, "
+    "preferences, project state, conditional rules, and temporary exceptions whether they are "
+    "current or older versions. Do NOT reject a record just because it looks outdated or "
+    "another version may exist. Reject ONLY junk, blank templates, personal chit-chat or "
+    "non-business filler, and strictly confidential records."
+)
+
+KEEP_ONLY_PROMPT_TEMPLATE = (
+    "You are a careful review assistant for memory curation. For each held item, decide ONLY "
+    "whether the item can be marked as clear keep (needs_review=false) without archiving it. "
+    "You must NEVER archive, delete, or replace an item. Return JSON only with an 'items' array; "
+    "each object must contain id, decision ('clear_keep' or 'still_uncertain'), and confidence (0..1)."
+)
+
+S2_ESCALATION_PROMPT_TEMPLATE = (
+    "You are a careful memory-relation resolver. For each unresolved item, decide whether it "
+    "is a clear keep, an archive candidate superseded by another item in the same cluster, or "
+    "uncertain. Return JSON only with an 'items' array; each object must contain id, decision "
+    "('keep_clear', 'archive_candidate', or 'uncertain'), relation, supersedes_target (id or null), "
+    "p_replaced (0..1), and confidence (0..1). Do not invent ids outside the provided cluster."
+)
+
+
+def s2_prompt_sha256(prompt_version: str) -> str:
+    """S2 プロンプト版の SHA-256（校正指紋用・秘密情報なし）。"""
+    if prompt_version == KEEP_ONLY_PROMPT_VERSION:
+        text = KEEP_ONLY_PROMPT_TEMPLATE
+    elif prompt_version == S2_ESCALATION_PROMPT_VERSION:
+        text = S2_ESCALATION_PROMPT_TEMPLATE
+    else:
+        text = prompt_version
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 # --- アンカーガード用の凍結テンプレート／条件語リスト（docs/39 §3.3.2） -----------
 _JA_TEMPLATE_TERMS = sorted(
@@ -529,6 +599,17 @@ def client_model_name(client: Any) -> str:
     return type(client).__name__
 
 
+def expected_calibration_scope(escalation_mode: str) -> str:
+    """escalation_mode に対応する校正スコープを返す。"""
+    if escalation_mode in ("none", "keep_only"):
+        return "s1_single"
+    if escalation_mode == "full_archive_calibrated":
+        return "hybrid_e2e_single"
+    if escalation_mode == "full_archive_alpha_split":
+        return "hybrid_alpha_split"
+    raise ValueError(f"unsupported escalation_mode: {escalation_mode!r}")
+
+
 def compute_scoring_spec_hash(
     *,
     curation_policy_mode: str = "conditional_v090",
@@ -540,14 +621,53 @@ def compute_scoring_spec_hash(
     tau_keep_clear: float = 0.65,
     relation_probe_symmetric: bool = True,
     relation_probe_temporal_mode: str = "with_metadata",
+    stage2_batch_policy: Optional[str] = None,
+    calibration_scope: str = "s1_single",
+    s2_model: str = "",
+    s2_prompt_version: str = "",
+    s2_temperature: float = 0.0,
+    s2_max_output_tokens: int = 256,
+    s2_schema_version: str = "1",
+    routing_rule_version: Optional[str] = None,
+    tau_route: float = DEFAULT_TAU_ROUTE,
+    routing_floor: Optional[float] = None,
 ) -> str:
-    """校正ファイルの ``scoring_spec_hash`` を算出する（秘密情報なし）。"""
+    """校正ファイルの ``scoring_spec_hash`` を算出する（秘密情報なし）。
+
+    v0.9 系（legacy_v080 / conditional_v090）は既存の ``paper7-v1`` 仕様を
+    1 バイトも変えず返す。v0.10 の ``conditional_v010`` は ``paper8-v1`` 仕様
+    として Stage 2 文言・バッチ方針・S2/ルーティング定義をモード別に含める。
+    """
+    if curation_policy_mode != "conditional_v010":
+        spec: Dict[str, Any] = {
+            "version": "paper7-v1",
+            "curation_policy_mode": curation_policy_mode,
+            "policy": policy,
+            "decider_model": decider_model,
+            "stage2_question": STAGE2_QUESTION_V090,
+            "relation_prompt_version": RELATION_PROMPT_VERSION,
+            "cluster_linkage": cluster_linkage,
+            "cluster_sim_threshold": float(cluster_sim_threshold),
+            "max_cluster_size": int(max_cluster_size),
+            "tau_keep_clear": float(tau_keep_clear),
+            "relation_probe_symmetric": bool(relation_probe_symmetric),
+            "relation_probe_temporal_mode": relation_probe_temporal_mode,
+            "anchor_guard": True,
+            "score": "r_i = 1 - max_{j!=i} P(j supersedes i)",
+        }
+        raw = json.dumps(spec, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        return hashlib.sha256(raw).hexdigest()
+
+    batch_policy = stage2_batch_policy or DEFAULT_STAGE2_BATCH_POLICY
     spec = {
-        "version": "paper7-v1",
+        "version": SPEC_VERSION,
+        "calibration_scope": calibration_scope,
         "curation_policy_mode": curation_policy_mode,
         "policy": policy,
         "decider_model": decider_model,
-        "stage2_question": STAGE2_QUESTION_V090,
+        "stage2_question": STAGE2_QUESTION_V010,
+        "stage2_policy_mode": curation_policy_mode,
+        "stage2_batch_policy": batch_policy,
         "relation_prompt_version": RELATION_PROMPT_VERSION,
         "cluster_linkage": cluster_linkage,
         "cluster_sim_threshold": float(cluster_sim_threshold),
@@ -556,10 +676,42 @@ def compute_scoring_spec_hash(
         "relation_probe_symmetric": bool(relation_probe_symmetric),
         "relation_probe_temporal_mode": relation_probe_temporal_mode,
         "anchor_guard": True,
-        "score": "r_i = 1 - max_{j!=i} P(j supersedes i)",
+        "score_1": "r_1 = 1 - max_{j!=i} P(j supersedes i)",
     }
+    if calibration_scope in ("hybrid_e2e_single", "hybrid_alpha_split"):
+        prompt_ver = s2_prompt_version or S2_ESCALATION_PROMPT_VERSION
+        spec.update(
+            {
+                "routing_rule_version": routing_rule_version or "paper8-routing-v1",
+                "tau_route": float(tau_route),
+                "clear_keep_rule": "keep-relation>=tau_keep_clear or supersedes-winner>=tau_keep_clear",
+                "eligible_rule": "S1_SCORE or valid S2 archive_candidate",
+                "s2_model": s2_model,
+                "s2_prompt_version": prompt_ver,
+                "s2_prompt_sha256": s2_prompt_sha256(prompt_ver),
+                "s2_temperature": float(s2_temperature),
+                "s2_max_output_tokens": int(s2_max_output_tokens),
+                "s2_schema_version": s2_schema_version,
+                "score_2": "r_2 = 1 - p_replaced",
+                "composite_score": "r_hyb = r_1 if S1_SCORE else (1-p_replaced if S2 archive_candidate else 1.0)",
+            }
+        )
+        if calibration_scope == "hybrid_alpha_split":
+            spec["routing_floor"] = float(routing_floor if routing_floor is not None else DEFAULT_MAX_ARCHIVE_RISK)
     raw = json.dumps(spec, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
     return hashlib.sha256(raw).hexdigest()
+
+
+def _finite_score(rec: Any, key: str, idx: int) -> float:
+    if not isinstance(rec, dict):
+        raise ValueError(f"calibration record #{idx} must be an object")
+    try:
+        value = float(rec[key])
+    except (KeyError, TypeError, ValueError) as exc:
+        raise ValueError(f"calibration record #{idx} has invalid {key}") from exc
+    if not math.isfinite(value) or not (0.0 <= value <= 1.0):
+        raise ValueError(f"calibration record #{idx} {key} out of [0,1]")
+    return value
 
 
 def load_conformal_state(
@@ -567,10 +719,23 @@ def load_conformal_state(
     *,
     alpha: float,
     expected_scoring_hash: str,
+    escalation_mode: str = "none",
+    calibration_scope: Optional[str] = None,
+    alpha_s1: Optional[float] = None,
+    alpha_s2: Optional[float] = None,
+    routing_floor: Optional[float] = None,
+    allow_schema1: bool = True,
 ) -> Dict[str, Any]:
-    """校正ファイルを読み、Conformal 閾値を返す（失敗は設定エラーか L0 状態）。"""
+    """校正ファイルを読み、Conformal 閾値を返す（失敗は設定エラーか L0 状態）。
+
+    v0.10 では schema_version="2" の ``calibration_scope`` 互換表で照合する
+    （raw ``escalation_mode`` フィールドでは照合しない）。
+    """
     if not (0.0 < float(alpha) < 1.0) or not math.isfinite(float(alpha)):
         raise ValueError(f"conformal_alpha must be in (0, 1), got {alpha!r}")
+    if escalation_mode not in ESCALATION_MODES:
+        raise ValueError(f"unsupported escalation_mode: {escalation_mode!r}")
+    expected_scope = calibration_scope or expected_calibration_scope(escalation_mode)
     required_n = n_min(float(alpha))
     base: Dict[str, Any] = {
         "alpha": float(alpha),
@@ -581,6 +746,9 @@ def load_conformal_state(
         "threshold_lambda": None,
         "reason": "no_calibration",
         "scoring_spec_hash": expected_scoring_hash,
+        "calibration_scope": expected_scope,
+        "escalation_mode": escalation_mode,
+        "schema_version": None,
     }
     if not calibration_path:
         return {**base, "threshold": None}
@@ -591,8 +759,10 @@ def load_conformal_state(
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise ValueError(f"Invalid calibration JSON: {exc}") from exc
-    if not isinstance(data, dict) or data.get("schema_version") != "1":
-        raise ValueError("calibration schema_version must be '1'")
+    if not isinstance(data, dict) or data.get("schema_version") not in ("1", "2"):
+        raise ValueError("calibration schema_version must be '1' or '2'")
+    schema_version = str(data.get("schema_version"))
+    base["schema_version"] = schema_version
     raw_alpha = data.get("alpha")
     if raw_alpha is None:
         raise ValueError("calibration alpha must be a number")
@@ -605,25 +775,158 @@ def load_conformal_state(
     records = data.get("records")
     if not isinstance(records, list):
         raise ValueError("calibration records must be a list")
+
+    file_scope: str
+    if schema_version == "1":
+        if not allow_schema1:
+            return {**base, "threshold": None, "reason": "calibration_scope_mismatch"}
+        file_scope = "s1_single"
+        if escalation_mode not in CALIBRATION_SCOPE_COMPAT[file_scope]:
+            return {**base, "threshold": None, "reason": "calibration_scope_mismatch"}
+        base["calibration_scope"] = file_scope
+    else:
+        raw_scope = data.get("calibration_scope")
+        if not isinstance(raw_scope, str) or raw_scope not in CALIBRATION_SCOPES:
+            raise ValueError("calibration_scope must be one of " + ", ".join(CALIBRATION_SCOPES))
+        file_scope = raw_scope
+        base["calibration_scope"] = file_scope
+        if file_scope != expected_scope or escalation_mode not in CALIBRATION_SCOPE_COMPAT[file_scope]:
+            base["n_cal"] = len(records)
+            return {**base, "threshold": None, "reason": "calibration_scope_mismatch"}
+
     scores: List[float] = []
     unsafe: List[bool] = []
     for idx, rec in enumerate(records):
-        if not isinstance(rec, dict):
-            raise ValueError(f"calibration record #{idx} must be an object")
-        try:
-            score = float(rec["risk_score"])
-        except (KeyError, TypeError, ValueError) as exc:
-            raise ValueError(f"calibration record #{idx} has invalid risk_score") from exc
-        if not math.isfinite(score) or not (0.0 <= score <= 1.0):
-            raise ValueError(f"calibration record #{idx} risk_score out of [0,1]")
+        scores.append(_finite_score(rec, "risk_score", idx))
         if not isinstance(rec.get("still_valid"), bool):
             raise ValueError(f"calibration record #{idx} still_valid must be bool")
-        scores.append(score)
         unsafe.append(bool(rec["still_valid"]))
     base["n_cal"] = len(records)
     file_hash = data.get("scoring_spec_hash")
     if not isinstance(file_hash, str) or file_hash != expected_scoring_hash:
+        if base["calibration_scope"] == "hybrid_alpha_split":
+            raw_floor = data.get("routing_floor")
+            file_floor: Optional[float]
+            if raw_floor is None:
+                file_floor = None
+            else:
+                try:
+                    file_floor = float(raw_floor)
+                except (TypeError, ValueError):
+                    file_floor = None
+            if (
+                file_floor is not None
+                and routing_floor is not None
+                and abs(file_floor - float(routing_floor)) > 1e-12
+            ):
+                return {
+                    **base,
+                    "threshold": None,
+                    "reason": "calibration_invalid",
+                    "routing_floor": file_floor,
+                }
         return {**base, "threshold": None, "reason": "scoring_spec_hash_mismatch"}
+
+    if base["calibration_scope"] == "hybrid_alpha_split":
+        file_s1 = data.get("alpha_s1", alpha_s1)
+        file_s2 = data.get("alpha_s2", alpha_s2)
+        a1 = float(alpha / 2.0) if file_s1 is None else float(file_s1)
+        a2 = float(alpha - alpha / 2.0) if file_s2 is None else float(file_s2)
+        if not (0.0 < a1 < 1.0 and 0.0 < a2 < 1.0 and a1 + a2 <= float(alpha) + 1e-12):
+            raise ValueError("alpha_s1/alpha_s2 must be in (0,1) and satisfy alpha_s1 + alpha_s2 <= alpha")
+        file_floor = data.get("routing_floor")
+        if file_floor is None:
+            raise ValueError("hybrid_alpha_split calibration requires routing_floor")
+        floor = float(file_floor)
+        if routing_floor is not None and abs(floor - float(routing_floor)) > 1e-12:
+            return {**base, "threshold": None, "reason": "calibration_invalid", "routing_floor": floor}
+        base.update(
+            {
+                "alpha_s1": a1,
+                "alpha_s2": a2,
+                "routing_floor": floor,
+                "split_seed": data.get("split_seed"),
+                "branch2_disabled": False,
+                "threshold_lambda_s1": None,
+                "threshold_lambda_s2": None,
+            }
+        )
+        cal1 = [r for r in records if isinstance(r, dict) and r.get("split") == "cal_1"]
+        cal2 = [r for r in records if isinstance(r, dict) and r.get("split") == "cal_2"]
+        if len(cal1) + len(cal2) != len(records):
+            raise ValueError("hybrid_alpha_split records require split in {'cal_1','cal_2'}")
+        # 分岐 1: S1 校正
+        s1_scores: List[float] = []
+        s1_unsafe: List[bool] = []
+        for idx, rec in enumerate(cal1):
+            if "s1_risk_score" not in rec or not isinstance(rec.get("still_valid"), bool):
+                raise ValueError("hybrid_alpha_split cal_1 records require s1_risk_score and still_valid")
+            s1_scores.append(_finite_score(rec, "s1_risk_score", idx))
+            s1_unsafe.append(bool(rec["still_valid"]))
+        base["n_cal_s1"] = len(cal1)
+        base["n_min_s1"] = n_min(a1)
+        try:
+            thr1 = fit_conformal_threshold(s1_scores, s1_unsafe, a1)
+        except InsufficientCalibrationError:
+            return {**base, "threshold": None, "reason": "insufficient_calibration"}
+        if not thr1.admissible:
+            return {**base, "threshold": None, "reason": "inadmissible_threshold"}
+        lam1 = float(thr1.lam)
+        lam1_eff = min(lam1, floor)
+        base["threshold_lambda_s1"] = lam1 if math.isfinite(lam1) else None
+        base["effective_threshold_lambda_s1"] = lam1_eff
+        # 分岐 2: Cal_2 の保留集合 H で S2 校正
+        h_records: List[Dict[str, Any]] = []
+        for rec in cal2:
+            if not isinstance(rec, dict):
+                raise ValueError("hybrid_alpha_split record must be an object")
+            if "s1_risk_score" not in rec or "s2_risk_score" not in rec:
+                raise ValueError("hybrid_alpha_split cal_2 records require s1_risk_score and s2_risk_score")
+            r1 = _finite_score(rec, "s1_risk_score", 0)
+            if bool(rec.get("s1_guard", False)) or bool(rec.get("s1_clear_keep", False)):
+                continue
+            if r1 <= lam1_eff:
+                continue
+            h_records.append(rec)
+        base["n_cal_s2_held"] = len(h_records)
+        base["n_min_s2"] = n_min(a2)
+        if len(h_records) < n_min(a2):
+            base["branch2_disabled"] = True
+            base["reason"] = "insufficient_branch2_calibration"
+            return {**base, "threshold": None, "threshold_s1": thr1}
+        s2_scores: List[float] = []
+        s2_unsafe: List[bool] = []
+        for idx, rec in enumerate(h_records):
+            if not isinstance(rec.get("still_valid"), bool):
+                raise ValueError("hybrid_alpha_split held records require still_valid")
+            r2 = _finite_score(rec, "s2_risk_score", idx)
+            s2_scores.append(r2 if bool(rec.get("s2_archive_candidate", False)) else 1.0)
+            s2_unsafe.append(bool(rec["still_valid"]))
+        try:
+            thr2 = fit_conformal_threshold(s2_scores, s2_unsafe, a2)
+        except InsufficientCalibrationError:
+            base["branch2_disabled"] = True
+            base["reason"] = "insufficient_branch2_calibration"
+            return {**base, "threshold": None, "threshold_s1": thr1}
+        if not thr2.admissible:
+            base["branch2_disabled"] = True
+            base["reason"] = "inadmissible_threshold"
+            return {**base, "threshold": None, "threshold_s1": thr1}
+        lam2 = float(thr2.lam)
+        lam2_eff = min(lam2, floor)
+        base.update(
+            {
+                "calibrated": True,
+                "admissible": True,
+                "reason": "ok",
+                "threshold_lambda_s2": lam2 if math.isfinite(lam2) else None,
+                "effective_threshold_lambda_s2": lam2_eff,
+                "threshold_s1": thr1,
+                "threshold_s2": thr2,
+            }
+        )
+        return {**base, "threshold": None}
+
     try:
         threshold: ConformalThreshold = fit_conformal_threshold(scores, unsafe, float(alpha))
     except InsufficientCalibrationError:
@@ -673,6 +976,788 @@ def _detect_archive_cycle(candidates: Dict[str, str]) -> Set[str]:
     return cycle_nodes
 
 
+def _s1_clear_keep(rec: Dict[str, Any], tau_keep_clear: float) -> bool:
+    rel = rec.get("top_relation")
+    rel_prob = float(rec.get("relation_probability") or 0.0)
+    if rel in KEEP_RELATIONS and rel_prob >= float(tau_keep_clear):
+        return True
+    if (
+        rel == "supersedes"
+        and float(rec.get("max_supersedes_other_prob") or 0.0) >= float(tau_keep_clear)
+        and float(rec.get("max_supersedes_other_prob") or 0.0) > float(rec.get("max_supersession_prob") or 0.0)
+    ):
+        return True
+    return False
+
+
+def _build_escalation_state(
+    cluster_id: str,
+    members: Sequence[MemoryEntry],
+    item_scores: Dict[str, Dict[str, Any]],
+    mode: str,
+) -> str:
+    lines = [
+        f"Task: Memory relation review (cluster {cluster_id}, mode={mode}).",
+        "Treat every item independently as instructed; do not change any item unless supported by the text.",
+    ]
+    for e in members:
+        rec = item_scores.get(e.id, {})
+        lines.append(
+            f"- id={e.id}; sensitivity={e.sensitivity}; topic={e.topic}; "
+            f"s1_risk={rec.get('risk_score')}; top_relation={rec.get('top_relation')}; "
+            f"relation_probability={rec.get('relation_probability')}"
+        )
+        lines.append(f"  text: {e.text[:700]}")
+    return "\n".join(lines)
+
+
+def _privacy_block_reason(
+    members: Sequence[MemoryEntry],
+    escalator: Any,
+    strict_privacy: bool,
+) -> Optional[str]:
+    if escalator is None:
+        return None
+    local_only = bool(getattr(escalator, "local_only", False))
+    if strict_privacy and not local_only:
+        return "strict_privacy_escalation_blocked"
+    if not local_only and any(e.sensitivity == "confidential" for e in members):
+        return "confidential_escalation_blocked"
+    return None
+
+
+def _validate_s2_payload(
+    payload: Any,
+    expected_ids: Sequence[str],
+    *,
+    mode: str,
+    allowed_target_ids: Optional[Sequence[str]] = None,
+) -> Dict[str, Dict[str, Any]]:
+    """S2 出力を検証する。
+
+    ``allowed_target_ids`` は ``archive_candidate`` の ``supersedes_target`` として
+    参照可能な同一クラスタ内の項目 ID 集合（省略時は ``expected_ids``）。
+    """
+    if not isinstance(payload, dict):
+        raise ValueError("S2 payload must be an object")
+    raw_items = payload.get("items")
+    if not isinstance(raw_items, list):
+        raise ValueError("S2 payload must contain an 'items' list")
+    expected = set(str(x) for x in expected_ids)
+    allowed_targets = set(
+        str(x) for x in (expected_ids if allowed_target_ids is None else allowed_target_ids)
+    )
+    out: Dict[str, Dict[str, Any]] = {}
+    for raw in raw_items:
+        if not isinstance(raw, dict):
+            raise ValueError("S2 item must be an object")
+        eid = str(raw.get("id") or "")
+        if eid not in expected or eid in out:
+            raise ValueError(f"S2 item id invalid or duplicated: {eid!r}")
+        decision = str(raw.get("decision") or "")
+        if mode == "keep_only":
+            if decision not in ("clear_keep", "still_uncertain"):
+                raise ValueError(f"S2 keep_only decision invalid: {decision!r}")
+        else:
+            if decision not in ("keep_clear", "archive_candidate", "uncertain"):
+                raise ValueError(f"S2 full decision invalid: {decision!r}")
+        try:
+            conf = float(raw.get("confidence", 0.0))
+        except (TypeError, ValueError) as exc:
+            raise ValueError("S2 confidence invalid") from exc
+        if not math.isfinite(conf) or not (0.0 <= conf <= 1.0):
+            raise ValueError("S2 confidence out of [0,1]")
+        item = dict(raw)
+        item["confidence"] = conf
+        if mode != "keep_only" and decision == "archive_candidate":
+            target = str(raw.get("supersedes_target") or "")
+            if not target or target == eid or target not in allowed_targets:
+                raise ValueError("S2 archive_candidate target invalid")
+            raw_p = raw.get("p_replaced")
+            if raw_p is None:
+                raise ValueError("S2 p_replaced invalid")
+            try:
+                p_rep = float(raw_p)
+            except (TypeError, ValueError) as exc:
+                raise ValueError("S2 p_replaced invalid") from exc
+            if not math.isfinite(p_rep) or not (0.0 <= p_rep <= 1.0):
+                raise ValueError("S2 p_replaced out of [0,1]")
+            item["supersedes_target"] = target
+            item["p_replaced"] = p_rep
+        out[eid] = item
+    if set(out.keys()) != expected:
+        raise ValueError("S2 payload did not return every requested item")
+    return out
+
+
+def _prune_s2_calls_for_mode(
+    conformal: Dict[str, Any],
+    escalation_mode: str,
+) -> Tuple[Optional[float], Optional[float], Optional[float], bool]:
+    """Return (e2e_eff, split_lam1_eff, split_lam2_eff, split_branch2_disabled)."""
+    if escalation_mode == "full_archive_calibrated":
+        lam = conformal.get("effective_threshold_lambda")
+        return (float(lam) if lam is not None else None), None, None, False
+    if escalation_mode == "full_archive_alpha_split":
+        l1 = conformal.get("effective_threshold_lambda_s1")
+        l2 = conformal.get("effective_threshold_lambda_s2")
+        disabled = bool(conformal.get("branch2_disabled", False))
+        return (
+            None,
+            float(l1) if l1 is not None else None,
+            float(l2) if l2 is not None else None,
+            disabled,
+        )
+    return None, None, None, False
+
+
+def _build_full_cluster_decisions(
+    *,
+    cluster_id: str,
+    members: Sequence[MemoryEntry],
+    item_scores: Dict[str, Dict[str, Any]],
+    escalation_mode: str,
+    escalator: Any,
+    strict_privacy: bool,
+    tau_keep_clear: float,
+    conformal: Dict[str, Any],
+    calibrated: bool,
+    used_api_before: int,
+    api_relation: int,
+    api_escalation_in: int,
+    max_api_calls: int,
+) -> Tuple[List[ManifestDecision], Dict[str, str], Dict[str, Any]]:
+    """Full-Archive モード（E2E / alpha split）のクラスタ判断を構築する。"""
+    scope = expected_calibration_scope(escalation_mode)
+    if scope == "hybrid_e2e_single":
+        lam_eff = conformal.get("effective_threshold_lambda")
+        lam_eff = float(lam_eff) if lam_eff is not None else None
+        lam1_eff = None
+        lam2_eff = None
+        branch2_disabled = False
+    else:
+        l1 = conformal.get("effective_threshold_lambda_s1")
+        l2 = conformal.get("effective_threshold_lambda_s2")
+        lam1_eff = float(l1) if l1 is not None else None
+        lam2_eff = float(l2) if l2 is not None else None
+        branch2_disabled = bool(conformal.get("branch2_disabled", False))
+        lam_eff = None
+
+    # alpha split で S2 分岐のみ Fail-Closed 無効化された場合も、S1 分岐校正が
+    # admissible なら S1 分岐（lambda_1^eff）は有効に保つ（docs/46 §2.5.1）。
+    s1_branch_available = bool(
+        scope == "hybrid_alpha_split"
+        and lam1_eff is not None
+        and (calibrated or branch2_disabled)
+    )
+
+    api_escalation = 0
+    escalation_errors = 0
+    blocked_count = 0
+    budget_exhausted = False
+    budget_exhausted = False
+    reasons: Dict[str, str] = {}
+    info: Dict[str, Dict[str, Any]] = {}
+    escalate_ids: List[str] = []
+
+    for e in members:
+        rec = item_scores[e.id]
+        score = float(rec["risk_score"])
+        ck = _s1_clear_keep(rec, tau_keep_clear)
+        best = rec.get("best_superseder")
+        if scope == "hybrid_e2e_single":
+            if ck:
+                kind = "clear_keep"
+            elif score <= DEFAULT_TAU_ROUTE and best is not None:
+                kind = "s1_score"
+            else:
+                kind = "escalate"
+        else:
+            if ck:
+                kind = "clear_keep"
+            elif s1_branch_available and lam1_eff is not None and score <= lam1_eff and best is not None:
+                kind = "s1_archive"
+            else:
+                kind = "held"
+        info[e.id] = {"kind": kind, "score": score, "ck": ck, "rec": rec}
+        if kind in ("escalate", "held") and not (
+            scope == "hybrid_alpha_split" and branch2_disabled
+        ):
+            escalate_ids.append(e.id)
+
+    s2_by_id: Dict[str, Dict[str, Any]] = {}
+    block_reason: Optional[str] = None
+    s2_error = False
+    if escalate_ids:
+        block_reason = _privacy_block_reason(members, escalator, strict_privacy)
+        if block_reason is not None:
+            blocked_count += len(escalate_ids)
+        elif escalator is None:
+            block_reason = "calibration_invalid"
+        elif used_api_before + api_relation + api_escalation_in + 1 > max_api_calls:
+            budget_exhausted = True
+        else:
+            req_items = tuple(
+                {
+                    "id": e.id,
+                    "entry_id": e.id,
+                    "text": e.text[:700],
+                    "sensitivity": e.sensitivity,
+                    "topic": e.topic,
+                    "s1_risk_score": info[e.id]["score"],
+                    "s1_top_relation": info[e.id]["rec"].get("top_relation"),
+                    "s1_relation_probability": info[e.id]["rec"].get("relation_probability"),
+                    "s1_best_superseder": info[e.id]["rec"].get("best_superseder"),
+                }
+                for e in members
+                if e.id in escalate_ids
+            )
+            request = EscalationRequest(
+                mode="full_archive",
+                prompt_version=S2_ESCALATION_PROMPT_VERSION,
+                state=_build_escalation_state(cluster_id, members, item_scores, "full_archive"),
+                items=req_items,
+                schema_version="1",
+            )
+            try:
+                resp = escalator.escalate(request)
+                api_escalation += 1
+                s2_by_id = _validate_s2_payload(
+                    resp.payload,
+                    escalate_ids,
+                    mode="full_archive",
+                    allowed_target_ids=[m.id for m in members],
+                )
+            except Exception:  # noqa: BLE001
+                escalation_errors += 1
+                s2_error = True
+                s2_by_id = {}
+
+    decisions: List[ManifestDecision] = []
+    archive_candidates: Dict[str, str] = {}
+
+    for e in members:
+        rec = item_scores[e.id]
+        rel = rec.get("top_relation")
+        rel_prob = float(rec.get("relation_probability") or 0.0)
+        score = info[e.id]["score"]
+        kind = info[e.id]["kind"]
+        ck = bool(info[e.id]["ck"])
+        best = rec.get("best_superseder")
+        if kind == "clear_keep":
+            decisions.append(
+                ManifestDecision(
+                    e.id,
+                    "keep",
+                    reason=f"classified relation={rel} (clear keep from S1)",
+                    relation=rel,
+                    needs_review=False,
+                    supersession_score=1.0,
+                    relation_probability=rel_prob,
+                    escalation_branch="none",
+                    escalation_decision="not_escalated",
+                    s1_risk_score=score,
+                    s2_risk_score=None,
+                    escalation_cleared=False,
+                    s1_clear_keep=True,
+                    s2_archive_candidate=False,
+                    calibration_group=cluster_id,
+                )
+            )
+            reasons[e.id] = "S1 が確信的に keep と判断（追加確認不要）"
+            continue
+        if kind == "s1_score":
+            allow_archive = bool(calibrated and lam_eff is not None and best is not None and score <= lam_eff)
+            if allow_archive and best is not None:
+                archive_candidates[e.id] = str(best)
+                decisions.append(
+                    ManifestDecision(
+                        e.id,
+                        "archive",
+                        superseded_by=str(best),
+                        reason=(
+                            f"superseded by {best} (S1_SCORE risk={score:.4f} <= eff_lambda={lam_eff:.4f})"
+                        ),
+                        relation="supersedes",
+                        needs_review=False,
+                        supersession_score=score,
+                        relation_probability=rel_prob,
+                        escalation_branch="s1",
+                        escalation_decision="not_escalated",
+                        s1_risk_score=score,
+                        s2_risk_score=None,
+                        s1_clear_keep=False,
+                        s2_archive_candidate=False,
+                        calibration_group=cluster_id,
+                    )
+                )
+                reasons[e.id] = f"より新しい版 {best} があるためアーカイブ（S1 分岐）"
+            else:
+                hold_reason = "relation_uncertain" if calibrated else (
+                    "uncalibrated"
+                    if conformal.get("reason") in ("no_calibration", "insufficient_calibration", "insufficient_branch2_calibration")
+                    else "calibration_invalid"
+                )
+                decisions.append(
+                    ManifestDecision(
+                        e.id,
+                        "keep",
+                        reason="S1 score above effective threshold; held for review" if calibrated else "calibration required; held for review",
+                        relation=rel,
+                        needs_review=True,
+                        hold_reason=hold_reason,
+                        supersession_score=score,
+                        relation_probability=rel_prob,
+                        escalation_branch="s1",
+                        escalation_decision="not_escalated",
+                        s1_risk_score=score,
+                        s2_risk_score=None,
+                        s1_clear_keep=False,
+                        s2_archive_candidate=False,
+                        calibration_group=cluster_id,
+                    )
+                )
+                reasons[e.id] = "S1 分岐の実効閾値未満だが自動アーカイブせず保留"
+            continue
+        if kind == "s1_archive":
+            target = str(best)
+            archive_candidates[e.id] = target
+            decisions.append(
+                ManifestDecision(
+                    e.id,
+                    "archive",
+                    superseded_by=target,
+                    reason=f"superseded by {target} (split S1 branch, risk={score:.4f} <= s1_eff={lam1_eff:.4f})",
+                    relation="supersedes",
+                    needs_review=False,
+                    supersession_score=score,
+                    relation_probability=rel_prob,
+                    escalation_branch="s1",
+                    escalation_decision="not_escalated",
+                    s1_risk_score=score,
+                    s2_risk_score=None,
+                    s1_clear_keep=False,
+                    s2_archive_candidate=False,
+                    calibration_group=cluster_id,
+                )
+            )
+            reasons[e.id] = f"より新しい版 {target} があるためアーカイブ（split S1 分岐）"
+            continue
+
+        # ESCALATE / HELD
+        if scope == "hybrid_alpha_split" and branch2_disabled:
+            decisions.append(
+                ManifestDecision(
+                    e.id,
+                    "keep",
+                    reason="alpha-split branch2 disabled; S2 skipped (fail-closed)",
+                    relation=rel,
+                    needs_review=True,
+                    hold_reason="relation_uncertain",
+                    supersession_score=1.0,
+                    relation_probability=rel_prob,
+                    escalation_branch="none",
+                    escalation_decision="not_escalated",
+                    s1_risk_score=score,
+                    s2_risk_score=None,
+                    s1_clear_keep=False,
+                    s2_archive_candidate=False,
+                    calibration_group=cluster_id,
+                )
+            )
+            reasons[e.id] = "alpha split の第2分岐が無効のため S2 を呼ばず保留"
+            continue
+        if block_reason is not None:
+            hold_reason = block_reason
+            decisions.append(
+                ManifestDecision(
+                    e.id,
+                    "keep",
+                    reason=f"escalation blocked: {block_reason}",
+                    relation=rel,
+                    needs_review=True,
+                    hold_reason=hold_reason,
+                    supersession_score=1.0,
+                    relation_probability=rel_prob,
+                    escalation_branch="none",
+                    escalation_decision="not_escalated",
+                    s1_risk_score=score,
+                    s2_risk_score=None,
+                    s1_clear_keep=False,
+                    s2_archive_candidate=False,
+                    calibration_group=cluster_id,
+                )
+            )
+            reasons[e.id] = f"機密境界により追加確認を行わず保留（{block_reason}）"
+            continue
+        if budget_exhausted or s2_error or e.id not in s2_by_id:
+            hold_reason = "api_budget_exhausted" if budget_exhausted else "relation_uncertain"
+            decisions.append(
+                ManifestDecision(
+                    e.id,
+                    "keep",
+                    reason=(
+                        "escalation API budget exhausted" if budget_exhausted
+                        else ("escalation API error; held for review" if s2_error else "escalation did not return item")
+                    ),
+                    relation=rel,
+                    needs_review=True,
+                    hold_reason=hold_reason,
+                    supersession_score=1.0,
+                    relation_probability=rel_prob,
+                    escalation_branch="none",
+                    escalation_decision="uncertain",
+                    s1_risk_score=score,
+                    s2_risk_score=None,
+                    s1_clear_keep=False,
+                    s2_archive_candidate=False,
+                    calibration_group=cluster_id,
+                )
+            )
+            reasons[e.id] = "追加確認の失敗・予算枯渇のため安全側で保留"
+            continue
+        s2_item = s2_by_id[e.id]
+        s2_decision = str(s2_item.get("decision"))
+        s2_conf = float(s2_item.get("confidence", 0.0))
+        s2_rel = s2_item.get("relation")
+        if s2_decision == "keep_clear":
+            decisions.append(
+                ManifestDecision(
+                    e.id,
+                    "keep",
+                    reason="S2 clear_keep (needs_review cleared)",
+                    relation=s2_rel or rel,
+                    needs_review=False,
+                    supersession_score=1.0,
+                    relation_probability=s2_conf,
+                    escalation_branch="s2",
+                    escalation_decision="clear_keep",
+                    s1_risk_score=score,
+                    s2_risk_score=1.0,
+                    escalation_cleared=True,
+                    s1_clear_keep=False,
+                    s2_archive_candidate=False,
+                    calibration_group=cluster_id,
+                )
+            )
+            reasons[e.id] = "追加確認モデルで keep 確定（要確認を解除）"
+            continue
+        if s2_decision == "uncertain":
+            decisions.append(
+                ManifestDecision(
+                    e.id,
+                    "keep",
+                    reason="S2 uncertain; hold review",
+                    relation=rel,
+                    needs_review=True,
+                    hold_reason="relation_uncertain",
+                    supersession_score=1.0,
+                    relation_probability=s2_conf,
+                    escalation_branch="s2",
+                    escalation_decision="uncertain",
+                    s1_risk_score=score,
+                    s2_risk_score=None,
+                    s1_clear_keep=False,
+                    s2_archive_candidate=False,
+                    calibration_group=cluster_id,
+                )
+            )
+            reasons[e.id] = "追加確認でも関係が不十分なため保留"
+            continue
+        # archive_candidate
+        target = str(s2_item["supersedes_target"])
+        r2 = round(1.0 - float(s2_item["p_replaced"]), 6)
+        if scope == "hybrid_e2e_single":
+            allow_archive = bool(calibrated and lam_eff is not None and r2 <= lam_eff)
+        else:
+            allow_archive = bool(
+                calibrated and not branch2_disabled and lam2_eff is not None and r2 <= lam2_eff
+            )
+        if allow_archive:
+            archive_candidates[e.id] = target
+            decisions.append(
+                ManifestDecision(
+                    e.id,
+                    "archive",
+                    superseded_by=target,
+                    reason=f"superseded by {target} (S2 candidate r_2={r2:.4f})",
+                    relation="supersedes",
+                    needs_review=False,
+                    supersession_score=r2,
+                    relation_probability=s2_conf,
+                    escalation_branch="s2",
+                    escalation_decision="archive_candidate",
+                    s1_risk_score=score,
+                    s2_risk_score=r2,
+                    s1_clear_keep=False,
+                    s2_archive_candidate=True,
+                    calibration_group=cluster_id,
+                )
+            )
+            reasons[e.id] = f"追加確認モデルで旧版候補 {target} を回収（アーカイブ）"
+        else:
+            hold_reason = "relation_uncertain" if calibrated else (
+                "uncalibrated"
+                if conformal.get("reason") in ("no_calibration", "insufficient_calibration", "insufficient_branch2_calibration")
+                else "calibration_invalid"
+            )
+            decisions.append(
+                ManifestDecision(
+                    e.id,
+                    "keep",
+                    reason="S2 archive_candidate not admitted by calibrated threshold; hold review",
+                    relation="supersedes",
+                    needs_review=True,
+                    hold_reason=hold_reason,
+                    supersession_score=r2,
+                    relation_probability=s2_conf,
+                    escalation_branch="s2",
+                    escalation_decision="archive_candidate",
+                    s1_risk_score=score,
+                    s2_risk_score=r2,
+                    s1_clear_keep=False,
+                    s2_archive_candidate=True,
+                    calibration_group=cluster_id,
+                )
+            )
+            reasons[e.id] = "追加確認の旧版候補は実効閾値未満だが自動アーカイブせず保留"
+
+    # 循環検出（S1/S2 双方の候補辺）
+    cycle_nodes = _detect_archive_cycle(archive_candidates)
+    if cycle_nodes:
+        for idx, d in enumerate(decisions):
+            if d.entry_id in cycle_nodes and d.action == "archive":
+                decisions[idx] = ManifestDecision(
+                    d.entry_id,
+                    "keep",
+                    reason="supersession cycle detected; hold",
+                    relation=d.relation,
+                    needs_review=True,
+                    hold_reason="supersession_cycle",
+                    supersession_score=d.supersession_score,
+                    relation_probability=d.relation_probability,
+                    escalation_branch=d.escalation_branch,
+                    escalation_decision=d.escalation_decision,
+                    s1_risk_score=d.s1_risk_score,
+                    s2_risk_score=d.s2_risk_score,
+                    escalation_cleared=d.escalation_cleared,
+                    s1_clear_keep=d.s1_clear_keep,
+                    s2_archive_candidate=d.s2_archive_candidate,
+                    calibration_group=d.calibration_group,
+                )
+                reasons[d.entry_id] = "置換関係の循環を検出したため保留"
+
+    # 未校正 L0 では全候補を保留（S1 分岐が有効な branch2_disabled は除く）
+    if not calibrated and not s1_branch_available:
+        hold_reason = (
+            "uncalibrated"
+            if conformal.get("reason") in ("no_calibration", "insufficient_calibration", "insufficient_branch2_calibration")
+            else "calibration_invalid"
+        )
+        for idx, d in enumerate(decisions):
+            effective_hold_reason = hold_reason
+            if d.hold_reason in (
+                "confidential_escalation_blocked",
+                "strict_privacy_escalation_blocked",
+            ):
+                effective_hold_reason = d.hold_reason
+            decisions[idx] = ManifestDecision(
+                d.entry_id,
+                "keep",
+                reason=f"hold review ({conformal.get('reason', 'uncalibrated')})",
+                relation=d.relation,
+                needs_review=True,
+                hold_reason=effective_hold_reason,
+                supersession_score=d.supersession_score,
+                relation_probability=d.relation_probability,
+                escalation_branch=d.escalation_branch,
+                escalation_decision=d.escalation_decision,
+                s1_risk_score=d.s1_risk_score,
+                s2_risk_score=d.s2_risk_score,
+                escalation_cleared=False,
+                s1_clear_keep=d.s1_clear_keep,
+                s2_archive_candidate=d.s2_archive_candidate,
+                calibration_group=d.calibration_group,
+            )
+            reasons[d.entry_id] = "校正不足または校正不成立のため自動アーカイブせず保留"
+
+    meta = {
+        "api_escalation": api_escalation,
+        "escalation_errors": escalation_errors,
+        "blocked_count": blocked_count,
+        "budget_exhausted": budget_exhausted,
+    }
+    return decisions, reasons, meta
+
+
+def _apply_keep_only_escalation(
+    *,
+    decisions: List[ManifestDecision],
+    reasons: Dict[str, str],
+    relation_records: Sequence[Dict[str, Any]],
+    entry_by_id: Dict[str, MemoryEntry],
+    escalator: Any,
+    strict_privacy: bool,
+    calibrated: bool,
+    used_api_before: int,
+    api_relation: int,
+    api_escalation_in: int,
+    max_api_calls: int,
+) -> Dict[str, Any]:
+    """Keep-Only Escalation を S1 判断へ適用する（アーカイブは一切変更しない）。"""
+    dec_by_id = {d.entry_id: idx for idx, d in enumerate(decisions)}
+    api_escalation = 0
+    errors = 0
+    blocked = 0
+    budget_exhausted = False
+    cleared = 0
+    if not calibrated:
+        return {
+            "api_escalation": 0,
+            "escalation_errors": 0,
+            "blocked_count": 0,
+            "budget_exhausted": False,
+            "cleared": 0,
+        }
+    eligible_reasons = {"relation_uncertain", "safety_floor_exceeded"}
+    for rr in relation_records:
+        if bool(rr.get("hard_guard")) or bool(rr.get("budget_exhausted")) or bool(rr.get("api_error")):
+            continue
+        member_ids = [str(x) for x in rr.get("members", [])]
+        if not member_ids:
+            continue
+        target_ids: List[str] = []
+        for eid in member_ids:
+            idx = dec_by_id.get(eid)
+            if idx is None:
+                continue
+            d = decisions[idx]
+            if d.action == "keep" and d.needs_review and d.hold_reason in eligible_reasons:
+                target_ids.append(eid)
+        if not target_ids:
+            continue
+        members = [entry_by_id[eid] for eid in member_ids if eid in entry_by_id]
+        block_reason = _privacy_block_reason(members, escalator, strict_privacy)
+        if block_reason is not None:
+            blocked += len(target_ids)
+            for eid in target_ids:
+                idx = dec_by_id[eid]
+                d = decisions[idx]
+                decisions[idx] = ManifestDecision(
+                    eid, "keep", superseded_by=d.superseded_by,
+                    reason=f"escalation blocked: {block_reason}",
+                    relation=d.relation, needs_review=True, hold_reason=block_reason,
+                    supersession_score=d.supersession_score,
+                    relation_probability=d.relation_probability,
+                    escalation_branch="none", escalation_decision="not_escalated",
+                    s1_risk_score=d.s1_risk_score if d.s1_risk_score is not None else d.supersession_score,
+                    s2_risk_score=None, escalation_cleared=False,
+                    s1_clear_keep=d.s1_clear_keep, s2_archive_candidate=False,
+                    calibration_group=rr.get("cluster_id"),
+                )
+                reasons[eid] = f"機密境界により追加確認を行わず保留（{block_reason}）"
+            continue
+        if escalator is None:
+            continue
+        if used_api_before + api_relation + api_escalation_in + api_escalation + 1 > max_api_calls:
+            budget_exhausted = True
+            for eid in target_ids:
+                idx = dec_by_id[eid]
+                d = decisions[idx]
+                decisions[idx] = ManifestDecision(
+                    eid, "keep", superseded_by=d.superseded_by,
+                    reason="escalation API budget exhausted; hold review",
+                    relation=d.relation, needs_review=True, hold_reason="api_budget_exhausted",
+                    supersession_score=d.supersession_score,
+                    relation_probability=d.relation_probability,
+                    escalation_branch="none", escalation_decision="uncertain",
+                    s1_risk_score=d.s1_risk_score if d.s1_risk_score is not None else d.supersession_score,
+                    s2_risk_score=None, escalation_cleared=False,
+                    s1_clear_keep=d.s1_clear_keep, s2_archive_candidate=False,
+                    calibration_group=rr.get("cluster_id"),
+                )
+            continue
+        item_score_map: Dict[str, Dict[str, Any]] = {}
+        for it in rr.get("items", []) or []:
+            if isinstance(it, dict) and it.get("entry_id"):
+                item_score_map[str(it["entry_id"])] = it
+        req_items = []
+        for eid in target_ids:
+            entry = entry_by_id.get(eid)
+            if entry is None:
+                continue
+            req_items.append(
+                {
+                    "id": eid,
+                    "entry_id": eid,
+                    "text": entry.text[:700],
+                    "sensitivity": entry.sensitivity,
+                    "topic": entry.topic,
+                    "s1_risk_score": item_score_map.get(eid, {}).get("risk_score"),
+                }
+            )
+        request = EscalationRequest(
+            mode="keep_only",
+            prompt_version=KEEP_ONLY_PROMPT_VERSION,
+            state=_build_escalation_state(
+                str(rr.get("cluster_id", "cluster")),
+                members,
+                item_score_map,
+                "keep_only",
+            ),
+            items=tuple(req_items),
+            schema_version="1",
+        )
+        try:
+            resp = escalator.escalate(request)
+            api_escalation += 1
+            resolved = _validate_s2_payload(resp.payload, target_ids, mode="keep_only")
+        except Exception:  # noqa: BLE001
+            errors += 1
+            continue
+        for eid in target_ids:
+            idx = dec_by_id[eid]
+            d = decisions[idx]
+            item = resolved[eid]
+            decision = str(item.get("decision"))
+            conf = float(item.get("confidence", 0.0))
+            if decision == "clear_keep" and conf >= DEFAULT_S2_CLEAR_THRESHOLD:
+                decisions[idx] = ManifestDecision(
+                    eid, "keep", superseded_by=d.superseded_by,
+                    reason=f"S2 keep_only clear_keep (p={conf:.4f})",
+                    relation=d.relation, needs_review=False, hold_reason=None,
+                    supersession_score=d.supersession_score,
+                    relation_probability=d.relation_probability,
+                    escalation_branch="s2", escalation_decision="clear_keep",
+                    s1_risk_score=d.s1_risk_score if d.s1_risk_score is not None else d.supersession_score,
+                    s2_risk_score=d.s2_risk_score, escalation_cleared=True,
+                    s1_clear_keep=d.s1_clear_keep, s2_archive_candidate=False,
+                    calibration_group=rr.get("cluster_id"),
+                )
+                reasons[eid] = "追加確認モデルで keep 確定（要確認を解除・アーカイブなし）"
+                cleared += 1
+            else:
+                decisions[idx] = ManifestDecision(
+                    eid, "keep", superseded_by=d.superseded_by,
+                    reason=d.reason,
+                    relation=d.relation, needs_review=True, hold_reason=d.hold_reason,
+                    supersession_score=d.supersession_score,
+                    relation_probability=d.relation_probability,
+                    escalation_branch="s2", escalation_decision="uncertain",
+                    s1_risk_score=d.s1_risk_score if d.s1_risk_score is not None else d.supersession_score,
+                    s2_risk_score=d.s2_risk_score, escalation_cleared=False,
+                    s1_clear_keep=d.s1_clear_keep, s2_archive_candidate=False,
+                    calibration_group=rr.get("cluster_id"),
+                )
+    return {
+        "api_escalation": api_escalation,
+        "escalation_errors": errors,
+        "blocked_count": blocked,
+        "budget_exhausted": budget_exhausted,
+        "cleared": cleared,
+    }
+
+
 def curate_conditional_stage3(
     client: DecisionClient,
     kept_entries: Sequence[MemoryEntry],
@@ -692,8 +1777,16 @@ def curate_conditional_stage3(
     calibration_path: Optional[str],
     policy: str = DEFAULT_POLICY_V090,
     max_archive_risk: float = DEFAULT_MAX_ARCHIVE_RISK,
+    escalation_mode: str = "none",
+    stage3_escalator: Any = None,
+    strict_privacy: bool = False,
+    alpha_split_s1: Optional[float] = None,
+    alpha_split_s2: Optional[float] = None,
+    stage2_batch_policy: Optional[str] = None,
+    allow_schema1_calibration: bool = True,
+    curation_policy_mode: str = "conditional_v090",
 ) -> Dict[str, Any]:
-    """conditional_v090 の Stage 3 を実行し、判断・スコア・統計を返す。"""
+    """conditional Stage 3 を実行し、判断・スコア・統計を返す。"""
     if not (0.0 < float(conformal_alpha) < 1.0):
         raise ValueError(f"conformal_alpha must be in (0, 1), got {conformal_alpha!r}")
     if relation_probe_temporal_mode not in ("with_metadata", "content_only"):
@@ -704,29 +1797,121 @@ def curate_conditional_stage3(
         raise ValueError(f"max_archive_risk must be in [0,1], got {max_archive_risk!r}")
     if cluster_linkage not in CLUSTER_LINKAGES:
         raise ValueError(f"Unsupported cluster_linkage: {cluster_linkage!r}")
+    if escalation_mode not in ESCALATION_MODES:
+        raise ValueError(f"Unsupported escalation_mode: {escalation_mode!r}")
+    if escalation_mode != "none" and curation_policy_mode != "conditional_v010":
+        raise ValueError("escalation_mode requires curation_policy_mode='conditional_v010'")
+    if escalation_mode != "none" and stage3_escalator is None:
+        raise ValueError(
+            "escalation_mode requires stage3_escalator (EscalationClient); configure "
+            "MEMORY_ESCALATION_PROVIDER or pass an EscalationClient/callable."
+        )
+    if escalation_mode == "full_archive_alpha_split":
+        a1 = float(conformal_alpha) / 2.0 if alpha_split_s1 is None else float(alpha_split_s1)
+        a2 = float(conformal_alpha) - a1 if alpha_split_s2 is None else float(alpha_split_s2)
+        if not (0.0 < a1 < 1.0 and 0.0 < a2 < 1.0 and a1 + a2 <= float(conformal_alpha) + 1e-12):
+            raise ValueError("alpha_split_s1/alpha_split_s2 must be in (0,1) and satisfy sum <= alpha")
+    if stage3_escalator is not None:
+        stage3_escalator = ensure_escalation_client(stage3_escalator)
 
     decider_model = client_model_name(client)
-    scoring_hash = compute_scoring_spec_hash(
-        policy=policy,
-        decider_model=decider_model,
-        cluster_linkage=cluster_linkage,
-        cluster_sim_threshold=cluster_sim_threshold,
-        max_cluster_size=max_cluster_size,
-        tau_keep_clear=tau_keep_clear,
-        relation_probe_symmetric=relation_probe_symmetric,
-        relation_probe_temporal_mode=relation_probe_temporal_mode,
-    )
-    conformal = load_conformal_state(
-        calibration_path,
-        alpha=float(conformal_alpha),
-        expected_scoring_hash=scoring_hash,
-    )
+    if curation_policy_mode == "conditional_v010":
+        expected_scope = expected_calibration_scope(escalation_mode)
+        s2_model = str(getattr(stage3_escalator, "model_name", "") or "") if stage3_escalator is not None else ""
+        scoring_hash = compute_scoring_spec_hash(
+            curation_policy_mode="conditional_v010",
+            policy=policy,
+            decider_model=decider_model,
+            cluster_linkage=cluster_linkage,
+            cluster_sim_threshold=cluster_sim_threshold,
+            max_cluster_size=max_cluster_size,
+            tau_keep_clear=tau_keep_clear,
+            relation_probe_symmetric=relation_probe_symmetric,
+            relation_probe_temporal_mode=relation_probe_temporal_mode,
+            stage2_batch_policy=stage2_batch_policy or DEFAULT_STAGE2_BATCH_POLICY,
+            calibration_scope=expected_scope,
+            s2_model=s2_model,
+            s2_prompt_version=S2_ESCALATION_PROMPT_VERSION if expected_scope != "s1_single" else "",
+            s2_temperature=0.0,
+            s2_max_output_tokens=256,
+            s2_schema_version="1",
+            routing_rule_version="paper8-routing-v1",
+            tau_route=DEFAULT_TAU_ROUTE,
+            routing_floor=float(max_archive_risk) if expected_scope == "hybrid_alpha_split" else None,
+        )
+        conformal = load_conformal_state(
+            calibration_path,
+            alpha=float(conformal_alpha),
+            expected_scoring_hash=scoring_hash,
+            escalation_mode=escalation_mode,
+            calibration_scope=expected_scope,
+            alpha_s1=alpha_split_s1,
+            alpha_s2=alpha_split_s2,
+            routing_floor=float(max_archive_risk) if expected_scope == "hybrid_alpha_split" else None,
+            allow_schema1=False,
+        )
+    else:
+        scoring_hash = compute_scoring_spec_hash(
+            policy=policy,
+            decider_model=decider_model,
+            cluster_linkage=cluster_linkage,
+            cluster_sim_threshold=cluster_sim_threshold,
+            max_cluster_size=max_cluster_size,
+            tau_keep_clear=tau_keep_clear,
+            relation_probe_symmetric=relation_probe_symmetric,
+            relation_probe_temporal_mode=relation_probe_temporal_mode,
+        )
+        conformal = load_conformal_state(
+            calibration_path,
+            alpha=float(conformal_alpha),
+            expected_scoring_hash=scoring_hash,
+            escalation_mode="none",
+            allow_schema1=True,
+        )
+    if curation_policy_mode == "conditional_v010" and escalation_mode == "full_archive_alpha_split":
+        if conformal.get("alpha_s1") is None:
+            conformal["alpha_s1"] = (
+                float(conformal_alpha) / 2.0 if alpha_split_s1 is None else float(alpha_split_s1)
+            )
+        if conformal.get("alpha_s2") is None:
+            conformal["alpha_s2"] = (
+                float(conformal_alpha) - float(conformal["alpha_s1"])
+                if alpha_split_s2 is None
+                else float(alpha_split_s2)
+            )
+        if conformal.get("routing_floor") is None:
+            conformal["routing_floor"] = float(max_archive_risk)
+        conformal.setdefault("branch2_disabled", False)
+        conformal.setdefault("threshold_lambda_s1", None)
+        conformal.setdefault("threshold_lambda_s2", None)
     conformal["decider_model"] = decider_model
     conformal["max_archive_risk"] = float(max_archive_risk)
+    conformal["s2_model"] = (
+        str(getattr(stage3_escalator, "model_name", "") or "") if stage3_escalator is not None else ""
+    )
+    conformal["s2_prompt_version"] = (
+        S2_ESCALATION_PROMPT_VERSION if escalation_mode in ("full_archive_calibrated", "full_archive_alpha_split") else ""
+    )
     threshold: Optional[ConformalThreshold] = conformal.pop("threshold", None)
+    conformal.pop("threshold_s1", None)
+    conformal.pop("threshold_s2", None)
     lam: Optional[float] = None
     effective_lam: Optional[float] = None
-    if threshold is not None:
+    if escalation_mode == "full_archive_alpha_split":
+        conformal.pop("effective_threshold_lambda", None)
+        if conformal.get("calibrated"):
+            l1_raw = conformal.get("threshold_lambda_s1")
+            l2_raw = conformal.get("threshold_lambda_s2")
+            # loader already computed effective values using routing_floor
+            if conformal.get("effective_threshold_lambda_s1") is None and l1_raw is not None:
+                conformal["effective_threshold_lambda_s1"] = min(float(l1_raw), float(max_archive_risk))
+            if conformal.get("effective_threshold_lambda_s2") is None and l2_raw is not None:
+                conformal["effective_threshold_lambda_s2"] = min(float(l2_raw), float(max_archive_risk))
+        conformal["safety_floor_clamped"] = bool(
+            (conformal.get("threshold_lambda_s1") or 0.0) > float(max_archive_risk)
+            or (conformal.get("threshold_lambda_s2") or 0.0) > float(max_archive_risk)
+        )
+    elif threshold is not None:
         lam = float(threshold.lam)
         effective_lam = min(lam, float(max_archive_risk))
         conformal["effective_threshold_lambda"] = effective_lam
@@ -747,7 +1932,12 @@ def curate_conditional_stage3(
     relation_records: List[Dict[str, Any]] = []
     api_relation = 0
     relation_api_errors = 0
+    api_escalation = 0
+    escalation_errors = 0
+    escalation_blocked = 0
+    escalation_budget_exhausted = False
     all_kept_ids = {e.id for e in kept_entries}
+    entry_by_id = {e.id: e for e in kept_entries}
 
     for cluster_idx, indices in enumerate(groups):
         members = [kept_entries[i] for i in indices]
@@ -977,6 +2167,41 @@ def curate_conditional_stage3(
                     )
             continue
 
+        if escalation_mode in ("full_archive_calibrated", "full_archive_alpha_split"):
+            calibrated_full = bool(conformal.get("calibrated"))
+            if escalation_mode == "full_archive_calibrated":
+                calibrated_full = calibrated_full and threshold is not None and effective_lam is not None
+            else:
+                calibrated_full = (
+                    calibrated_full
+                    and conformal.get("effective_threshold_lambda_s1") is not None
+                    and conformal.get("effective_threshold_lambda_s2") is not None
+                    and not bool(conformal.get("branch2_disabled", False))
+                )
+            cdec, creasons, cmeta = _build_full_cluster_decisions(
+                cluster_id=cluster_id,
+                members=members,
+                item_scores=item_scores,
+                escalation_mode=escalation_mode,
+                escalator=stage3_escalator,
+                strict_privacy=strict_privacy,
+                tau_keep_clear=float(tau_keep_clear),
+                conformal=conformal,
+                calibrated=calibrated_full,
+                used_api_before=used_api_before,
+                api_relation=api_relation,
+                api_escalation_in=api_escalation,
+                max_api_calls=max_api_calls,
+            )
+            decisions.extend(cdec)
+            reasons.update(creasons)
+            api_escalation += int(cmeta.get("api_escalation", 0))
+            escalation_errors += int(cmeta.get("escalation_errors", 0))
+            escalation_blocked += int(cmeta.get("blocked_count", 0))
+            if cmeta.get("budget_exhausted"):
+                escalation_budget_exhausted = True
+            continue
+
         calibrated = bool(conformal.get("calibrated")) and threshold is not None
         # archive 候補（r_i <= min(lambda, max_archive_risk)）を集める
         archive_candidates: Dict[str, str] = {}
@@ -1108,6 +2333,39 @@ def curate_conditional_stage3(
                     else "関係の確信度が不十分なため安全側で保留"
                 )
 
+    # S1 判断にも校正グループ（クラスタ ID）を監査用に付与
+    group_by_member: Dict[str, str] = {}
+    for rr in relation_records:
+        cid = str(rr.get("cluster_id", ""))
+        for mid in rr.get("members", []) or []:
+            group_by_member[str(mid)] = cid
+    for d in decisions:
+        if d.supersession_score is not None and d.calibration_group is None and d.entry_id in group_by_member:
+            d.calibration_group = group_by_member[d.entry_id]
+
+    escalation_cleared_review = 0
+    if escalation_mode == "keep_only":
+        calibrated_s1 = bool(conformal.get("calibrated")) and threshold is not None
+        kmeta = _apply_keep_only_escalation(
+            decisions=decisions,
+            reasons=reasons,
+            relation_records=relation_records,
+            entry_by_id=entry_by_id,
+            escalator=stage3_escalator,
+            strict_privacy=strict_privacy,
+            calibrated=calibrated_s1,
+            used_api_before=used_api_before,
+            api_relation=api_relation,
+            api_escalation_in=api_escalation,
+            max_api_calls=max_api_calls,
+        )
+        api_escalation += int(kmeta.get("api_escalation", 0))
+        escalation_errors += int(kmeta.get("escalation_errors", 0))
+        escalation_blocked += int(kmeta.get("blocked_count", 0))
+        if kmeta.get("budget_exhausted"):
+            escalation_budget_exhausted = True
+        escalation_cleared_review = int(kmeta.get("cleared", 0))
+
     return {
         "decisions": decisions,
         "reasons": reasons,
@@ -1115,5 +2373,10 @@ def curate_conditional_stage3(
         "cluster_count": len(groups),
         "api_relation": api_relation,
         "relation_api_errors": relation_api_errors,
+        "api_escalation": api_escalation,
+        "escalation_errors": escalation_errors,
+        "escalation_blocked": escalation_blocked,
+        "escalation_budget_exhausted": escalation_budget_exhausted,
+        "escalation_cleared_review": escalation_cleared_review,
         "conformal": conformal,
     }

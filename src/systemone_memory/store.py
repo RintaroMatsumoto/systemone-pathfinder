@@ -240,6 +240,37 @@ class ManifestDecision:
     hold_reason: Optional[str] = None
     supersession_score: Optional[float] = None
     relation_probability: Optional[float] = None
+    # v0.10.0 optional audit metadata（旧 JSON は未知キー無視、既定 None/False）
+    escalation_branch: Optional[str] = None
+    escalation_decision: Optional[str] = None
+    s1_risk_score: Optional[float] = None
+    s2_risk_score: Optional[float] = None
+    escalation_cleared: bool = False
+    s1_clear_keep: Optional[bool] = None
+    s2_archive_candidate: Optional[bool] = None
+    calibration_group: Optional[str] = None
+
+    def to_dict(self) -> Dict[str, Any]:
+        """JSON 化可能な辞書へ変換する。"""
+        return {
+            "entry_id": self.entry_id,
+            "action": self.action,
+            "superseded_by": self.superseded_by,
+            "reason": self.reason,
+            "relation": self.relation,
+            "needs_review": self.needs_review,
+            "hold_reason": self.hold_reason,
+            "supersession_score": self.supersession_score,
+            "relation_probability": self.relation_probability,
+            "escalation_branch": self.escalation_branch,
+            "escalation_decision": self.escalation_decision,
+            "s1_risk_score": self.s1_risk_score,
+            "s2_risk_score": self.s2_risk_score,
+            "escalation_cleared": self.escalation_cleared,
+            "s1_clear_keep": self.s1_clear_keep,
+            "s2_archive_candidate": self.s2_archive_candidate,
+            "calibration_group": self.calibration_group,
+        }
 
 
 @dataclass
@@ -253,20 +284,7 @@ class MemoryManifest:
         """JSON 化可能な辞書へ変換する。"""
         return {
             "revision": self.revision,
-            "decisions": [
-                {
-                    "entry_id": d.entry_id,
-                    "action": d.action,
-                    "superseded_by": d.superseded_by,
-                    "reason": d.reason,
-                    "relation": d.relation,
-                    "needs_review": d.needs_review,
-                    "hold_reason": d.hold_reason,
-                    "supersession_score": d.supersession_score,
-                    "relation_probability": d.relation_probability,
-                }
-                for d in self.decisions
-            ],
+            "decisions": [d.to_dict() for d in self.decisions],
         }
 
 
@@ -545,6 +563,14 @@ class FileMemoryStore:
                 "hold_reason": dec.hold_reason,
                 "supersession_score": dec.supersession_score,
                 "relation_probability": dec.relation_probability,
+                "escalation_branch": getattr(dec, "escalation_branch", None),
+                "escalation_decision": getattr(dec, "escalation_decision", None),
+                "s1_risk_score": getattr(dec, "s1_risk_score", None),
+                "s2_risk_score": getattr(dec, "s2_risk_score", None),
+                "escalation_cleared": bool(getattr(dec, "escalation_cleared", False)),
+                "s1_clear_keep": getattr(dec, "s1_clear_keep", None),
+                "s2_archive_candidate": getattr(dec, "s2_archive_candidate", None),
+                "calibration_group": getattr(dec, "calibration_group", None),
             }
             counts[dec.action] = counts.get(dec.action, 0) + 1
         current["revision"] = int(current["revision"]) + 1

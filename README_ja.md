@@ -1,4 +1,4 @@
-# System 1 Pathfinder v0.9.1（日本語ガイド）
+# System 1 Pathfinder v0.10.0（日本語ガイド）
 
 [English README](README.md) | [論文1 (DOI: 10.5281/zenodo.24972909)](https://doi.org/10.5281/zenodo.24972909) | [論文2 (DOI: 10.5281/zenodo.25001970)](https://doi.org/10.5281/zenodo.25001970) | [論文3 (DOI: 10.5281/zenodo.25267409)](https://doi.org/10.5281/zenodo.25267409) | [論文4 (DOI: 10.5281/zenodo.25314795)](https://doi.org/10.5281/zenodo.25314795) | [論文5 (DOI: 10.5281/zenodo.25317402)](https://doi.org/10.5281/zenodo.25317402) | [論文6 (DOI: 10.5281/zenodo.25331938)](https://doi.org/10.5281/zenodo.25331938) | [論文7 (DOI: 10.5281/zenodo.25409766)](https://doi.org/10.5281/zenodo.25409766) | [マニュアル＆用語解説](docs/USER_MANUAL_ja.md)
 
@@ -8,7 +8,7 @@
 
 ---
 
-## できること（v0.9.1・統一 CLI `sys1` / 統合 21 ツール MCP `sys1 mcp` / 条件付き記憶＋校正 / Plan-Bound 単回トークン）
+## できること（v0.10.0・統一 CLI `sys1` / 統合 21 ツール MCP `sys1 mcp` / 条件付き記憶＋Hybrid Escalation＋校正 / Plan-Bound 単回トークン）
 
 ```mermaid
 flowchart LR
@@ -25,7 +25,7 @@ flowchart LR
 | **日付なしメモを本文で並べる** | `sys1 sort`（`--wizard` 付き）<br>MCP: `sort_documents`, `suggest_criterion_questions` | タイトルや更新日時が不揃いでも本文の前後関係で整列。2 択 2〜3 問で方針特定。 |
 | **ゴミを混ぜず安全にフォルダ仕訳** | `sys1 triage` / `sys1 undo`<br>MCP: `triage_files`, `apply_triage_moves`, `undo_triage` | Open-Set 誤配置 0%＋既定 Dry-run＋1 発 Undo。MCP は単回 `plan_token`＋TOCTOU 検証で差し替え・再利用を防止（`apply=true` 既定無効）。 |
 | **RAG DB 構築前のお掃除** | `sys1 curate`<br>MCP: `curate_for_rag` | 旧版・ゴミ・機密を非破壊で分離。旧版汚染 65%→5%、DB サイズ 71% 削減。 |
-| **エージェント長期記憶の条件付き整理** | `sys1 memory curate` / `calibrate` / `undo` / `purge`<br>MCP: `curate_memory`, `memory_calibrate`, `memory_manifest`, `undo_memory`, `purge_memory` | 「金曜だけ在宅」「来週だけ木曜」を誤アーカイブせず保持（v2 盲検 FAR 0/384）。`memory_calibrate` で確認シートから L1 校正可能、安全床 `0.50`・DAG 完全削除 `purge` 搭載。 |
+| **エージェント長期記憶の条件付き整理** | `sys1 memory curate` / `calibrate` / `undo` / `purge`<br>MCP: `curate_memory`, `memory_calibrate`, `memory_manifest`, `undo_memory`, `purge_memory` | v0.10.0 既定 `conditional_v010` で Stage 2 を純化し topic-disjoint / anchor-disjoint バッチ化。任意の Hybrid Conformal Escalation（既定 `none`、`keep_only` はアーカイブ増ゼロで確認待ち削減、`full_archive_calibrated` は E2E 専用再校正、研究用 `full_archive_alpha_split`）を `EscalationClient` で接続。schema v2 校正、機密クラウド S2 遮断・`strict_privacy` fail-closed、安全床 `0.50`、DAG 完全削除 `purge` 搭載。詳細: [仕様書](docs/46_paper8_hybrid_conformal_spec.md) / [事前登録](docs/47_paper8_eval_prereg.md)。 |
 | **添付画像・PDF の承認ゲート** | `sys1 gate evaluate` / `init` / `calibrate` / `teach` / `undo`<br>MCP: `gate_*`（6 ツール） | 自然文だけで L0 お試し → SHA-256 バンドル化 → 実績校正で L2 昇格。Trust Certificate・fail-closed 機密境界付き。 |
 | **能力・4 象限・安全状態の一括診断** | `sys1 doctor`<br>MCP: `sys1_capabilities` | テキスト専用／マルチモーダル、ローカル閉域、安全床・単回トークン状態を 1 コマンドで診断。 |
 
@@ -64,12 +64,12 @@ sys1 mcp --profiles all
 
 > 実際のモデル（`gemini-decision-1` やローカルの `Strands Decider v2`）の接続方法、MCP の登録手順、略語の解説は、[ユーザーマニュアル](docs/USER_MANUAL_ja.md) にまとめてあります。
 
-### 条件付き記憶キュレーションの会話例と正直な制約（v0.9.0）
+### 条件付き記憶キュレーションの会話例と正直な制約（v0.10.0）
 
 - **会話例**: ユーザー「溜まった記憶を整理して」→ エージェントは `sys1_capabilities` でローカル閉域かを確認し、`curate_memory(directory=..., dry_run=true)` を実行。**最新版として採用 / 旧版としてアーカイブ / 条件が違うため両方保持 / 安全側で保留（要確認）**の 4 区分件数を提示します。
 - **未校正のとき**: 「まだ自動の旧版判定は行いません。消さずに残して確認待ちにしました。確認データがあと X 件必要です（現在 n / 必要 19 件）」と伝え、勝手に `legacy_v080` に切り替えません。
 - **校正済みのとき**: 保留（要確認）項目をユーザーに確認してから `dry_run=false` / `--apply` で適用し、`undo_memory` / `sys1-memory undo` を案内します。
-- **正直な制約**: 保証は校正データと評価単位が交換可能という仮定の下での周辺（marginal）的な誤アーカイブ率 ≤ α に限られ、条件別・カテゴリ別・分布シフト後の安全や「100% 安全」は保証しません。校正済みでも既定の安全床 `max_archive_risk=0.50`（実効閾値 `min(λ, 0.50)`）により、置換確率 50% 未満の記憶は自動アーカイブせず `hold_review`（`safety_floor_exceeded`）へ倒します。機密の外部送信ゼロには `decider.local_only == true` のローカル判定モデルが必要です。校正ファイルなし・校正サンプルが `n_min(α)` 未満（既定 α=0.05 で 19 件）・指紋不一致・不成立は自動アーカイブを行わず全候補を安全側保留にします。`hold_review` は人間確認の省略を意味しません。詳細は [ユーザーマニュアル](docs/USER_MANUAL_ja.md)、[SKILL.md](.agents/skills/memory-hygiene/SKILL.md)、[仕様書](docs/39_paper7_conditional_memory_spec.md) を参照。
+- **正直な制約**: 保証は校正データと評価単位が交換可能という仮定の下での周辺（marginal）的な誤アーカイブ率 ≤ α に限られ、条件別・カテゴリ別・分布シフト後の安全や「100% 安全」は保証しません。校正済みでも既定の安全床 `max_archive_risk=0.50`（実効閾値 `min(λ, 0.50)`）により、置換確率 50% 未満の記憶は自動アーカイブせず `hold_review`（`safety_floor_exceeded`）へ倒します。機密の外部送信ゼロには `decider.local_only == true` のローカル判定モデルが必要です。校正ファイルなし・校正サンプルが `n_min(α)` 未満（既定 α=0.05 で 19 件）・指紋不一致・`calibration_scope` 不一致・不成立は自動アーカイブを行わず全候補を安全側保留にします。`hold_review` は人間確認の省略を意味しません。v0.10.0 では Stage 2 API エラー項目は `stage2_api_error` として常に保留し S2 へ送らず、機密を含むクラスタはクラウド S2 へ送らず保留、`strict_privacy` では非ローカル S2 を全面停止して fail-closed 保留にします。`keep_only` はアーカイブを増やさず確認待ちだけを減らし、旧版の新規回収は行いません。詳細は [ユーザーマニュアル](docs/USER_MANUAL_ja.md)、[SKILL.md](.agents/skills/memory-hygiene/SKILL.md)、[v0.10.0 仕様書](docs/46_paper8_hybrid_conformal_spec.md)、[Paper 8 事前登録](docs/47_paper8_eval_prereg.md)、[旧仕様書](docs/39_paper7_conditional_memory_spec.md) を参照。
 
 ---
 

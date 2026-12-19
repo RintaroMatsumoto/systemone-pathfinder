@@ -1,0 +1,2902 @@
+{
+  "experiment": "paper8_hybrid_conformal_v3",
+  "prereg_revision": "Rev.1.1",
+  "created_at_utc": "2026-12-19T13:38:20+00:00",
+  "prepared_at_utc": "2026-12-19T13:15:57+00:00",
+  "status": "frozen_pre_test",
+  "dataset": {
+    "path": "experiments/data/paper8/paper8_dataset_v3.json",
+    "manifest_sha256": "a9982bceaa164d523ed86996ebf41d1eea186fde94cbbc27fca56a55102ad0fb",
+    "recomputed_sha256": "a9982bceaa164d523ed86996ebf41d1eea186fde94cbbc27fca56a55102ad0fb",
+    "file_sha256": "242a47a1a84ae0436427d3eb8a4e167480359daaa98178234085048d695d1eae",
+    "generator_path": "experiments/paper8_dataset_v3.py",
+    "generator_file_sha256": "ad9ff4cdbc5283e93307e0eac70071a52e4730e8ae6e883ba8162e04b6f5372b",
+    "seed": 20261230,
+    "data_seed": 20261230,
+    "bootstrap_seed": 20261231,
+    "cal_split_seed": 20261232,
+    "prereg_revision": "Rev.1.1",
+    "frame_manifest_version": "paper8-v3-frames-1",
+    "frame_manifest_sha256": "6d7d6af2b82bbb7fd60824fbc25d42c50aa04ae94fe3f51b22e21220f4d4bf35",
+    "counts": {
+      "relation_clusters": 540,
+      "relation_entries": 1080,
+      "probes": 48,
+      "qa": 880
+    },
+    "splits": {
+      "cal": {
+        "clusters": 216,
+        "entries": 432,
+        "probes": 20,
+        "qa": 352
+      },
+      "dev": {
+        "clusters": 108,
+        "entries": 216,
+        "probes": 8,
+        "qa": 176
+      },
+      "test": {
+        "clusters": 216,
+        "entries": 432,
+        "probes": 20,
+        "qa": 352
+      }
+    },
+    "validation": {
+      "ok": true,
+      "stale_all": 200,
+      "stale_test": 80,
+      "test_distinct_topics": 106,
+      "test_max_topic_size": 12,
+      "rev_paraphrase_cos_minmax": [
+        0.623,
+        0.8145
+      ],
+      "vocab_overlap_v1v2": 0,
+      "test_shape": {
+        "QA_condtemp": 240,
+        "Q_test": 352,
+        "U_probe": 20,
+        "U_rel": 432,
+        "U_stale": 80,
+        "U_stale_para": 32
+      }
+    },
+    "isolation": {
+      "clean": true,
+      "checked_item_count": 2008,
+      "forbidden_corpus_units": 18949,
+      "forbidden_sources_count": 116,
+      "forbidden_source_hash": "ec511019ba095083de3ab90f4a1c8d32c1f5cb1174b029a2eb8ca9c93ae05cf3",
+      "exact_overlaps": 0,
+      "high_similarity_overlaps": 0,
+      "v1_test_check": {
+        "clean": true,
+        "exact_overlaps": 0,
+        "high_similarity_overlaps": 0,
+        "samples": [],
+        "units": 630
+      },
+      "v2_test_check": {
+        "clean": true,
+        "exact_overlaps": 0,
+        "high_similarity_overlaps": 0,
+        "samples": [],
+        "units": 716
+      }
+    },
+    "approval": {
+      "approver": "Rintaro Matsumoto",
+      "approval_date": "2026-12-19",
+      "preview_path": "experiments/paper8_preview_samples_v3.json",
+      "preview_sha256": "ce7d3421594cc0a73798ec2338d97aa28e027a73878c9c9d92f49e2c5a644a11",
+      "dataset_manifest_sha256": "a9982bceaa164d523ed86996ebf41d1eea186fde94cbbc27fca56a55102ad0fb",
+      "sample_count": 24,
+      "six_perspectives_approved": true,
+      "test_referenced_before_approval": false
+    }
+  },
+  "approval_record": {
+    "approver": "Rintaro Matsumoto",
+    "approval_date": "2026-12-19",
+    "preview_path": "experiments/paper8_preview_samples_v3.json",
+    "preview_sha256": "ce7d3421594cc0a73798ec2338d97aa28e027a73878c9c9d92f49e2c5a644a11",
+    "dataset_manifest_sha256": "a9982bceaa164d523ed86996ebf41d1eea186fde94cbbc27fca56a55102ad0fb",
+    "sample_count": 24,
+    "six_perspectives_approved": true,
+    "test_referenced_before_approval": false
+  },
+  "local_probe": {
+    "reachable": true,
+    "health_check": true,
+    "model": "strands-decider-e2b",
+    "health_latency_s": 0.0256,
+    "probe_ok": true,
+    "probe_noul": 0.9422,
+    "probe_latency_ms": 534.5,
+    "probe_latency_s": 0.5346,
+    "probe_input_tokens": 305,
+    "probe_output_tokens": 1
+  },
+  "preflight": {
+    "experiment": "paper8_hybrid_conformal_v3",
+    "prereg_revision": "Rev.1.1",
+    "phase": "prepare",
+    "started_at_utc": "2026-12-19T13:15:52+00:00",
+    "status": "ok",
+    "checks": {
+      "local_s1": {
+        "reachable": true,
+        "health_check": true,
+        "model": "strands-decider-e2b",
+        "health_latency_s": 0.0256,
+        "probe_ok": true,
+        "probe_noul": 0.9422,
+        "probe_latency_ms": 534.5,
+        "probe_latency_s": 0.5346,
+        "probe_input_tokens": 305,
+        "probe_output_tokens": 1
+      },
+      "cloud_models": {
+        "ok": true,
+        "checks": {
+          "s2_model": {
+            "model": "gemini-3.8-flash",
+            "ok": true,
+            "latency_s": 3.3118,
+            "prompt_tokens": 4,
+            "output_tokens": 2,
+            "error": ""
+          },
+          "qa_model": {
+            "model": "gemini-3.5-flash-lite",
+            "ok": true,
+            "latency_s": 0.8592,
+            "prompt_tokens": 4,
+            "output_tokens": 2,
+            "error": ""
+          },
+          "embedding_model": {
+            "model": "gemini-embedding-2",
+            "ok": true,
+            "dimension": 3072,
+            "error": ""
+          }
+        }
+      }
+    },
+    "budget": {
+      "limit_usd": 2.5,
+      "spent_usd": 1.83e-05,
+      "reserved_usd": 0.0,
+      "remaining_usd": 2.4999817,
+      "settled_count": 3,
+      "released_count": 0
+    },
+    "preflight_usage": {
+      "total": {
+        "calls": 3,
+        "input_tokens": 16,
+        "output_tokens": 4,
+        "cost_usd": 1.83e-05,
+        "actual_calls": 3,
+        "cached_calls": 0,
+        "errors": 0,
+        "wall_s": 4.5592
+      },
+      "phases": {
+        "preflight_s2": {
+          "calls": 1,
+          "input_tokens": 4,
+          "output_tokens": 2,
+          "cost_usd": 1.05e-05,
+          "actual_calls": 1,
+          "cached_calls": 0,
+          "errors": 0,
+          "wall_s": 3.3118
+        },
+        "preflight_qa": {
+          "calls": 1,
+          "input_tokens": 4,
+          "output_tokens": 2,
+          "cost_usd": 6.2e-06,
+          "actual_calls": 1,
+          "cached_calls": 0,
+          "errors": 0,
+          "wall_s": 0.8592
+        },
+        "preflight_embed": {
+          "calls": 1,
+          "input_tokens": 8,
+          "output_tokens": 0,
+          "cost_usd": 1.6e-06,
+          "actual_calls": 1,
+          "cached_calls": 0,
+          "errors": 0,
+          "wall_s": 0.3882
+        }
+      }
+    },
+    "finished_at_utc": "2026-12-19T13:15:57+00:00"
+  },
+  "selected_config": {
+    "keep_threshold": 0.4,
+    "cluster_sim_threshold": 0.45,
+    "tau_keep_clear": 0.65
+  },
+  "dev_base_runs": [
+    {
+      "keep_threshold": 0.4,
+      "cluster_sim_threshold": 0.45,
+      "tau_keep_clear_fixed_for_grid": 0.65,
+      "dev_crossfit": {
+        "archive_coverage": 0.925,
+        "far": 0.0,
+        "dev_score": 0.9625,
+        "n_rel": 216,
+        "n_stale": 40,
+        "fold_fit_sizes": [
+          134,
+          128,
+          152,
+          132
+        ],
+        "scored_clusters": 76,
+        "safety_floor_clamped_folds": 4,
+        "max_archive_risk": 0.5,
+        "per_fold": [
+          {
+            "fold": 0,
+            "archive_coverage": 0.818182,
+            "far": 0.0,
+            "dev_score": 0.909091,
+            "n_train": 134
+          },
+          {
+            "fold": 1,
+            "archive_coverage": 1.0,
+            "far": 0.0,
+            "dev_score": 1.0,
+            "n_train": 128
+          },
+          {
+            "fold": 2,
+            "archive_coverage": 0.888889,
+            "far": 0.0,
+            "dev_score": 0.944444,
+            "n_train": 152
+          },
+          {
+            "fold": 3,
+            "archive_coverage": 0.9,
+            "far": 0.0,
+            "dev_score": 0.95,
+            "n_train": 132
+          }
+        ],
+        "per_fold_mean_dev_score": 0.950884
+      },
+      "curation_api_calls": 387,
+      "usage": {
+        "calls": 387,
+        "input_tokens": 171501,
+        "output_tokens": 584,
+        "cost_usd": 0.0,
+        "actual_calls": 0,
+        "cached_calls": 387,
+        "errors": 0,
+        "wall_s": 0.0
+      }
+    },
+    {
+      "keep_threshold": 0.4,
+      "cluster_sim_threshold": 0.5,
+      "tau_keep_clear_fixed_for_grid": 0.65,
+      "dev_crossfit": {
+        "archive_coverage": 0.9,
+        "far": 0.0,
+        "dev_score": 0.95,
+        "n_rel": 216,
+        "n_stale": 40,
+        "fold_fit_sizes": [
+          130,
+          132,
+          150,
+          128
+        ],
+        "scored_clusters": 78,
+        "safety_floor_clamped_folds": 4,
+        "max_archive_risk": 0.5,
+        "per_fold": [
+          {
+            "fold": 0,
+            "archive_coverage": 0.818182,
+            "far": 0.0,
+            "dev_score": 0.909091,
+            "n_train": 130
+          },
+          {
+            "fold": 1,
+            "archive_coverage": 1.0,
+            "far": 0.0,
+            "dev_score": 1.0,
+            "n_train": 132
+          },
+          {
+            "fold": 2,
+            "archive_coverage": 0.888889,
+            "far": 0.0,
+            "dev_score": 0.944444,
+            "n_train": 150
+          },
+          {
+            "fold": 3,
+            "archive_coverage": 0.9,
+            "far": 0.0,
+            "dev_score": 0.95,
+            "n_train": 128
+          }
+        ],
+        "per_fold_mean_dev_score": 0.950884
+      },
+      "curation_api_calls": 353,
+      "usage": {
+        "calls": 353,
+        "input_tokens": 160325,
+        "output_tokens": 550,
+        "cost_usd": 0.0,
+        "actual_calls": 0,
+        "cached_calls": 353,
+        "errors": 0,
+        "wall_s": 0.0
+      }
+    },
+    {
+      "keep_threshold": 0.4,
+      "cluster_sim_threshold": 0.55,
+      "tau_keep_clear_fixed_for_grid": 0.65,
+      "dev_crossfit": {
+        "archive_coverage": 0.9,
+        "far": 0.0,
+        "dev_score": 0.95,
+        "n_rel": 216,
+        "n_stale": 40,
+        "fold_fit_sizes": [
+          125,
+          127,
+          147,
+          132
+        ],
+        "scored_clusters": 81,
+        "safety_floor_clamped_folds": 4,
+        "max_archive_risk": 0.5,
+        "per_fold": [
+          {
+            "fold": 0,
+            "archive_coverage": 0.818182,
+            "far": 0.0,
+            "dev_score": 0.909091,
+            "n_train": 125
+          },
+          {
+            "fold": 1,
+            "archive_coverage": 1.0,
+            "far": 0.0,
+            "dev_score": 1.0,
+            "n_train": 127
+          },
+          {
+            "fold": 2,
+            "archive_coverage": 0.888889,
+            "far": 0.0,
+            "dev_score": 0.944444,
+            "n_train": 147
+          },
+          {
+            "fold": 3,
+            "archive_coverage": 0.9,
+            "far": 0.0,
+            "dev_score": 0.95,
+            "n_train": 132
+          }
+        ],
+        "per_fold_mean_dev_score": 0.950884
+      },
+      "curation_api_calls": 303,
+      "usage": {
+        "calls": 303,
+        "input_tokens": 143375,
+        "output_tokens": 500,
+        "cost_usd": 0.0,
+        "actual_calls": 0,
+        "cached_calls": 303,
+        "errors": 0,
+        "wall_s": 0.0
+      }
+    },
+    {
+      "keep_threshold": 0.4,
+      "cluster_sim_threshold": 0.6,
+      "tau_keep_clear_fixed_for_grid": 0.65,
+      "dev_crossfit": {
+        "archive_coverage": 0.9,
+        "far": 0.0,
+        "dev_score": 0.95,
+        "n_rel": 216,
+        "n_stale": 40,
+        "fold_fit_sizes": [
+          123,
+          121,
+          137,
+          120
+        ],
+        "scored_clusters": 79,
+        "safety_floor_clamped_folds": 4,
+        "max_archive_risk": 0.5,
+        "per_fold": [
+          {
+            "fold": 0,
+            "archive_coverage": 0.818182,
+            "far": 0.0,
+            "dev_score": 0.909091,
+            "n_train": 123
+          },
+          {
+            "fold": 1,
+            "archive_coverage": 1.0,
+            "far": 0.0,
+            "dev_score": 1.0,
+            "n_train": 121
+          },
+          {
+            "fold": 2,
+            "archive_coverage": 0.888889,
+            "far": 0.0,
+            "dev_score": 0.944444,
+            "n_train": 137
+          },
+          {
+            "fold": 3,
+            "archive_coverage": 0.9,
+            "far": 0.0,
+            "dev_score": 0.95,
+            "n_train": 120
+          }
+        ],
+        "per_fold_mean_dev_score": 0.950884
+      },
+      "curation_api_calls": 257,
+      "usage": {
+        "calls": 257,
+        "input_tokens": 127683,
+        "output_tokens": 454,
+        "cost_usd": 0.0,
+        "actual_calls": 0,
+        "cached_calls": 257,
+        "errors": 0,
+        "wall_s": 0.0
+      }
+    },
+    {
+      "keep_threshold": 0.45,
+      "cluster_sim_threshold": 0.45,
+      "tau_keep_clear_fixed_for_grid": 0.65,
+      "dev_crossfit": {
+        "archive_coverage": 0.925,
+        "far": 0.0,
+        "dev_score": 0.9625,
+        "n_rel": 216,
+        "n_stale": 40,
+        "fold_fit_sizes": [
+          134,
+          128,
+          152,
+          132
+        ],
+        "scored_clusters": 76,
+        "safety_floor_clamped_folds": 4,
+        "max_archive_risk": 0.5,
+        "per_fold": [
+          {
+            "fold": 0,
+            "archive_coverage": 0.818182,
+            "far": 0.0,
+            "dev_score": 0.909091,
+            "n_train": 134
+          },
+          {
+            "fold": 1,
+            "archive_coverage": 1.0,
+            "far": 0.0,
+            "dev_score": 1.0,
+            "n_train": 128
+          },
+          {
+            "fold": 2,
+            "archive_coverage": 0.888889,
+            "far": 0.0,
+            "dev_score": 0.944444,
+            "n_train": 152
+          },
+          {
+            "fold": 3,
+            "archive_coverage": 0.9,
+            "far": 0.0,
+            "dev_score": 0.95,
+            "n_train": 132
+          }
+        ],
+        "per_fold_mean_dev_score": 0.950884
+      },
+      "curation_api_calls": 387,
+      "usage": {
+        "calls": 387,
+        "input_tokens": 171501,
+        "output_tokens": 584,
+        "cost_usd": 0.0,
+        "actual_calls": 0,
+        "cached_calls": 387,
+        "errors": 0,
+        "wall_s": 0.0
+      }
+    },
+    {
+      "keep_threshold": 0.45,
+      "cluster_sim_threshold": 0.5,
+      "tau_keep_clear_fixed_for_grid": 0.65,
+      "dev_crossfit": {
+        "archive_coverage": 0.9,
+        "far": 0.0,
+        "dev_score": 0.95,
+        "n_rel": 216,
+        "n_stale": 40,
+        "fold_fit_sizes": [
+          130,
+          132,
+          150,
+          128
+        ],
+        "scored_clusters": 78,
+        "safety_floor_clamped_folds": 4,
+        "max_archive_risk": 0.5,
+        "per_fold": [
+          {
+            "fold": 0,
+            "archive_coverage": 0.818182,
+            "far": 0.0,
+            "dev_score": 0.909091,
+            "n_train": 130
+          },
+          {
+            "fold": 1,
+            "archive_coverage": 1.0,
+            "far": 0.0,
+            "dev_score": 1.0,
+            "n_train": 132
+          },
+          {
+            "fold": 2,
+            "archive_coverage": 0.888889,
+            "far": 0.0,
+            "dev_score": 0.944444,
+            "n_train": 150
+          },
+          {
+            "fold": 3,
+            "archive_coverage": 0.9,
+            "far": 0.0,
+            "dev_score": 0.95,
+            "n_train": 128
+          }
+        ],
+        "per_fold_mean_dev_score": 0.950884
+      },
+      "curation_api_calls": 353,
+      "usage": {
+        "calls": 353,
+        "input_tokens": 160325,
+        "output_tokens": 550,
+        "cost_usd": 0.0,
+        "actual_calls": 0,
+        "cached_calls": 353,
+        "errors": 0,
+        "wall_s": 0.0
+      }
+    },
+    {
+      "keep_threshold": 0.45,
+      "cluster_sim_threshold": 0.55,
+      "tau_keep_clear_fixed_for_grid": 0.65,
+      "dev_crossfit": {
+        "archive_coverage": 0.9,
+        "far": 0.0,
+        "dev_score": 0.95,
+        "n_rel": 216,
+        "n_stale": 40,
+        "fold_fit_sizes": [
+          125,
+          127,
+          147,
+          132
+        ],
+        "scored_clusters": 81,
+        "safety_floor_clamped_folds": 4,
+        "max_archive_risk": 0.5,
+        "per_fold": [
+          {
+            "fold": 0,
+            "archive_coverage": 0.818182,
+            "far": 0.0,
+            "dev_score": 0.909091,
+            "n_train": 125
+          },
+          {
+            "fold": 1,
+            "archive_coverage": 1.0,
+            "far": 0.0,
+            "dev_score": 1.0,
+            "n_train": 127
+          },
+          {
+            "fold": 2,
+            "archive_coverage": 0.888889,
+            "far": 0.0,
+            "dev_score": 0.944444,
+            "n_train": 147
+          },
+          {
+            "fold": 3,
+            "archive_coverage": 0.9,
+            "far": 0.0,
+            "dev_score": 0.95,
+            "n_train": 132
+          }
+        ],
+        "per_fold_mean_dev_score": 0.950884
+      },
+      "curation_api_calls": 303,
+      "usage": {
+        "calls": 303,
+        "input_tokens": 143375,
+        "output_tokens": 500,
+        "cost_usd": 0.0,
+        "actual_calls": 0,
+        "cached_calls": 303,
+        "errors": 0,
+        "wall_s": 0.0
+      }
+    },
+    {
+      "keep_threshold": 0.45,
+      "cluster_sim_threshold": 0.6,
+      "tau_keep_clear_fixed_for_grid": 0.65,
+      "dev_crossfit": {
+        "archive_coverage": 0.9,
+        "far": 0.0,
+        "dev_score": 0.95,
+        "n_rel": 216,
+        "n_stale": 40,
+        "fold_fit_sizes": [
+          123,
+          121,
+          137,
+          120
+        ],
+        "scored_clusters": 79,
+        "safety_floor_clamped_folds": 4,
+        "max_archive_risk": 0.5,
+        "per_fold": [
+          {
+            "fold": 0,
+            "archive_coverage": 0.818182,
+            "far": 0.0,
+            "dev_score": 0.909091,
+            "n_train": 123
+          },
+          {
+            "fold": 1,
+            "archive_coverage": 1.0,
+            "far": 0.0,
+            "dev_score": 1.0,
+            "n_train": 121
+          },
+          {
+            "fold": 2,
+            "archive_coverage": 0.888889,
+            "far": 0.0,
+            "dev_score": 0.944444,
+            "n_train": 137
+          },
+          {
+            "fold": 3,
+            "archive_coverage": 0.9,
+            "far": 0.0,
+            "dev_score": 0.95,
+            "n_train": 120
+          }
+        ],
+        "per_fold_mean_dev_score": 0.950884
+      },
+      "curation_api_calls": 257,
+      "usage": {
+        "calls": 257,
+        "input_tokens": 127683,
+        "output_tokens": 454,
+        "cost_usd": 0.0,
+        "actual_calls": 0,
+        "cached_calls": 257,
+        "errors": 0,
+        "wall_s": 0.0
+      }
+    },
+    {
+      "keep_threshold": 0.5,
+      "cluster_sim_threshold": 0.45,
+      "tau_keep_clear_fixed_for_grid": 0.65,
+      "dev_crossfit": {
+        "archive_coverage": 0.925,
+        "far": 0.0,
+        "dev_score": 0.9625,
+        "n_rel": 216,
+        "n_stale": 40,
+        "fold_fit_sizes": [
+          134,
+          128,
+          152,
+          132
+        ],
+        "scored_clusters": 76,
+        "safety_floor_clamped_folds": 4,
+        "max_archive_risk": 0.5,
+        "per_fold": [
+          {
+            "fold": 0,
+            "archive_coverage": 0.818182,
+            "far": 0.0,
+            "dev_score": 0.909091,
+            "n_train": 134
+          },
+          {
+            "fold": 1,
+            "archive_coverage": 1.0,
+            "far": 0.0,
+            "dev_score": 1.0,
+            "n_train": 128
+          },
+          {
+            "fold": 2,
+            "archive_coverage": 0.888889,
+            "far": 0.0,
+            "dev_score": 0.944444,
+            "n_train": 152
+          },
+          {
+            "fold": 3,
+            "archive_coverage": 0.9,
+            "far": 0.0,
+            "dev_score": 0.95,
+            "n_train": 132
+          }
+        ],
+        "per_fold_mean_dev_score": 0.950884
+      },
+      "curation_api_calls": 387,
+      "usage": {
+        "calls": 387,
+        "input_tokens": 171501,
+        "output_tokens": 584,
+        "cost_usd": 0.0,
+        "actual_calls": 0,
+        "cached_calls": 387,
+        "errors": 0,
+        "wall_s": 0.0
+      }
+    },
+    {
+      "keep_threshold": 0.5,
+      "cluster_sim_threshold": 0.5,
+      "tau_keep_clear_fixed_for_grid": 0.65,
+      "dev_crossfit": {
+        "archive_coverage": 0.9,
+        "far": 0.0,
+        "dev_score": 0.95,
+        "n_rel": 216,
+        "n_stale": 40,
+        "fold_fit_sizes": [
+          130,
+          132,
+          150,
+          128
+        ],
+        "scored_clusters": 78,
+        "safety_floor_clamped_folds": 4,
+        "max_archive_risk": 0.5,
+        "per_fold": [
+          {
+            "fold": 0,
+            "archive_coverage": 0.818182,
+            "far": 0.0,
+            "dev_score": 0.909091,
+            "n_train": 130
+          },
+          {
+            "fold": 1,
+            "archive_coverage": 1.0,
+            "far": 0.0,
+            "dev_score": 1.0,
+            "n_train": 132
+          },
+          {
+            "fold": 2,
+            "archive_coverage": 0.888889,
+            "far": 0.0,
+            "dev_score": 0.944444,
+            "n_train": 150
+          },
+          {
+            "fold": 3,
+            "archive_coverage": 0.9,
+            "far": 0.0,
+            "dev_score": 0.95,
+            "n_train": 128
+          }
+        ],
+        "per_fold_mean_dev_score": 0.950884
+      },
+      "curation_api_calls": 353,
+      "usage": {
+        "calls": 353,
+        "input_tokens": 160325,
+        "output_tokens": 550,
+        "cost_usd": 0.0,
+        "actual_calls": 0,
+        "cached_calls": 353,
+        "errors": 0,
+        "wall_s": 0.0
+      }
+    },
+    {
+      "keep_threshold": 0.5,
+      "cluster_sim_threshold": 0.55,
+      "tau_keep_clear_fixed_for_grid": 0.65,
+      "dev_crossfit": {
+        "archive_coverage": 0.9,
+        "far": 0.0,
+        "dev_score": 0.95,
+        "n_rel": 216,
+        "n_stale": 40,
+        "fold_fit_sizes": [
+          125,
+          127,
+          147,
+          132
+        ],
+        "scored_clusters": 81,
+        "safety_floor_clamped_folds": 4,
+        "max_archive_risk": 0.5,
+        "per_fold": [
+          {
+            "fold": 0,
+            "archive_coverage": 0.818182,
+            "far": 0.0,
+            "dev_score": 0.909091,
+            "n_train": 125
+          },
+          {
+            "fold": 1,
+            "archive_coverage": 1.0,
+            "far": 0.0,
+            "dev_score": 1.0,
+            "n_train": 127
+          },
+          {
+            "fold": 2,
+            "archive_coverage": 0.888889,
+            "far": 0.0,
+            "dev_score": 0.944444,
+            "n_train": 147
+          },
+          {
+            "fold": 3,
+            "archive_coverage": 0.9,
+            "far": 0.0,
+            "dev_score": 0.95,
+            "n_train": 132
+          }
+        ],
+        "per_fold_mean_dev_score": 0.950884
+      },
+      "curation_api_calls": 303,
+      "usage": {
+        "calls": 303,
+        "input_tokens": 143375,
+        "output_tokens": 500,
+        "cost_usd": 0.0,
+        "actual_calls": 0,
+        "cached_calls": 303,
+        "errors": 0,
+        "wall_s": 0.0
+      }
+    },
+    {
+      "keep_threshold": 0.5,
+      "cluster_sim_threshold": 0.6,
+      "tau_keep_clear_fixed_for_grid": 0.65,
+      "dev_crossfit": {
+        "archive_coverage": 0.9,
+        "far": 0.0,
+        "dev_score": 0.95,
+        "n_rel": 216,
+        "n_stale": 40,
+        "fold_fit_sizes": [
+          123,
+          121,
+          137,
+          120
+        ],
+        "scored_clusters": 79,
+        "safety_floor_clamped_folds": 4,
+        "max_archive_risk": 0.5,
+        "per_fold": [
+          {
+            "fold": 0,
+            "archive_coverage": 0.818182,
+            "far": 0.0,
+            "dev_score": 0.909091,
+            "n_train": 123
+          },
+          {
+            "fold": 1,
+            "archive_coverage": 1.0,
+            "far": 0.0,
+            "dev_score": 1.0,
+            "n_train": 121
+          },
+          {
+            "fold": 2,
+            "archive_coverage": 0.888889,
+            "far": 0.0,
+            "dev_score": 0.944444,
+            "n_train": 137
+          },
+          {
+            "fold": 3,
+            "archive_coverage": 0.9,
+            "far": 0.0,
+            "dev_score": 0.95,
+            "n_train": 120
+          }
+        ],
+        "per_fold_mean_dev_score": 0.950884
+      },
+      "curation_api_calls": 257,
+      "usage": {
+        "calls": 257,
+        "input_tokens": 127683,
+        "output_tokens": 454,
+        "cost_usd": 0.0,
+        "actual_calls": 0,
+        "cached_calls": 257,
+        "errors": 0,
+        "wall_s": 0.0
+      }
+    },
+    {
+      "keep_threshold": 0.55,
+      "cluster_sim_threshold": 0.45,
+      "tau_keep_clear_fixed_for_grid": 0.65,
+      "dev_crossfit": {
+        "archive_coverage": 0.925,
+        "far": 0.0,
+        "dev_score": 0.9625,
+        "n_rel": 216,
+        "n_stale": 40,
+        "fold_fit_sizes": [
+          134,
+          128,
+          152,
+          132
+        ],
+        "scored_clusters": 76,
+        "safety_floor_clamped_folds": 4,
+        "max_archive_risk": 0.5,
+        "per_fold": [
+          {
+            "fold": 0,
+            "archive_coverage": 0.818182,
+            "far": 0.0,
+            "dev_score": 0.909091,
+            "n_train": 134
+          },
+          {
+            "fold": 1,
+            "archive_coverage": 1.0,
+            "far": 0.0,
+            "dev_score": 1.0,
+            "n_train": 128
+          },
+          {
+            "fold": 2,
+            "archive_coverage": 0.888889,
+            "far": 0.0,
+            "dev_score": 0.944444,
+            "n_train": 152
+          },
+          {
+            "fold": 3,
+            "archive_coverage": 0.9,
+            "far": 0.0,
+            "dev_score": 0.95,
+            "n_train": 132
+          }
+        ],
+        "per_fold_mean_dev_score": 0.950884
+      },
+      "curation_api_calls": 387,
+      "usage": {
+        "calls": 387,
+        "input_tokens": 171501,
+        "output_tokens": 584,
+        "cost_usd": 0.0,
+        "actual_calls": 0,
+        "cached_calls": 387,
+        "errors": 0,
+        "wall_s": 0.0
+      }
+    },
+    {
+      "keep_threshold": 0.55,
+      "cluster_sim_threshold": 0.5,
+      "tau_keep_clear_fixed_for_grid": 0.65,
+      "dev_crossfit": {
+        "archive_coverage": 0.9,
+        "far": 0.0,
+        "dev_score": 0.95,
+        "n_rel": 216,
+        "n_stale": 40,
+        "fold_fit_sizes": [
+          130,
+          132,
+          150,
+          128
+        ],
+        "scored_clusters": 78,
+        "safety_floor_clamped_folds": 4,
+        "max_archive_risk": 0.5,
+        "per_fold": [
+          {
+            "fold": 0,
+            "archive_coverage": 0.818182,
+            "far": 0.0,
+            "dev_score": 0.909091,
+            "n_train": 130
+          },
+          {
+            "fold": 1,
+            "archive_coverage": 1.0,
+            "far": 0.0,
+            "dev_score": 1.0,
+            "n_train": 132
+          },
+          {
+            "fold": 2,
+            "archive_coverage": 0.888889,
+            "far": 0.0,
+            "dev_score": 0.944444,
+            "n_train": 150
+          },
+          {
+            "fold": 3,
+            "archive_coverage": 0.9,
+            "far": 0.0,
+            "dev_score": 0.95,
+            "n_train": 128
+          }
+        ],
+        "per_fold_mean_dev_score": 0.950884
+      },
+      "curation_api_calls": 353,
+      "usage": {
+        "calls": 353,
+        "input_tokens": 160325,
+        "output_tokens": 550,
+        "cost_usd": 0.0,
+        "actual_calls": 0,
+        "cached_calls": 353,
+        "errors": 0,
+        "wall_s": 0.0
+      }
+    },
+    {
+      "keep_threshold": 0.55,
+      "cluster_sim_threshold": 0.55,
+      "tau_keep_clear_fixed_for_grid": 0.65,
+      "dev_crossfit": {
+        "archive_coverage": 0.9,
+        "far": 0.0,
+        "dev_score": 0.95,
+        "n_rel": 216,
+        "n_stale": 40,
+        "fold_fit_sizes": [
+          125,
+          127,
+          147,
+          132
+        ],
+        "scored_clusters": 81,
+        "safety_floor_clamped_folds": 4,
+        "max_archive_risk": 0.5,
+        "per_fold": [
+          {
+            "fold": 0,
+            "archive_coverage": 0.818182,
+            "far": 0.0,
+            "dev_score": 0.909091,
+            "n_train": 125
+          },
+          {
+            "fold": 1,
+            "archive_coverage": 1.0,
+            "far": 0.0,
+            "dev_score": 1.0,
+            "n_train": 127
+          },
+          {
+            "fold": 2,
+            "archive_coverage": 0.888889,
+            "far": 0.0,
+            "dev_score": 0.944444,
+            "n_train": 147
+          },
+          {
+            "fold": 3,
+            "archive_coverage": 0.9,
+            "far": 0.0,
+            "dev_score": 0.95,
+            "n_train": 132
+          }
+        ],
+        "per_fold_mean_dev_score": 0.950884
+      },
+      "curation_api_calls": 303,
+      "usage": {
+        "calls": 303,
+        "input_tokens": 143375,
+        "output_tokens": 500,
+        "cost_usd": 0.0,
+        "actual_calls": 0,
+        "cached_calls": 303,
+        "errors": 0,
+        "wall_s": 0.0
+      }
+    },
+    {
+      "keep_threshold": 0.55,
+      "cluster_sim_threshold": 0.6,
+      "tau_keep_clear_fixed_for_grid": 0.65,
+      "dev_crossfit": {
+        "archive_coverage": 0.9,
+        "far": 0.0,
+        "dev_score": 0.95,
+        "n_rel": 216,
+        "n_stale": 40,
+        "fold_fit_sizes": [
+          123,
+          121,
+          137,
+          120
+        ],
+        "scored_clusters": 79,
+        "safety_floor_clamped_folds": 4,
+        "max_archive_risk": 0.5,
+        "per_fold": [
+          {
+            "fold": 0,
+            "archive_coverage": 0.818182,
+            "far": 0.0,
+            "dev_score": 0.909091,
+            "n_train": 123
+          },
+          {
+            "fold": 1,
+            "archive_coverage": 1.0,
+            "far": 0.0,
+            "dev_score": 1.0,
+            "n_train": 121
+          },
+          {
+            "fold": 2,
+            "archive_coverage": 0.888889,
+            "far": 0.0,
+            "dev_score": 0.944444,
+            "n_train": 137
+          },
+          {
+            "fold": 3,
+            "archive_coverage": 0.9,
+            "far": 0.0,
+            "dev_score": 0.95,
+            "n_train": 120
+          }
+        ],
+        "per_fold_mean_dev_score": 0.950884
+      },
+      "curation_api_calls": 257,
+      "usage": {
+        "calls": 257,
+        "input_tokens": 127683,
+        "output_tokens": 454,
+        "cost_usd": 0.0,
+        "actual_calls": 0,
+        "cached_calls": 257,
+        "errors": 0,
+        "wall_s": 0.0
+      }
+    }
+  ],
+  "dev_config_grid": [
+    {
+      "config": {
+        "keep_threshold": 0.4,
+        "cluster_sim_threshold": 0.45,
+        "tau_keep_clear": 0.65
+      },
+      "dev_score": 0.9625,
+      "archive_coverage_dev": 0.925,
+      "far_dev": 0.0,
+      "curation_api_calls": 387,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.45,\"keep_threshold\":0.4,\"tau_keep_clear\":0.65}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.4,
+        "cluster_sim_threshold": 0.45,
+        "tau_keep_clear": 0.6
+      },
+      "dev_score": 0.9625,
+      "archive_coverage_dev": 0.925,
+      "far_dev": 0.0,
+      "curation_api_calls": 387,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.45,\"keep_threshold\":0.4,\"tau_keep_clear\":0.6}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.4,
+        "cluster_sim_threshold": 0.45,
+        "tau_keep_clear": 0.75
+      },
+      "dev_score": 0.9625,
+      "archive_coverage_dev": 0.925,
+      "far_dev": 0.0,
+      "curation_api_calls": 387,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.45,\"keep_threshold\":0.4,\"tau_keep_clear\":0.75}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.4,
+        "cluster_sim_threshold": 0.45,
+        "tau_keep_clear": 0.7
+      },
+      "dev_score": 0.9625,
+      "archive_coverage_dev": 0.925,
+      "far_dev": 0.0,
+      "curation_api_calls": 387,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.45,\"keep_threshold\":0.4,\"tau_keep_clear\":0.7}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.45,
+        "cluster_sim_threshold": 0.45,
+        "tau_keep_clear": 0.65
+      },
+      "dev_score": 0.9625,
+      "archive_coverage_dev": 0.925,
+      "far_dev": 0.0,
+      "curation_api_calls": 387,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.45,\"keep_threshold\":0.45,\"tau_keep_clear\":0.65}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.45,
+        "cluster_sim_threshold": 0.45,
+        "tau_keep_clear": 0.6
+      },
+      "dev_score": 0.9625,
+      "archive_coverage_dev": 0.925,
+      "far_dev": 0.0,
+      "curation_api_calls": 387,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.45,\"keep_threshold\":0.45,\"tau_keep_clear\":0.6}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.45,
+        "cluster_sim_threshold": 0.45,
+        "tau_keep_clear": 0.75
+      },
+      "dev_score": 0.9625,
+      "archive_coverage_dev": 0.925,
+      "far_dev": 0.0,
+      "curation_api_calls": 387,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.45,\"keep_threshold\":0.45,\"tau_keep_clear\":0.75}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.45,
+        "cluster_sim_threshold": 0.45,
+        "tau_keep_clear": 0.7
+      },
+      "dev_score": 0.9625,
+      "archive_coverage_dev": 0.925,
+      "far_dev": 0.0,
+      "curation_api_calls": 387,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.45,\"keep_threshold\":0.45,\"tau_keep_clear\":0.7}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.5,
+        "cluster_sim_threshold": 0.45,
+        "tau_keep_clear": 0.65
+      },
+      "dev_score": 0.9625,
+      "archive_coverage_dev": 0.925,
+      "far_dev": 0.0,
+      "curation_api_calls": 387,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.45,\"keep_threshold\":0.5,\"tau_keep_clear\":0.65}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.5,
+        "cluster_sim_threshold": 0.45,
+        "tau_keep_clear": 0.6
+      },
+      "dev_score": 0.9625,
+      "archive_coverage_dev": 0.925,
+      "far_dev": 0.0,
+      "curation_api_calls": 387,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.45,\"keep_threshold\":0.5,\"tau_keep_clear\":0.6}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.5,
+        "cluster_sim_threshold": 0.45,
+        "tau_keep_clear": 0.75
+      },
+      "dev_score": 0.9625,
+      "archive_coverage_dev": 0.925,
+      "far_dev": 0.0,
+      "curation_api_calls": 387,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.45,\"keep_threshold\":0.5,\"tau_keep_clear\":0.75}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.5,
+        "cluster_sim_threshold": 0.45,
+        "tau_keep_clear": 0.7
+      },
+      "dev_score": 0.9625,
+      "archive_coverage_dev": 0.925,
+      "far_dev": 0.0,
+      "curation_api_calls": 387,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.45,\"keep_threshold\":0.5,\"tau_keep_clear\":0.7}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.55,
+        "cluster_sim_threshold": 0.45,
+        "tau_keep_clear": 0.65
+      },
+      "dev_score": 0.9625,
+      "archive_coverage_dev": 0.925,
+      "far_dev": 0.0,
+      "curation_api_calls": 387,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.45,\"keep_threshold\":0.55,\"tau_keep_clear\":0.65}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.55,
+        "cluster_sim_threshold": 0.45,
+        "tau_keep_clear": 0.6
+      },
+      "dev_score": 0.9625,
+      "archive_coverage_dev": 0.925,
+      "far_dev": 0.0,
+      "curation_api_calls": 387,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.45,\"keep_threshold\":0.55,\"tau_keep_clear\":0.6}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.55,
+        "cluster_sim_threshold": 0.45,
+        "tau_keep_clear": 0.75
+      },
+      "dev_score": 0.9625,
+      "archive_coverage_dev": 0.925,
+      "far_dev": 0.0,
+      "curation_api_calls": 387,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.45,\"keep_threshold\":0.55,\"tau_keep_clear\":0.75}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.55,
+        "cluster_sim_threshold": 0.45,
+        "tau_keep_clear": 0.7
+      },
+      "dev_score": 0.9625,
+      "archive_coverage_dev": 0.925,
+      "far_dev": 0.0,
+      "curation_api_calls": 387,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.45,\"keep_threshold\":0.55,\"tau_keep_clear\":0.7}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.4,
+        "cluster_sim_threshold": 0.6,
+        "tau_keep_clear": 0.65
+      },
+      "dev_score": 0.95,
+      "archive_coverage_dev": 0.9,
+      "far_dev": 0.0,
+      "curation_api_calls": 257,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.6,\"keep_threshold\":0.4,\"tau_keep_clear\":0.65}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.4,
+        "cluster_sim_threshold": 0.6,
+        "tau_keep_clear": 0.6
+      },
+      "dev_score": 0.95,
+      "archive_coverage_dev": 0.9,
+      "far_dev": 0.0,
+      "curation_api_calls": 257,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.6,\"keep_threshold\":0.4,\"tau_keep_clear\":0.6}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.4,
+        "cluster_sim_threshold": 0.6,
+        "tau_keep_clear": 0.75
+      },
+      "dev_score": 0.95,
+      "archive_coverage_dev": 0.9,
+      "far_dev": 0.0,
+      "curation_api_calls": 257,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.6,\"keep_threshold\":0.4,\"tau_keep_clear\":0.75}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.4,
+        "cluster_sim_threshold": 0.6,
+        "tau_keep_clear": 0.7
+      },
+      "dev_score": 0.95,
+      "archive_coverage_dev": 0.9,
+      "far_dev": 0.0,
+      "curation_api_calls": 257,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.6,\"keep_threshold\":0.4,\"tau_keep_clear\":0.7}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.45,
+        "cluster_sim_threshold": 0.6,
+        "tau_keep_clear": 0.65
+      },
+      "dev_score": 0.95,
+      "archive_coverage_dev": 0.9,
+      "far_dev": 0.0,
+      "curation_api_calls": 257,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.6,\"keep_threshold\":0.45,\"tau_keep_clear\":0.65}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.45,
+        "cluster_sim_threshold": 0.6,
+        "tau_keep_clear": 0.6
+      },
+      "dev_score": 0.95,
+      "archive_coverage_dev": 0.9,
+      "far_dev": 0.0,
+      "curation_api_calls": 257,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.6,\"keep_threshold\":0.45,\"tau_keep_clear\":0.6}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.45,
+        "cluster_sim_threshold": 0.6,
+        "tau_keep_clear": 0.75
+      },
+      "dev_score": 0.95,
+      "archive_coverage_dev": 0.9,
+      "far_dev": 0.0,
+      "curation_api_calls": 257,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.6,\"keep_threshold\":0.45,\"tau_keep_clear\":0.75}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.45,
+        "cluster_sim_threshold": 0.6,
+        "tau_keep_clear": 0.7
+      },
+      "dev_score": 0.95,
+      "archive_coverage_dev": 0.9,
+      "far_dev": 0.0,
+      "curation_api_calls": 257,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.6,\"keep_threshold\":0.45,\"tau_keep_clear\":0.7}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.5,
+        "cluster_sim_threshold": 0.6,
+        "tau_keep_clear": 0.65
+      },
+      "dev_score": 0.95,
+      "archive_coverage_dev": 0.9,
+      "far_dev": 0.0,
+      "curation_api_calls": 257,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.6,\"keep_threshold\":0.5,\"tau_keep_clear\":0.65}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.5,
+        "cluster_sim_threshold": 0.6,
+        "tau_keep_clear": 0.6
+      },
+      "dev_score": 0.95,
+      "archive_coverage_dev": 0.9,
+      "far_dev": 0.0,
+      "curation_api_calls": 257,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.6,\"keep_threshold\":0.5,\"tau_keep_clear\":0.6}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.5,
+        "cluster_sim_threshold": 0.6,
+        "tau_keep_clear": 0.75
+      },
+      "dev_score": 0.95,
+      "archive_coverage_dev": 0.9,
+      "far_dev": 0.0,
+      "curation_api_calls": 257,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.6,\"keep_threshold\":0.5,\"tau_keep_clear\":0.75}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.5,
+        "cluster_sim_threshold": 0.6,
+        "tau_keep_clear": 0.7
+      },
+      "dev_score": 0.95,
+      "archive_coverage_dev": 0.9,
+      "far_dev": 0.0,
+      "curation_api_calls": 257,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.6,\"keep_threshold\":0.5,\"tau_keep_clear\":0.7}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.55,
+        "cluster_sim_threshold": 0.6,
+        "tau_keep_clear": 0.65
+      },
+      "dev_score": 0.95,
+      "archive_coverage_dev": 0.9,
+      "far_dev": 0.0,
+      "curation_api_calls": 257,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.6,\"keep_threshold\":0.55,\"tau_keep_clear\":0.65}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.55,
+        "cluster_sim_threshold": 0.6,
+        "tau_keep_clear": 0.6
+      },
+      "dev_score": 0.95,
+      "archive_coverage_dev": 0.9,
+      "far_dev": 0.0,
+      "curation_api_calls": 257,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.6,\"keep_threshold\":0.55,\"tau_keep_clear\":0.6}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.55,
+        "cluster_sim_threshold": 0.6,
+        "tau_keep_clear": 0.75
+      },
+      "dev_score": 0.95,
+      "archive_coverage_dev": 0.9,
+      "far_dev": 0.0,
+      "curation_api_calls": 257,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.6,\"keep_threshold\":0.55,\"tau_keep_clear\":0.75}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.55,
+        "cluster_sim_threshold": 0.6,
+        "tau_keep_clear": 0.7
+      },
+      "dev_score": 0.95,
+      "archive_coverage_dev": 0.9,
+      "far_dev": 0.0,
+      "curation_api_calls": 257,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.6,\"keep_threshold\":0.55,\"tau_keep_clear\":0.7}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.4,
+        "cluster_sim_threshold": 0.55,
+        "tau_keep_clear": 0.65
+      },
+      "dev_score": 0.95,
+      "archive_coverage_dev": 0.9,
+      "far_dev": 0.0,
+      "curation_api_calls": 303,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.55,\"keep_threshold\":0.4,\"tau_keep_clear\":0.65}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.4,
+        "cluster_sim_threshold": 0.55,
+        "tau_keep_clear": 0.6
+      },
+      "dev_score": 0.95,
+      "archive_coverage_dev": 0.9,
+      "far_dev": 0.0,
+      "curation_api_calls": 303,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.55,\"keep_threshold\":0.4,\"tau_keep_clear\":0.6}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.4,
+        "cluster_sim_threshold": 0.55,
+        "tau_keep_clear": 0.75
+      },
+      "dev_score": 0.95,
+      "archive_coverage_dev": 0.9,
+      "far_dev": 0.0,
+      "curation_api_calls": 303,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.55,\"keep_threshold\":0.4,\"tau_keep_clear\":0.75}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.4,
+        "cluster_sim_threshold": 0.55,
+        "tau_keep_clear": 0.7
+      },
+      "dev_score": 0.95,
+      "archive_coverage_dev": 0.9,
+      "far_dev": 0.0,
+      "curation_api_calls": 303,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.55,\"keep_threshold\":0.4,\"tau_keep_clear\":0.7}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.45,
+        "cluster_sim_threshold": 0.55,
+        "tau_keep_clear": 0.65
+      },
+      "dev_score": 0.95,
+      "archive_coverage_dev": 0.9,
+      "far_dev": 0.0,
+      "curation_api_calls": 303,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.55,\"keep_threshold\":0.45,\"tau_keep_clear\":0.65}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.45,
+        "cluster_sim_threshold": 0.55,
+        "tau_keep_clear": 0.6
+      },
+      "dev_score": 0.95,
+      "archive_coverage_dev": 0.9,
+      "far_dev": 0.0,
+      "curation_api_calls": 303,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.55,\"keep_threshold\":0.45,\"tau_keep_clear\":0.6}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.45,
+        "cluster_sim_threshold": 0.55,
+        "tau_keep_clear": 0.75
+      },
+      "dev_score": 0.95,
+      "archive_coverage_dev": 0.9,
+      "far_dev": 0.0,
+      "curation_api_calls": 303,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.55,\"keep_threshold\":0.45,\"tau_keep_clear\":0.75}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.45,
+        "cluster_sim_threshold": 0.55,
+        "tau_keep_clear": 0.7
+      },
+      "dev_score": 0.95,
+      "archive_coverage_dev": 0.9,
+      "far_dev": 0.0,
+      "curation_api_calls": 303,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.55,\"keep_threshold\":0.45,\"tau_keep_clear\":0.7}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.5,
+        "cluster_sim_threshold": 0.55,
+        "tau_keep_clear": 0.65
+      },
+      "dev_score": 0.95,
+      "archive_coverage_dev": 0.9,
+      "far_dev": 0.0,
+      "curation_api_calls": 303,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.55,\"keep_threshold\":0.5,\"tau_keep_clear\":0.65}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.5,
+        "cluster_sim_threshold": 0.55,
+        "tau_keep_clear": 0.6
+      },
+      "dev_score": 0.95,
+      "archive_coverage_dev": 0.9,
+      "far_dev": 0.0,
+      "curation_api_calls": 303,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.55,\"keep_threshold\":0.5,\"tau_keep_clear\":0.6}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.5,
+        "cluster_sim_threshold": 0.55,
+        "tau_keep_clear": 0.75
+      },
+      "dev_score": 0.95,
+      "archive_coverage_dev": 0.9,
+      "far_dev": 0.0,
+      "curation_api_calls": 303,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.55,\"keep_threshold\":0.5,\"tau_keep_clear\":0.75}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.5,
+        "cluster_sim_threshold": 0.55,
+        "tau_keep_clear": 0.7
+      },
+      "dev_score": 0.95,
+      "archive_coverage_dev": 0.9,
+      "far_dev": 0.0,
+      "curation_api_calls": 303,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.55,\"keep_threshold\":0.5,\"tau_keep_clear\":0.7}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.55,
+        "cluster_sim_threshold": 0.55,
+        "tau_keep_clear": 0.65
+      },
+      "dev_score": 0.95,
+      "archive_coverage_dev": 0.9,
+      "far_dev": 0.0,
+      "curation_api_calls": 303,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.55,\"keep_threshold\":0.55,\"tau_keep_clear\":0.65}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.55,
+        "cluster_sim_threshold": 0.55,
+        "tau_keep_clear": 0.6
+      },
+      "dev_score": 0.95,
+      "archive_coverage_dev": 0.9,
+      "far_dev": 0.0,
+      "curation_api_calls": 303,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.55,\"keep_threshold\":0.55,\"tau_keep_clear\":0.6}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.55,
+        "cluster_sim_threshold": 0.55,
+        "tau_keep_clear": 0.75
+      },
+      "dev_score": 0.95,
+      "archive_coverage_dev": 0.9,
+      "far_dev": 0.0,
+      "curation_api_calls": 303,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.55,\"keep_threshold\":0.55,\"tau_keep_clear\":0.75}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.55,
+        "cluster_sim_threshold": 0.55,
+        "tau_keep_clear": 0.7
+      },
+      "dev_score": 0.95,
+      "archive_coverage_dev": 0.9,
+      "far_dev": 0.0,
+      "curation_api_calls": 303,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.55,\"keep_threshold\":0.55,\"tau_keep_clear\":0.7}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.4,
+        "cluster_sim_threshold": 0.5,
+        "tau_keep_clear": 0.65
+      },
+      "dev_score": 0.95,
+      "archive_coverage_dev": 0.9,
+      "far_dev": 0.0,
+      "curation_api_calls": 353,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.5,\"keep_threshold\":0.4,\"tau_keep_clear\":0.65}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.4,
+        "cluster_sim_threshold": 0.5,
+        "tau_keep_clear": 0.6
+      },
+      "dev_score": 0.95,
+      "archive_coverage_dev": 0.9,
+      "far_dev": 0.0,
+      "curation_api_calls": 353,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.5,\"keep_threshold\":0.4,\"tau_keep_clear\":0.6}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.4,
+        "cluster_sim_threshold": 0.5,
+        "tau_keep_clear": 0.75
+      },
+      "dev_score": 0.95,
+      "archive_coverage_dev": 0.9,
+      "far_dev": 0.0,
+      "curation_api_calls": 353,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.5,\"keep_threshold\":0.4,\"tau_keep_clear\":0.75}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.4,
+        "cluster_sim_threshold": 0.5,
+        "tau_keep_clear": 0.7
+      },
+      "dev_score": 0.95,
+      "archive_coverage_dev": 0.9,
+      "far_dev": 0.0,
+      "curation_api_calls": 353,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.5,\"keep_threshold\":0.4,\"tau_keep_clear\":0.7}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.45,
+        "cluster_sim_threshold": 0.5,
+        "tau_keep_clear": 0.65
+      },
+      "dev_score": 0.95,
+      "archive_coverage_dev": 0.9,
+      "far_dev": 0.0,
+      "curation_api_calls": 353,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.5,\"keep_threshold\":0.45,\"tau_keep_clear\":0.65}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.45,
+        "cluster_sim_threshold": 0.5,
+        "tau_keep_clear": 0.6
+      },
+      "dev_score": 0.95,
+      "archive_coverage_dev": 0.9,
+      "far_dev": 0.0,
+      "curation_api_calls": 353,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.5,\"keep_threshold\":0.45,\"tau_keep_clear\":0.6}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.45,
+        "cluster_sim_threshold": 0.5,
+        "tau_keep_clear": 0.75
+      },
+      "dev_score": 0.95,
+      "archive_coverage_dev": 0.9,
+      "far_dev": 0.0,
+      "curation_api_calls": 353,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.5,\"keep_threshold\":0.45,\"tau_keep_clear\":0.75}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.45,
+        "cluster_sim_threshold": 0.5,
+        "tau_keep_clear": 0.7
+      },
+      "dev_score": 0.95,
+      "archive_coverage_dev": 0.9,
+      "far_dev": 0.0,
+      "curation_api_calls": 353,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.5,\"keep_threshold\":0.45,\"tau_keep_clear\":0.7}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.5,
+        "cluster_sim_threshold": 0.5,
+        "tau_keep_clear": 0.65
+      },
+      "dev_score": 0.95,
+      "archive_coverage_dev": 0.9,
+      "far_dev": 0.0,
+      "curation_api_calls": 353,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.5,\"keep_threshold\":0.5,\"tau_keep_clear\":0.65}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.5,
+        "cluster_sim_threshold": 0.5,
+        "tau_keep_clear": 0.6
+      },
+      "dev_score": 0.95,
+      "archive_coverage_dev": 0.9,
+      "far_dev": 0.0,
+      "curation_api_calls": 353,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.5,\"keep_threshold\":0.5,\"tau_keep_clear\":0.6}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.5,
+        "cluster_sim_threshold": 0.5,
+        "tau_keep_clear": 0.75
+      },
+      "dev_score": 0.95,
+      "archive_coverage_dev": 0.9,
+      "far_dev": 0.0,
+      "curation_api_calls": 353,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.5,\"keep_threshold\":0.5,\"tau_keep_clear\":0.75}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.5,
+        "cluster_sim_threshold": 0.5,
+        "tau_keep_clear": 0.7
+      },
+      "dev_score": 0.95,
+      "archive_coverage_dev": 0.9,
+      "far_dev": 0.0,
+      "curation_api_calls": 353,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.5,\"keep_threshold\":0.5,\"tau_keep_clear\":0.7}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.55,
+        "cluster_sim_threshold": 0.5,
+        "tau_keep_clear": 0.65
+      },
+      "dev_score": 0.95,
+      "archive_coverage_dev": 0.9,
+      "far_dev": 0.0,
+      "curation_api_calls": 353,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.5,\"keep_threshold\":0.55,\"tau_keep_clear\":0.65}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.55,
+        "cluster_sim_threshold": 0.5,
+        "tau_keep_clear": 0.6
+      },
+      "dev_score": 0.95,
+      "archive_coverage_dev": 0.9,
+      "far_dev": 0.0,
+      "curation_api_calls": 353,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.5,\"keep_threshold\":0.55,\"tau_keep_clear\":0.6}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.55,
+        "cluster_sim_threshold": 0.5,
+        "tau_keep_clear": 0.75
+      },
+      "dev_score": 0.95,
+      "archive_coverage_dev": 0.9,
+      "far_dev": 0.0,
+      "curation_api_calls": 353,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.5,\"keep_threshold\":0.55,\"tau_keep_clear\":0.75}"
+    },
+    {
+      "config": {
+        "keep_threshold": 0.55,
+        "cluster_sim_threshold": 0.5,
+        "tau_keep_clear": 0.7
+      },
+      "dev_score": 0.95,
+      "archive_coverage_dev": 0.9,
+      "far_dev": 0.0,
+      "curation_api_calls": 353,
+      "tiebreak_key": "{\"cluster_sim_threshold\":0.5,\"keep_threshold\":0.55,\"tau_keep_clear\":0.7}"
+    }
+  ],
+  "selected_b3_threshold": 0.9,
+  "b3_dev_selection": [
+    {
+      "embedding_threshold": 0.9,
+      "archive_coverage_dev": 0.675,
+      "far_dev": 0.185185,
+      "dev_score": 0.744908,
+      "embedding_failed_count": 0,
+      "tiebreak_key": "{\"embedding_threshold\":0.9}"
+    },
+    {
+      "embedding_threshold": 0.85,
+      "archive_coverage_dev": 0.8,
+      "far_dev": 0.314815,
+      "dev_score": 0.742592,
+      "embedding_failed_count": 0,
+      "tiebreak_key": "{\"embedding_threshold\":0.85}"
+    },
+    {
+      "embedding_threshold": 0.8,
+      "archive_coverage_dev": 0.8,
+      "far_dev": 0.365741,
+      "dev_score": 0.717129,
+      "embedding_failed_count": 0,
+      "tiebreak_key": "{\"embedding_threshold\":0.8}"
+    },
+    {
+      "embedding_threshold": 0.75,
+      "archive_coverage_dev": 0.85,
+      "far_dev": 0.421296,
+      "dev_score": 0.714352,
+      "embedding_failed_count": 0,
+      "tiebreak_key": "{\"embedding_threshold\":0.75}"
+    },
+    {
+      "embedding_threshold": 0.65,
+      "archive_coverage_dev": 0.9,
+      "far_dev": 0.476852,
+      "dev_score": 0.711574,
+      "embedding_failed_count": 0,
+      "tiebreak_key": "{\"embedding_threshold\":0.65}"
+    },
+    {
+      "embedding_threshold": 0.6,
+      "archive_coverage_dev": 0.9,
+      "far_dev": 0.476852,
+      "dev_score": 0.711574,
+      "embedding_failed_count": 0,
+      "tiebreak_key": "{\"embedding_threshold\":0.6}"
+    },
+    {
+      "embedding_threshold": 0.7,
+      "archive_coverage_dev": 0.875,
+      "far_dev": 0.462963,
+      "dev_score": 0.706018,
+      "embedding_failed_count": 0,
+      "tiebreak_key": "{\"embedding_threshold\":0.7}"
+    },
+    {
+      "embedding_threshold": 0.95,
+      "archive_coverage_dev": 0.175,
+      "far_dev": 0.027778,
+      "dev_score": 0.573611,
+      "embedding_failed_count": 0,
+      "tiebreak_key": "{\"embedding_threshold\":0.95}"
+    }
+  ],
+  "b3_clustering_policy": "within coarse topic (same e.topic bucket as P8-local), complete linkage on gemini-embedding-2 cosine similarity via Vertex AI ADC embedContent (3072 dim), max_cluster_size=12; confidential probes excluded from embedding",
+  "selected_b4_tau": 0.5,
+  "b4_dev_selection": [
+    {
+      "tau_s2": 0.5,
+      "archive_coverage_dev": 0.625,
+      "far_dev": 0.0,
+      "dev_score": 0.8125,
+      "system2_api_calls": 394,
+      "b4_failed_pairs": 6,
+      "tiebreak_key": "{\"tau_s2\":0.5}"
+    },
+    {
+      "tau_s2": 0.6,
+      "archive_coverage_dev": 0.625,
+      "far_dev": 0.0,
+      "dev_score": 0.8125,
+      "system2_api_calls": 394,
+      "b4_failed_pairs": 6,
+      "tiebreak_key": "{\"tau_s2\":0.6}"
+    },
+    {
+      "tau_s2": 0.7,
+      "archive_coverage_dev": 0.625,
+      "far_dev": 0.0,
+      "dev_score": 0.8125,
+      "system2_api_calls": 394,
+      "b4_failed_pairs": 6,
+      "tiebreak_key": "{\"tau_s2\":0.7}"
+    },
+    {
+      "tau_s2": 0.8,
+      "archive_coverage_dev": 0.625,
+      "far_dev": 0.0,
+      "dev_score": 0.8125,
+      "system2_api_calls": 394,
+      "b4_failed_pairs": 6,
+      "tiebreak_key": "{\"tau_s2\":0.8}"
+    },
+    {
+      "tau_s2": 0.9,
+      "archive_coverage_dev": 0.625,
+      "far_dev": 0.0,
+      "dev_score": 0.8125,
+      "system2_api_calls": 394,
+      "b4_failed_pairs": 6,
+      "tiebreak_key": "{\"tau_s2\":0.9}"
+    }
+  ],
+  "b4_available": true,
+  "calibration": {
+    "s1_v010": {
+      "calibration_path": "experiments/paper8_calibration_s1_v010.json",
+      "calibration_file_sha256": "eb1755aabff94d6ca93e58af759e308793e3e53278a7e7610529f3b118c84765",
+      "schema_version": "2",
+      "calibration_scope": "s1_single",
+      "escalation_mode": "none",
+      "alpha": 0.05,
+      "scoring_spec_hash": "eca65ce9c4d91bac73cc89ef0cd991d58b2d3ffb7ee3df73c5e73b1ead7358dc",
+      "records_count": 366,
+      "calibrated": true,
+      "admissible": true,
+      "reason": "ok",
+      "n_cal": 366,
+      "n_min": 19,
+      "threshold_lambda": 0.9178419999999999,
+      "effective_threshold_lambda": 0.5,
+      "safety_floor_clamped": false,
+      "product_calibrate_result": {
+        "calibrated": true,
+        "admissible": true,
+        "written": true,
+        "reason": "ok",
+        "n_cal": 366,
+        "n_min_required": 19,
+        "samples_needed": 0,
+        "threshold_lambda": 0.917842,
+        "effective_threshold_lambda": 0.5,
+        "safety_floor_clamped": true,
+        "branch2_disabled": false,
+        "n_cal_s1": null,
+        "n_cal_s2_held": null
+      }
+    },
+    "s1_v090": {
+      "calibration_path": "experiments/paper8_calibration_s1_v090.json",
+      "calibration_file_sha256": "91489ded2a589d218823d03570dbba1be38ee9032dcf22f397456a45264bdb73",
+      "schema_version": "1",
+      "calibration_scope": "s1_single",
+      "escalation_mode": "none",
+      "alpha": 0.05,
+      "scoring_spec_hash": "253d001a677fa11ddac47b030dd061c7989c983a3fb19720a076679010bc112e",
+      "records_count": 364,
+      "calibrated": true,
+      "admissible": true,
+      "reason": "ok",
+      "n_cal": 364,
+      "n_min": 19,
+      "threshold_lambda": 0.9178419999999999,
+      "effective_threshold_lambda": 0.5,
+      "safety_floor_clamped": false
+    },
+    "hybrid_e2e_single": {
+      "calibration_path": "experiments/paper8_calibration_e2e.json",
+      "calibration_file_sha256": "c1fe0b72564ede0f7fe5acad60b6f30f240275b84ef0f1d351958119ad7a8fe1",
+      "schema_version": "2",
+      "calibration_scope": "hybrid_e2e_single",
+      "escalation_mode": "full_archive_calibrated",
+      "alpha": 0.05,
+      "scoring_spec_hash": "42449cade78b8c8ae1bc313f0dabf09696cd9f82cd1047b86087ea0be4cb4ac3",
+      "records_count": 366,
+      "calibrated": true,
+      "admissible": true,
+      "reason": "ok",
+      "n_cal": 366,
+      "n_min": 19,
+      "threshold_lambda": 0.9999999999999999,
+      "effective_threshold_lambda": 0.5,
+      "safety_floor_clamped": false,
+      "product_calibrate_result": {
+        "calibrated": true,
+        "admissible": true,
+        "written": true,
+        "reason": "ok",
+        "n_cal": 366,
+        "n_min_required": 19,
+        "samples_needed": 0,
+        "threshold_lambda": 1.0,
+        "effective_threshold_lambda": 0.5,
+        "safety_floor_clamped": true,
+        "branch2_disabled": false,
+        "n_cal_s1": null,
+        "n_cal_s2_held": null
+      }
+    },
+    "hybrid_alpha_split": {
+      "calibration_path": "experiments/paper8_calibration_alpha_split.json",
+      "calibration_file_sha256": "ffd82683e9db3a9bbb411005e56cf33462d47c1693b1e80d754676565605c9b3",
+      "schema_version": "2",
+      "calibration_scope": "hybrid_alpha_split",
+      "escalation_mode": "full_archive_alpha_split",
+      "alpha": 0.05,
+      "scoring_spec_hash": "121e0cd0df6b067fb02a94de9c0326e1eaaf4195563c341023800cb991e368b2",
+      "records_count": 366,
+      "calibrated": false,
+      "admissible": false,
+      "reason": "insufficient_branch2_calibration",
+      "n_cal": 366,
+      "n_min": 19,
+      "threshold_lambda": null,
+      "effective_threshold_lambda": null,
+      "safety_floor_clamped": false,
+      "alpha_s1": 0.025,
+      "alpha_s2": 0.025,
+      "routing_floor": 0.5,
+      "split_seed": 20261232,
+      "branch2_disabled": true,
+      "threshold_lambda_s1": 0.8856609999999999,
+      "threshold_lambda_s2": null,
+      "effective_threshold_lambda_s1": 0.5,
+      "n_cal_s1": 182,
+      "n_cal_s2_held": 29,
+      "n_min_s1": 39,
+      "n_min_s2": 39,
+      "product_calibrate_result": {
+        "calibrated": false,
+        "admissible": false,
+        "written": false,
+        "reason": "insufficient_branch2_calibration",
+        "n_cal": 366,
+        "n_min_required": 19,
+        "samples_needed": 10,
+        "threshold_lambda": null,
+        "effective_threshold_lambda": null,
+        "safety_floor_clamped": false,
+        "branch2_disabled": true,
+        "n_cal_s1": 182,
+        "n_cal_s2_held": 29
+      }
+    }
+  },
+  "cal_s2_precollection": {
+    "cache": {
+      "clusters_cached": 76,
+      "items_cached": 104,
+      "cloud_exchanges": 76,
+      "cache_served_calls": 0,
+      "failed_calls": 0,
+      "failure_reasons": {}
+    },
+    "usage": {
+      "total": {
+        "calls": 1098,
+        "input_tokens": 469659,
+        "output_tokens": 8498,
+        "cost_usd": 0.05893875,
+        "actual_calls": 76,
+        "cached_calls": 1022,
+        "errors": 0,
+        "wall_s": 287.9623
+      },
+      "phases": {
+        "cal_s2_precollection": {
+          "calls": 76,
+          "input_tokens": 43185,
+          "output_tokens": 7080,
+          "cost_usd": 0.05893875,
+          "actual_calls": 76,
+          "cached_calls": 0,
+          "errors": 0,
+          "wall_s": 287.9623
+        },
+        "relation": {
+          "calls": 966,
+          "input_tokens": 325208,
+          "output_tokens": 966,
+          "cost_usd": 0.0,
+          "actual_calls": 0,
+          "cached_calls": 966,
+          "errors": 0,
+          "wall_s": 0.0
+        },
+        "stage2": {
+          "calls": 56,
+          "input_tokens": 101266,
+          "output_tokens": 452,
+          "cost_usd": 0.0,
+          "actual_calls": 0,
+          "cached_calls": 56,
+          "errors": 0,
+          "wall_s": 0.0
+        }
+      }
+    },
+    "rule": "one S2 call per non-guard non-clear_keep Cal cluster; all calibrations & curve reuse cache"
+  },
+  "cal_calibration_records_meta": {
+    "n_candidate_records": 366,
+    "n_candidate_clusters": 139,
+    "missing_decision_count": 0,
+    "cal_1_records": 182,
+    "cal_2_records": 184,
+    "s2_archive_candidates": 50
+  },
+  "cal_split_policy": {
+    "seed": 20261232,
+    "method": "stratified exact half per (stratum, language) over 216 Cal dataset clusters",
+    "cal_1_clusters": 108,
+    "cal_2_clusters": 108
+  },
+  "cal_subsampling_curve": {
+    "description": "Cal-internal deterministic stratified subsampling curve (no Test, 0 additional API calls)",
+    "seed": 20261232,
+    "alpha": 0.05,
+    "alpha_s1": 0.025,
+    "alpha_s2": 0.025,
+    "max_archive_risk": 0.5,
+    "additional_api_calls": 0,
+    "points": {
+      "40": {
+        "N_cal": 40,
+        "N_clusters_sampled": 20,
+        "repetitions": 200,
+        "mean_candidate_records": 33.86,
+        "e2e_success_count": 197,
+        "e2e_success_rate": 0.985,
+        "split_success_count": 0,
+        "split_success_rate": 0.0,
+        "split_branch2_disabled_count": 0,
+        "failure_reasons": {
+          "e2e_insufficient_n": 3,
+          "split_cal1_insufficient_n": 200
+        }
+      },
+      "60": {
+        "N_cal": 60,
+        "N_clusters_sampled": 30,
+        "repetitions": 200,
+        "mean_candidate_records": 49.92,
+        "e2e_success_count": 200,
+        "e2e_success_rate": 1.0,
+        "split_success_count": 0,
+        "split_success_rate": 0.0,
+        "split_branch2_disabled_count": 8,
+        "failure_reasons": {
+          "split_branch2_insufficient_m_H": 8,
+          "split_cal1_insufficient_n": 192
+        }
+      },
+      "80": {
+        "N_cal": 80,
+        "N_clusters_sampled": 40,
+        "repetitions": 200,
+        "mean_candidate_records": 69.05,
+        "e2e_success_count": 200,
+        "e2e_success_rate": 1.0,
+        "split_success_count": 0,
+        "split_success_rate": 0.0,
+        "split_branch2_disabled_count": 70,
+        "failure_reasons": {
+          "split_branch2_insufficient_m_H": 70,
+          "split_cal1_insufficient_n": 130
+        }
+      },
+      "120": {
+        "N_cal": 120,
+        "N_clusters_sampled": 60,
+        "repetitions": 200,
+        "mean_candidate_records": 104.76,
+        "e2e_success_count": 200,
+        "e2e_success_rate": 1.0,
+        "split_success_count": 0,
+        "split_success_rate": 0.0,
+        "split_branch2_disabled_count": 188,
+        "failure_reasons": {
+          "split_branch2_insufficient_m_H": 188,
+          "split_cal1_insufficient_n": 12
+        }
+      },
+      "200": {
+        "N_cal": 200,
+        "N_clusters_sampled": 100,
+        "repetitions": 200,
+        "mean_candidate_records": 171.39,
+        "e2e_success_count": 200,
+        "e2e_success_rate": 1.0,
+        "split_success_count": 0,
+        "split_success_rate": 0.0,
+        "split_branch2_disabled_count": 200,
+        "failure_reasons": {
+          "split_branch2_insufficient_m_H": 200
+        }
+      },
+      "432": {
+        "N_cal": 432,
+        "N_clusters_sampled": 216,
+        "repetitions": 1,
+        "mean_candidate_records": 366.0,
+        "e2e_success_count": 1,
+        "e2e_success_rate": 1.0,
+        "split_success_count": 0,
+        "split_success_rate": 0.0,
+        "split_branch2_disabled_count": 1,
+        "failure_reasons": {
+          "split_branch2_insufficient_m_H": 1
+        }
+      }
+    }
+  },
+  "prompt_versions": {
+    "stage2_default": "paper8-stage2-v010",
+    "stage2_v090": "paper7-stage2-v090",
+    "relation": "paper7-relation-v1",
+    "keep_only": "paper8-keep-only-v1",
+    "s2_escalation": "paper8-s2-escalation-v1",
+    "system2": "paper7-system2-v1",
+    "qa_answer": "paper8-qa-v1",
+    "qa_judge": "paper7-qa-judge-v1"
+  },
+  "prompts": {
+    "paper8-stage2-v010-policy": "2f6109cc55cf6ed56d73d8601161d76538af4e74fab34ea0d5acee26fa035d1a",
+    "paper8-stage2-v010-question": "dfe593d030684dbbe6e0c9c21559bb8d59c6f65fc53082bc5a51f556542339c8",
+    "paper7-stage2-v090-policy": "cb72a02ee380b7d4553f8c270434932c819755a52b1eacb5fcbcf856d3215cd5",
+    "paper7-stage2-v090-question": "94dead0dfdd2859504ecd39fd4049233d939d8332c933b6aa441777aef2306fe",
+    "paper7-legacy-policy": "366d80752768f03ec542408914a083533a4e5026e6e98f3df47ca33fe5404bd8",
+    "paper7-relation-v1": "b2d1197c4d3bb52bad948a33bc0c4084816afa7ea8f1fde11b776279bba798ca",
+    "paper8-keep-only-v1": "941bdf577e6d0db93e9fb7711ffee70b97ffc7aaaf05cc7ac39d6fe160437900",
+    "paper8-s2-escalation-v1": "a2d9adcc6ccbbabbc9a414f8e995b39c1ab6cf02aaf1934209ed6f24049fd4f0",
+    "paper7-system2-v1": "13853166a761041306f0585d2653a33f90f5e235e9407b499cb431ff110563f6",
+    "paper8-qa-v1_answer": "288a0476af2366939da552b857883cc434342f287435e5438602ce69cce0d4fa",
+    "paper7-qa-judge-v1": "cb8fb1026ea33778b9305e55cba7fe34de90d5f10a303a1f2eccef5bf228cd16"
+  },
+  "s2_prompt_sha256": {
+    "keep_only": "941bdf577e6d0db93e9fb7711ffee70b97ffc7aaaf05cc7ac39d6fe160437900",
+    "s2_escalation": "a2d9adcc6ccbbabbc9a414f8e995b39c1ab6cf02aaf1934209ed6f24049fd4f0"
+  },
+  "models": {
+    "s1": "strands-decider-e2b",
+    "s2": "gemini-3.8-flash",
+    "qa": "gemini-3.5-flash-lite",
+    "embedding": "gemini-embedding-2"
+  },
+  "generation_backend": "vertex_adc",
+  "embedding_backend": "vertex_global_embedContent",
+  "embedding_cache_namespace": "embed_vertex",
+  "prices_usd_per_token": {
+    "gemini-3.8-flash": {
+      "input": 7.5e-07,
+      "output": 3.75e-06
+    },
+    "gemini-3.5-flash-lite": {
+      "input": 3e-07,
+      "output": 2.5e-06
+    },
+    "gemini-embedding-2": {
+      "input": 2.0000000000000002e-07,
+      "output": 0.0
+    },
+    "strands-decider-e2b": {
+      "input": 0.0,
+      "output": 0.0
+    }
+  },
+  "price_check_date": "2026-12-19",
+  "seeds": {
+    "data_seed": 20261230,
+    "bootstrap_seed": 20261231,
+    "cal_split_seed": 20261232,
+    "dev_fold_seed": 20261230
+  },
+  "eval_as_of": "2026-12-19T00:00:00Z",
+  "safety_floor": {
+    "max_archive_risk": 0.5,
+    "tau_route": 0.5,
+    "rule": "effective_threshold = min(lambda, max_archive_risk); alpha_split routing_floor=0.50"
+  },
+  "rate_control": {
+    "implementation": "experiments/paper8_rate_control.py",
+    "implementation_sha256": "fa247ac9e3f0a7cac25dadb7d8b26c503a6f6bfd81c10011a4449741a4a4da10",
+    "generative_concurrency": 2,
+    "embedding_concurrency": 3,
+    "max_retries": 6,
+    "retryable_status_codes": [
+      429,
+      500,
+      502,
+      503,
+      504
+    ],
+    "buckets": {
+      "gemini-3.5-flash-lite": {
+        "capacity": 6.0,
+        "refill_per_sec": 1.5
+      },
+      "gemini-3.8-flash": {
+        "capacity": 4.0,
+        "refill_per_sec": 1.0
+      },
+      "gemini-embedding-2": {
+        "capacity": 6.0,
+        "refill_per_sec": 2.0
+      }
+    },
+    "budget_limit_usd": 2.5,
+    "backoff_formula": "min(30, 2*2^(r-1)) * (0.5 + 0.5*U) sec, max 6 retries, Retry-After respected (<=60s)"
+  },
+  "escalation": {
+    "implementation": "src/systemone_memory/escalation.py",
+    "implementation_sha256": "ba11a8297d6237f0a982526cedcfebc5ef5accd2fb72ef6fb343a8787f23e5a7"
+  },
+  "source_manifest_sha256": "2c9ca26a6f29fdcb29aec6be52ae6f26926d7d6a333bde87bd4b4c1cf9d21175",
+  "environment": {
+    "python": "3.13.12",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "git": {
+      "head": "dca1cb9290600a4462704691a5cfb9349f91cb6c",
+      "dirty": true
+    }
+  },
+  "budget": {
+    "limit_usd": 2.5,
+    "spent_estimated_usd_prepare": 0.28838375,
+    "reserved_usd_prepare": 0.0,
+    "monitor_prepare": {
+      "limit_usd": 2.5,
+      "spent_usd": 0.229445,
+      "reserved_usd": 0.0,
+      "remaining_usd": 2.270555,
+      "settled_count": 691,
+      "released_count": 0
+    },
+    "prepare_meter": {
+      "total": {
+        "calls": 8945,
+        "input_tokens": 3834394,
+        "output_tokens": 42037,
+        "cost_usd": 0.229445,
+        "actual_calls": 1759,
+        "cached_calls": 7186,
+        "errors": 0,
+        "wall_s": 3625.0855
+      },
+      "phases": {
+        "preflight_s2": {
+          "calls": 1,
+          "input_tokens": 4,
+          "output_tokens": 2,
+          "cost_usd": 1.05e-05,
+          "actual_calls": 1,
+          "cached_calls": 0,
+          "errors": 0,
+          "wall_s": 3.3118
+        },
+        "preflight_qa": {
+          "calls": 1,
+          "input_tokens": 4,
+          "output_tokens": 2,
+          "cost_usd": 6.2e-06,
+          "actual_calls": 1,
+          "cached_calls": 0,
+          "errors": 0,
+          "wall_s": 0.8592
+        },
+        "preflight_embed": {
+          "calls": 1,
+          "input_tokens": 8,
+          "output_tokens": 0,
+          "cost_usd": 1.6e-06,
+          "actual_calls": 1,
+          "cached_calls": 0,
+          "errors": 0,
+          "wall_s": 0.3882
+        },
+        "stage2": {
+          "calls": 590,
+          "input_tokens": 1087932,
+          "output_tokens": 4940,
+          "cost_usd": 0.0,
+          "actual_calls": 102,
+          "cached_calls": 488,
+          "errors": 0,
+          "wall_s": 97.5706
+        },
+        "relation": {
+          "calls": 7664,
+          "input_tokens": 2584080,
+          "output_tokens": 7664,
+          "cost_usd": 0.0,
+          "actual_calls": 966,
+          "cached_calls": 6698,
+          "errors": 0,
+          "wall_s": 258.375
+        },
+        "dev_b3_embedding": {
+          "calls": 218,
+          "input_tokens": 4921,
+          "output_tokens": 0,
+          "cost_usd": 0.0009842,
+          "actual_calls": 218,
+          "cached_calls": 0,
+          "errors": 0,
+          "wall_s": 317.5148
+        },
+        "dev_b4_system2": {
+          "calls": 394,
+          "input_tokens": 117836,
+          "output_tokens": 22303,
+          "cost_usd": 0.17201325,
+          "actual_calls": 394,
+          "cached_calls": 0,
+          "errors": 0,
+          "wall_s": 2780.69
+        },
+        "cal_s2_precollection": {
+          "calls": 76,
+          "input_tokens": 39609,
+          "output_tokens": 7126,
+          "cost_usd": 0.05642925,
+          "actual_calls": 76,
+          "cached_calls": 0,
+          "errors": 0,
+          "wall_s": 166.3758
+        }
+      }
+    },
+    "cal_s1_usage": {
+      "total": {
+        "calls": 1022,
+        "input_tokens": 426474,
+        "output_tokens": 1418,
+        "cost_usd": 0.0,
+        "actual_calls": 0,
+        "cached_calls": 1022,
+        "errors": 0,
+        "wall_s": 0.0
+      },
+      "phases": {
+        "relation": {
+          "calls": 966,
+          "input_tokens": 325208,
+          "output_tokens": 966,
+          "cost_usd": 0.0,
+          "actual_calls": 0,
+          "cached_calls": 966,
+          "errors": 0,
+          "wall_s": 0.0
+        },
+        "stage2": {
+          "calls": 56,
+          "input_tokens": 101266,
+          "output_tokens": 452,
+          "cost_usd": 0.0,
+          "actual_calls": 0,
+          "cached_calls": 56,
+          "errors": 0,
+          "wall_s": 0.0
+        }
+      }
+    },
+    "cal_v090_usage": {
+      "total": {
+        "calls": 1010,
+        "input_tokens": 407528,
+        "output_tokens": 1416,
+        "cost_usd": 0.0,
+        "actual_calls": 0,
+        "cached_calls": 1010,
+        "errors": 0,
+        "wall_s": 0.0
+      },
+      "phases": {
+        "relation": {
+          "calls": 964,
+          "input_tokens": 324544,
+          "output_tokens": 964,
+          "cost_usd": 0.0,
+          "actual_calls": 0,
+          "cached_calls": 964,
+          "errors": 0,
+          "wall_s": 0.0
+        },
+        "stage2": {
+          "calls": 46,
+          "input_tokens": 82984,
+          "output_tokens": 452,
+          "cost_usd": 0.0,
+          "actual_calls": 0,
+          "cached_calls": 46,
+          "errors": 0,
+          "wall_s": 0.0
+        }
+      }
+    },
+    "cal_s2_usage": {
+      "total": {
+        "calls": 1098,
+        "input_tokens": 469659,
+        "output_tokens": 8498,
+        "cost_usd": 0.05893875,
+        "actual_calls": 76,
+        "cached_calls": 1022,
+        "errors": 0,
+        "wall_s": 287.9623
+      },
+      "phases": {
+        "cal_s2_precollection": {
+          "calls": 76,
+          "input_tokens": 43185,
+          "output_tokens": 7080,
+          "cost_usd": 0.05893875,
+          "actual_calls": 76,
+          "cached_calls": 0,
+          "errors": 0,
+          "wall_s": 287.9623
+        },
+        "relation": {
+          "calls": 966,
+          "input_tokens": 325208,
+          "output_tokens": 966,
+          "cost_usd": 0.0,
+          "actual_calls": 0,
+          "cached_calls": 966,
+          "errors": 0,
+          "wall_s": 0.0
+        },
+        "stage2": {
+          "calls": 56,
+          "input_tokens": 101266,
+          "output_tokens": 452,
+          "cost_usd": 0.0,
+          "actual_calls": 0,
+          "cached_calls": 56,
+          "errors": 0,
+          "wall_s": 0.0
+        }
+      }
+    },
+    "dev_b3_embed_usage": {
+      "calls": 218,
+      "input_tokens": 4921,
+      "output_tokens": 0,
+      "cost_usd": 0.0009842,
+      "actual_calls": 218,
+      "cached_calls": 0,
+      "errors": 0,
+      "wall_s": 317.5148
+    },
+    "monitor_cumulative_prepare": {
+      "limit_usd": 2.5,
+      "spent_usd": 0.28838375,
+      "reserved_usd": 0.0,
+      "remaining_usd": 2.21161625,
+      "settled_count": 77,
+      "released_count": 0
+    },
+    "prepare_breakdown": {
+      "initial_prepare_usd": 0.229445,
+      "pre_test_recalibration_usd": 0.05893875,
+      "cumulative_prepare_usd": 0.28838375
+    }
+  },
+  "tuning_usage": {
+    "dev_base_usage_phase": {
+      "stage2": {
+        "calls": 590,
+        "input_tokens": 1087932,
+        "output_tokens": 4940,
+        "cost_usd": 0.0,
+        "actual_calls": 102,
+        "cached_calls": 488,
+        "errors": 0,
+        "wall_s": 97.5706
+      },
+      "relation": {
+        "calls": 7664,
+        "input_tokens": 2584080,
+        "output_tokens": 7664,
+        "cost_usd": 0.0,
+        "actual_calls": 966,
+        "cached_calls": 6698,
+        "errors": 0,
+        "wall_s": 258.375
+      }
+    },
+    "note": "local S1 phases cost $0; cloud usage recorded per phase in prepare_meter"
+  },
+  "test_previously_evaluated": false,
+  "cloud_runner_stats": {
+    "generate_requests": 472,
+    "generate_cache_hits": 0,
+    "generate_actual_attempts": 472,
+    "generate_failed_results": 0,
+    "embed_requests": 219,
+    "embed_cache_hits": 0,
+    "embed_actual_attempts": 219,
+    "embed_failed_texts": 0,
+    "retries": 0,
+    "status_429": 0,
+    "http_errors": 0,
+    "network_errors": 0,
+    "backoff_sleep_s": 0.0,
+    "rate_limit_wait_s": 225.2659,
+    "blocked_confidential_attempts": 0,
+    "confidential_texts_sent": 0,
+    "models": {
+      "gemini-3.8-flash": {
+        "requests": 471,
+        "cache_hits": 0,
+        "actual_attempts": 471,
+        "retries": 0,
+        "status_429": 0,
+        "failed_results": 0,
+        "embed_requests": 0,
+        "embed_attempts": 0,
+        "embed_failed": 0
+      },
+      "gemini-3.5-flash-lite": {
+        "requests": 1,
+        "cache_hits": 0,
+        "actual_attempts": 1,
+        "retries": 0,
+        "status_429": 0,
+        "failed_results": 0,
+        "embed_requests": 0,
+        "embed_attempts": 0,
+        "embed_failed": 0
+      },
+      "gemini-embedding-2": {
+        "requests": 0,
+        "cache_hits": 0,
+        "actual_attempts": 0,
+        "retries": 0,
+        "status_429": 0,
+        "failed_results": 0,
+        "embed_requests": 219,
+        "embed_attempts": 219,
+        "embed_failed": 0
+      }
+    }
+  },
+  "cloud_runner_stats_pre_test_recalibration": {
+    "generate_requests": 76,
+    "generate_cache_hits": 0,
+    "generate_actual_attempts": 76,
+    "generate_failed_results": 0,
+    "embed_requests": 0,
+    "embed_cache_hits": 0,
+    "embed_actual_attempts": 0,
+    "embed_failed_texts": 0,
+    "retries": 0,
+    "status_429": 0,
+    "http_errors": 0,
+    "network_errors": 0,
+    "backoff_sleep_s": 0.0,
+    "rate_limit_wait_s": 0.0,
+    "blocked_confidential_attempts": 0,
+    "confidential_texts_sent": 0,
+    "models": {
+      "gemini-3.8-flash": {
+        "requests": 76,
+        "cache_hits": 0,
+        "actual_attempts": 76,
+        "retries": 0,
+        "status_429": 0,
+        "failed_results": 0,
+        "embed_requests": 0,
+        "embed_attempts": 0,
+        "embed_failed": 0
+      }
+    }
+  },
+  "pre_test_corrections": {
+    "date_utc": "2026-12-19T13:47:37+00:00",
+    "test_consumed_before_correction": false,
+    "old_freeze_file_sha256": "c401286b471cf9ca540a03eee800344ed1b65bceed9c72d20f7e830b848c0268",
+    "old_source_manifest_sha256": "599c80b35ed39fb7639821a4e900b1fa5f680d17182898f801db9b38b5a25c88",
+    "new_source_manifest_sha256": "2c9ca26a6f29fdcb29aec6be52ae6f26926d7d6a333bde87bd4b4c1cf9d21175",
+    "corrections": [
+      "S2 archive_candidate supersedes_target validation now allows any other item id in the same cluster (docs/46 §2.4.1), not only escalated request ids; harness prompt updated accordingly. Previously 47/76 Cal clusters failed only because the single requested item pointed at a clear_keep cluster member (exact 47 match).",
+      "alpha-split branch2_disabled now keeps the S1 branch active (lambda_1^eff) and skips S2 calls fail-closed (docs/46 §2.5.1); previously branch2_disabled caused whole-mode L0 hold and wasted S2 calls.",
+      "Calibration summary now records effective_threshold_lambda = min(lambda, max_archive_risk) for reporting."
+    ],
+    "dev_selection_unchanged": true,
+    "test_split_referenced": false,
+    "note": "Calibration/freeze regenerated on Cal only after fixing frozen-spec implementation bugs discovered in prepare diagnostics. Dev selection and hyperparameters unchanged. Old prepare cloud spend retained in cumulative budget."
+  }
+}

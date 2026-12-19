@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""v0.9.1 リリース整合ガード（Release Parity Gate）＋ memory_calibrate / 統一 sys1 CLI テスト。
+"""リリース整合ガード（Release Parity Gate・v0.10.0）＋ memory_calibrate / 統一 sys1 CLI テスト。
 
 研究が進んで新機能や新バージョンを追加した際に、MCP スキーマ・ux_summary・
 capabilities / sys1 doctor・4 スキル・.env.example・日英マニュアル・README が
@@ -22,7 +22,7 @@ import systemone_pathfinder
 from systemone_gate.mcp_server import SERVER_INFO as GATE_SERVER_INFO
 from systemone_memory import calibrate_memory_gate, curate_memory, extract_review_template
 from systemone_memory.cli import main as memory_cli_main
-from systemone_memory.conditional import compute_scoring_spec_hash
+from systemone_memory.conditional import DEFAULT_POLICY_V010, compute_scoring_spec_hash
 from systemone_memory.mcp_server import SERVER_INFO as MEMORY_SERVER_INFO
 from systemone_memory.store import MemoryEntry
 from systemone_pathfinder.capabilities import build_capability_report
@@ -67,8 +67,28 @@ class TestReleaseParityGate(unittest.TestCase):
         self.assertTrue(report["memory_hygiene"]["conditional_curation"])
         self.assertTrue(report["memory_hygiene"]["memory_calibrate"])
         self.assertEqual(report["memory_hygiene"]["default_max_archive_risk"], 0.50)
+        self.assertEqual(report["memory_hygiene"]["default_policy_mode"], "conditional_v010")
+        self.assertEqual(report["memory_hygiene"]["supported_policy_modes"], ["legacy_v080", "conditional_v090", "conditional_v010"])
+        self.assertEqual(report["memory_hygiene"]["default_escalation_mode"], "none")
+        self.assertEqual(len(report["memory_hygiene"]["escalation_modes"]), 4)
+        self.assertEqual(
+            report["memory_hygiene"]["escalation_providers"],
+            ["systemone", "gemini_decision", "mock", "gemini_generate", "openai_compat"],
+        )
+        self.assertIn("EscalationClient", report["memory_hygiene"]["escalation_client_protocol"])
+        self.assertTrue(report["memory_hygiene"]["escalation_custom_callable"])
+        self.assertTrue(report["memory_hygiene"]["keep_only_zero_recalibration_guarantee"])
+        self.assertTrue(report["memory_hygiene"]["full_archive_e2e_calibration"])
+        self.assertTrue(report["memory_hygiene"]["confidential_cloud_escalation_blocked"])
+        self.assertTrue(report["memory_hygiene"]["strict_privacy_fail_closed"])
+        self.assertTrue(report["memory_hygiene"]["stage2_topic_disjoint_batching"])
+        self.assertTrue(report["memory_hygiene"]["stage2_untagged_anchor_disjoint_packing"])
+        self.assertEqual(report["memory_hygiene"]["stage2_api_error_hold_reason"], "stage2_api_error")
+        self.assertEqual(report["memory_hygiene"]["calibration_schema_version"], "2")
         self.assertTrue(report["triage_safety"]["plan_bound_single_use_token"])
         self.assertTrue(report["triage_safety"]["unpreviewed_apply_disabled_default"])
+        self.assertTrue(report["triage_safety"]["plan_token_atomic_claim"])
+        self.assertEqual(report["triage_safety"]["plan_token_lock"], "threading.RLock")
 
         # 4 スキル・README・マニュアルの見出しに現在バージョンが反映されていること
         doc_paths = [
@@ -107,9 +127,33 @@ class TestReleaseParityGate(unittest.TestCase):
 
         # curate_memory の policy に旧 DEFAULT_POLICY の default が残っていないこと
         curate_tool = next(t for t in tools if t["name"] == "curate_memory")
-        self.assertNotIn("default", curate_tool["inputSchema"]["properties"]["policy"])
+        cprops = curate_tool["inputSchema"]["properties"]
+        self.assertNotIn("default", cprops["policy"])
+        self.assertEqual(cprops["curation_policy_mode"]["default"], "conditional_v010")
+        self.assertIn("conditional_v010", cprops["curation_policy_mode"]["enum"])
+        self.assertEqual(cprops["escalation_mode"]["default"], "none")
+        self.assertEqual(
+            cprops["escalation_mode"]["enum"],
+            ["none", "keep_only", "full_archive_calibrated", "full_archive_alpha_split"],
+        )
+        self.assertFalse(cprops["strict_privacy"]["default"])
+        self.assertTrue(cprops["dry_run"]["default"])
+        self.assertEqual(cprops["stage2_batch_policy"]["enum"],
+                         ["topic_disjoint", "single_document", "legacy_contiguous"])
+        self.assertTrue(curate_tool["annotations"]["openWorldHint"])
         self.assertIn("max_archive_risk", curate_tool["description"])
         self.assertIn("memory_calibrate", curate_tool["description"])
+        self.assertNotIn("--apply", curate_tool["inputSchema"]["properties"]["dry_run"]["description"])
+        cal_tool = next(t for t in tools if t["name"] == "memory_calibrate")
+        calprops = cal_tool["inputSchema"]["properties"]
+        self.assertEqual(calprops["dry_run"]["default"], True)
+        self.assertEqual(calprops["calibration_scope"]["enum"],
+                         ["s1_single", "hybrid_e2e_single", "hybrid_alpha_split"])
+        self.assertIn("alpha_s1", calprops)
+        self.assertIn("alpha_s2", calprops)
+        self.assertIn("split_seed", calprops)
+        self.assertIn("hybrid_alpha_split", cal_tool["description"])
+        self.assertIn("research", cal_tool["description"].lower())
 
         # triage_files の apply 説明が UNPREVIEWED_APPLY_DISABLED 契約と矛盾しないこと
         triage_tool = next(t for t in tools if t["name"] == "triage_files")
@@ -163,8 +207,16 @@ class TestReleaseParityGate(unittest.TestCase):
             "SYS1_PLAN_TOKEN_TTL_SEC",
             "SYS1_ALLOW_UNPREVIEWED_APPLY",
             "GATE_SYSTEM2_MODEL",
+            "MEMORY_ESCALATION_PROVIDER",
+            "MEMORY_ESCALATION_MODEL",
+            "MEMORY_ESCALATION_ENDPOINT",
+            "MEMORY_ESCALATION_API_KEY",
+            "MEMORY_ESCALATION_STRICT_PRIVACY",
         ):
             self.assertIn(key, env_txt, f".env.example missing {key}")
+        for prov in ("systemone", "gemini_decision", "mock", "gemini_generate", "openai_compat"):
+            self.assertIn(prov, env_txt)
+        self.assertIn("v0.10.0", env_txt)
 
         ja_manual = (ROOT / "docs" / "USER_MANUAL_ja.md").read_text(encoding="utf-8").strip()
         self.assertFalse(
@@ -174,10 +226,22 @@ class TestReleaseParityGate(unittest.TestCase):
         self.assertIn("memory_calibrate", ja_manual)
         self.assertIn("Plan-Bound", ja_manual)
         self.assertIn("TOCTOU", ja_manual)
+        self.assertIn("conditional_v010", ja_manual)
+        self.assertIn("escalation_mode", ja_manual)
+        self.assertIn("--strict-privacy", ja_manual)
+        self.assertIn("permissions", ja_manual)
+        self.assertIn("python -c", ja_manual)
+        self.assertIn("v0.10.0", ja_manual)
 
         en_manual = (ROOT / "docs" / "USER_MANUAL_en.md").read_text(encoding="utf-8")
         self.assertIn("memory_calibrate", en_manual)
         self.assertIn("21-Tool MCP", en_manual)
+        self.assertIn("conditional_v010", en_manual)
+        self.assertIn("escalation_mode", en_manual)
+        self.assertIn("--strict-privacy", en_manual)
+        self.assertIn("permissions", en_manual)
+        self.assertIn("python -c", en_manual)
+        self.assertIn("v0.10.0", en_manual)
         self.assertTrue((ROOT / "AGENTS.md").is_file())
 
     def test_sys1_doctor_shows_v091_safety_and_memory_status(self) -> None:
@@ -186,9 +250,22 @@ class TestReleaseParityGate(unittest.TestCase):
         text = _format_doctor_text(report)
         self.assertIn("Triage Safety", text)
         self.assertIn("plan_token=True", text)
-        self.assertIn("policy=conditional_v090", text)
+        self.assertIn("atomic_claim=True", text)
+        self.assertIn("policy=conditional_v010", text)
         self.assertIn("safety_floor=0.5", text)
         self.assertIn("calibrate=True", text)
+        self.assertIn("escalation_providers=systemone|gemini_decision|mock|gemini_generate|openai_compat", text)
+        self.assertIn("s2_privacy=fail_closed", text)
+
+    def test_skills_v010_deny_and_memory_privacy_parity(self) -> None:
+        organizer = (ROOT / ".agents" / "skills" / "decision-organizer" / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("Move-Item", organizer)
+        self.assertIn("python -c", organizer)
+        self.assertIn("OS 権限分離", organizer)
+        memory = (ROOT / ".agents" / "skills" / "memory-hygiene" / "SKILL.md").read_text(encoding="utf-8")
+        for key in ("conditional_v010", "escalation_mode", "strict_privacy", "EscalationClient", "confidential"):
+            self.assertIn(key, memory)
+        self.assertNotIn("$", re.sub(r"```.*?```", "", memory, flags=re.S))
 
 
 class TestMemoryCalibrateAndUnifiedCLI(unittest.TestCase):
@@ -307,7 +384,13 @@ class TestMemoryCalibrateAndUnifiedCLI(unittest.TestCase):
         # sanity check: compute_scoring_spec_hash & curate_memory direct API still consistent
         entries = [MemoryEntry(id="x1", text="alpha rule"), MemoryEntry(id="x2", text="beta rule")]
         direct = curate_memory(client, entries)
-        expected_hash = compute_scoring_spec_hash(decider_model=direct.stats["conformal"]["decider_model"])
+        expected_hash = compute_scoring_spec_hash(
+            curation_policy_mode="conditional_v010",
+            policy=DEFAULT_POLICY_V010,
+            decider_model=direct.stats["conformal"]["decider_model"],
+            stage2_batch_policy="topic_disjoint",
+            calibration_scope="s1_single",
+        )
         self.assertEqual(direct.stats["conformal"]["scoring_spec_hash"], expected_hash)
 
 

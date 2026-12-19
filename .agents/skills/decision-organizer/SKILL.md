@@ -8,18 +8,20 @@ description: >-
   thresholds, and 1-command Undo via `sys1-sort`, `sys1-triage`, `sys1-curate`, or `sys1 mcp`.
 ---
 
-# Decision Organizer — やさしいファイル整理・本文ソート・RAG お掃除スキル（v0.9.1）
+# Decision Organizer — やさしいファイル整理・本文ソート・RAG お掃除スキル（v0.10.0）
 
 事前のタグ付けやデータベース構築（下ごしらえ）なしで、手元の散らかったファイルを **「本文の中身」** に基づいて安全に並び替え・仕訳・RAG DB 前処理するための親切 UX スキルです。
 
 ## 対応モダリティ・4 象限・他スキルとの境界
 
-- **本スキルの対象**: テキスト系ファイル（`.md` / `.txt` / `.json` / `.csv` / ソースコード等）、および **v0.6.1+（現行 v0.9.1）のネイティブ視覚整理**（マルチモーダル Decider 利用時の PNG/PDF の並び替え・Open-Set 仕訳・視覚改訂版の最新版特定／ノイズ・機密除外）。
+- **本スキルの対象**: テキスト系ファイル（`.md` / `.txt` / `.json` / `.csv` / ソースコード等）、および **v0.6.1+（現行 v0.10.0）のネイティブ視覚整理**（マルチモーダル Decider 利用時の PNG/PDF の並び替え・Open-Set 仕訳・視覚改訂版の最新版特定／ノイズ・機密除外）。
 - **視覚仕訳の自動校正閾値（Paper 5 v1.1）**: `triage_files` / `sys1-triage` で視覚ファイル（PNG/PDF）を読み込んだ場合、検証済み視覚閾値（`tau_accept=0.95 / tau_reject=0.05`）へ自動切替され、正常画像の過剰棄却を防ぎながら不要ファイル誤配置 0% を維持する（テキストのみ時は従来どおり `0.60 / 0.40`）。
 - **v0.8.1 Plan-Bound 単回トークン契約**: MCP `triage_files(apply=false)` は `plan_token` / `plan_hash` / `plan_expires_at_utc` / `ready_to_apply_moves` / `ambiguous_candidate_moves` を返す。ユーザー承認後は `apply_triage_moves(moves, plan_token=...)` へ渡す（`ready_to_apply_moves` の**部分集合**可、曖昧候補は `ambiguous_candidate_moves` に提示したフォルダ範囲のみ）。トークンは既定 900 秒で失効する単回使用で、未提示の移動先・`reject_open_set` 混入・内容改変/symlink 差し替え（TOCTOU）・移動先消失を 1 ファイルも動かさず拒否する。
   - `triage_files(apply=true)` の MCP 一括適用は既定で `UNPREVIEWED_APPLY_DISABLED` を返して拒否する。自動化で必要な場合だけ環境変数 `SYS1_ALLOW_UNPREVIEWED_APPLY=1` を明示設定する。
   - CLI `sys1-triage --apply` は人間の明示コマンドとして、内部で同じ指紋・トークン・`plan_hash` 付き Undo ジャーナル経路を通る。
 - **保証境界（過大主張しない）**: MCP トークン契約が保証するのは **Plan Integrity / 移動先・候補外への差し替え防止 / Open-Set 除外混入防止 / リプレイ防止 / プレビュー〜適用直前のファイル TOCTOU 検知 / モデル 0 回適用＋1 コマンド Undo**。トークンは**人間承認の暗号学的証明ではない**（ホスト側 MCP Elicitation / 承認 UI が必要）し、`mv` / `Move-Item` 等のシェル迂回の物理的阻止は **OS 権限分離またはワークスペースのスナップショット**の責務である。
+- **ハーネス側 `mv` / `Move-Item` deny ルール（v0.10.0 追記・第 1 防衛線）**: エージェントが非敵対的な近道としてシェル移動し Undo ジャーナルを迂回する事故を減らすため、Claude Code の `.claude/settings.json` では `permissions.deny` に `Bash(mv:*)`, `Bash(mv *)`, `Bash(Move-Item:*)`, `Bash(Move-Item *)` 等を、OpenCode の `opencode.json` では `permission.bash` に `mv` / `mv *` / `Move-Item` / `Move-Item *` の `"deny"` を設定する例がある（キー名・構文は各ハーネスの現行バージョンの公式ドキュメントで確認する）。
+  - **誠実な限界**: これは非敵対的ショートカット抑止の第 1 防衛線であり、セキュリティ境界ではない。シェルエイリアス・関数・ラッパー、フルパス実行、`cmd /c move`、`python -c "import shutil; ..."` やスクリプト実行、`git mv`、シンボリックリンク、ハーネス設定の改変、別シェル・別ハーネスからの実行までは止められない。敵対的・プロンプトインジェクションを含む物理的防御とツール非依存の原状回復には、OS 権限分離（対象をシェルから read-only にし書込みを MCP サーバーのみへ）またはワークスペース事前スナップショット / CoW Undo（Phase C: Tier 2/3）が必要である。deny ルールがあれば「何でも安全」と説明しない。
 - **画像・PDF・音声の扱い（無言スキップ禁止）**:
   - MCP `sort_documents` / `triage_files` / `curate_for_rag`（CLI は `--include-media auto`）を使うと、マルチモーダル Decider（`gemini-decision-2` 等）では PNG/PDF をネイティブ評価する（画像は **長辺 512 px 以上** のみ、512 px 未満は `skipped_low_resolution` として除外報告）。
   - `gpt-6-luna-decision` は 1,024 px 以上の単一 PNG・テキストのみ対応（PDF 非対応: HTTP 400）。PDF を含む視覚整理は `gemini-decision-2` を使用すること。

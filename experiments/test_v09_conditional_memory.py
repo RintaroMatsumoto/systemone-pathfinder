@@ -20,6 +20,7 @@ import systemone_memory  # noqa: E402
 import systemone_pathfinder  # noqa: E402
 from systemone_memory.cli import main as memory_cli_main  # noqa: E402
 from systemone_memory.conditional import (  # noqa: E402
+    DEFAULT_POLICY_V010,
     DEFAULT_POLICY_V090,
     _detect_archive_cycle,
     _parse_choice_probs,
@@ -134,7 +135,7 @@ def _write_calibration(
     path: Path,
     *,
     model: str = "mock-rel",
-    policy: str = DEFAULT_POLICY_V090,
+    policy: str = DEFAULT_POLICY_V010,
     alpha: float = 0.05,
     records: list[dict] | None = None,
     hash_override: str | None = None,
@@ -144,6 +145,7 @@ def _write_calibration(
         + [{"id": "unsafe1", "risk_score": 0.30, "still_valid": True}]
     )
     digest = hash_override or compute_scoring_spec_hash(
+        curation_policy_mode="conditional_v010",
         policy=policy,
         decider_model=model,
         cluster_linkage="complete",
@@ -152,9 +154,13 @@ def _write_calibration(
         tau_keep_clear=0.65,
         relation_probe_symmetric=True,
         relation_probe_temporal_mode="with_metadata",
+        stage2_batch_policy="topic_disjoint",
+        calibration_scope="s1_single",
     )
     payload = {
-        "schema_version": "1",
+        "schema_version": "2",
+        "calibration_scope": "s1_single",
+        "escalation_mode": "none",
         "alpha": alpha,
         "scoring_spec_hash": digest,
         "records": records,
@@ -449,7 +455,7 @@ class TestConditionalCuration(unittest.TestCase):
             self.assertIsNotNone(d.supersession_score)
         self.assertEqual(len(res.relation_records), 1)
         self.assertEqual(len(res.relation_records[0]["pairs"]), 1)
-        self.assertEqual(res.stats["curation_policy_mode"], "conditional_v090")
+        self.assertEqual(res.stats["curation_policy_mode"], "conditional_v010")
         self.assertTrue(res.stats["anchor_guard"])
 
     def test_insufficient_and_hash_mismatch_are_l0_fail_closed(self) -> None:
@@ -649,9 +655,11 @@ class TestConditionalCuration(unittest.TestCase):
                 return super().decide(state, questions)
 
         res_s2 = curate_memory(Stage2FailingClient(), _revision_entries(), max_api_calls=100)
-        self.assertEqual(res_s2.stats["stage2_api_errors"], 1)
+        # v0.10 topic_disjoint: 同一 topic の 2 文書は別バッチで失敗するため 2 回
+        self.assertEqual(res_s2.stats["stage2_api_errors"], 2)
         self.assertEqual(res_s2.stats["archived"], 0)
         self.assertEqual(res_s2.stats["hold_review"], 2)
+        self.assertEqual({d.hold_reason for d in res_s2.manifest.decisions}, {"stage2_api_error"})
         self.assertTrue(all(d.needs_review for d in res_s2.manifest.decisions))
 
     def test_validation_errors(self) -> None:
@@ -771,19 +779,20 @@ class TestStoreAsOf(unittest.TestCase):
 
 class TestUxMcpCli(unittest.TestCase):
     def test_version_sync_and_mcp_schema(self) -> None:
-        self.assertEqual(systemone_memory.__version__, "0.9.1")
-        self.assertEqual(systemone_pathfinder.__version__, "0.9.1")
-        self.assertEqual(systemone_gate.__version__, "0.9.1")
-        self.assertEqual(SERVER_INFO["version"], "0.9.1")
-        self.assertIn('version = "0.9.1"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        self.assertEqual(systemone_memory.__version__, "0.10.0")
+        self.assertEqual(systemone_pathfinder.__version__, "0.10.0")
+        self.assertEqual(systemone_gate.__version__, "0.10.0")
+        self.assertEqual(SERVER_INFO["version"], "0.10.0")
+        self.assertIn('version = "0.10.0"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
         tools = {t["name"]: t for t in TOOLS_SCHEMA}
         props = tools["curate_memory"]["inputSchema"]["properties"]
         for key in (
             "curation_policy_mode", "conformal_alpha", "calibration_path",
-            "cluster_linkage", "relation_probe_symmetric",
+            "cluster_linkage", "relation_probe_symmetric", "escalation_mode",
+            "strict_privacy", "stage2_batch_policy",
         ):
             self.assertIn(key, props)
-        self.assertEqual(props["curation_policy_mode"]["default"], "conditional_v090")
+        self.assertEqual(props["curation_policy_mode"]["default"], "conditional_v010")
 
     def test_mcp_curate_dryrun_apply_manifest_and_undo(self) -> None:
         with tempfile.TemporaryDirectory() as td:
@@ -798,7 +807,7 @@ class TestUxMcpCli(unittest.TestCase):
             )
             cal_path = root / "cal.json"
             store_dir = root / "store"
-            _write_calibration(cal_path, model="MockDecisionClient")
+            _write_calibration(cal_path, model="mock-rel")
             with mock.patch("systemone_memory.mcp_server._client", return_value=RelClient()), \
                     mock.patch("systemone_memory.mcp_server._capabilities", return_value=None):
                 payload = execute_memory_tool(
@@ -812,7 +821,7 @@ class TestUxMcpCli(unittest.TestCase):
                 self.assertTrue(payload["dry_run"])
                 self.assertNotIn("applied", payload)
                 self.assertFalse(store_dir.exists())
-                self.assertEqual(payload["stats"]["curation_policy_mode"], "conditional_v090")
+                self.assertEqual(payload["stats"]["curation_policy_mode"], "conditional_v010")
                 self.assertIn("relation_counts", payload["stats"])
                 self.assertIn("conformal", payload["stats"])
                 self.assertIn("ux_categories", payload)
@@ -868,7 +877,7 @@ class TestUxMcpCli(unittest.TestCase):
                     code = memory_cli_main(["curate", "--dir", str(mem), "--json"])
                 self.assertEqual(code, 0)
                 payload = json.loads(out.getvalue())
-                self.assertEqual(payload["stats"]["curation_policy_mode"], "conditional_v090")
+                self.assertEqual(payload["stats"]["curation_policy_mode"], "conditional_v010")
                 self.assertFalse(payload["stats"]["conformal"]["calibrated"])
                 self.assertEqual(payload["stats"]["hold_review"], 2)
                 self.assertTrue(payload["dry_run"])

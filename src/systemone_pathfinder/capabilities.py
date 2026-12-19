@@ -452,37 +452,70 @@ def build_capability_report(
         "routing": quadrant.to_dict(),
         "tool_boundaries": {
             "search_and_bisect": (
-                "ragless-tree-search (v0.9.1: unindexed text & native visual PNG/PDF leaf search via "
+                "ragless-tree-search (v0.10.0: unindexed text & native visual PNG/PDF leaf search via "
                 "include_media='auto' with automatic leaf-only visual SPRT; natural-language git/log bisect)"
             ),
             "sort_triage_prerag": (
-                "decision-organizer (v0.9.1: content-based sort + A-vs-B wizard, Open-Set visual/text triage "
+                "decision-organizer (v0.10.0: content-based sort + A-vs-B wizard, Open-Set visual/text triage "
                 "with Plan-Bound Single-Use Token + TOCTOU checks via triage_files(apply=false) -> "
-                "apply_triage_moves(plan_token=...), apply=true disabled by default, 1-command Undo, and Pre-RAG curation)"
+                "apply_triage_moves(plan_token=...), RLock atomic single-use claim, apply=true disabled by default, "
+                "1-command Undo, Pre-RAG curation, and shell mv/Move-Item deny first-line guidance)"
             ),
             "agent_memory": (
-                "memory-hygiene (v0.9.1: condition-aware sleep-time memory curation via conditional_v090, "
+                "memory-hygiene (v0.10.0: conditional_v010 Stage 2 purification + topic-disjoint/anchor-disjoint batching, "
                 "asymmetric Conformal Selective Archiving with max_archive_risk=0.50 safety floor & L0 fail-closed, "
-                "memory_calibrate onboarding, multimodal include_media=auto|true|false, dry_run default, and "
+                "Hybrid Conformal Escalation (keep_only monotone preservation / full_archive_calibrated E2E single "
+                "calibration / full_archive_alpha_split research control) via EscalationClient, confidential cloud-S2 "
+                "block & strict_privacy fail-closed, memory_calibrate schema v2 onboarding, dry_run default, and "
                 "irreversible derived_from DAG purge_memory)"
             ),
             "multimodal_approval_gate": (
-                "decision-gatekeeper (v0.9.1: PNG/JPG/PDF/audio/video approval gate with ad-hoc L0 criteria preview via "
+                "decision-gatekeeper (v0.10.0: PNG/JPG/PDF/audio/video approval gate with ad-hoc L0 criteria preview via "
                 "gate_evaluate(criteria=...), natural-language bundle init via gate_init_bundle, Conformal "
                 "calibration & L2 promotion via gate_calibrate, Trust Certificates, and reversible gate_teach/gate_undo)"
             ),
         },
         "triage_safety": {
-            "version": "0.9.1",
+            "version": "0.10.0",
             "plan_bound_single_use_token": True,
             "toctou_checks": True,
             "unpreviewed_apply_disabled_default": True,
+            "plan_token_atomic_claim": True,
+            "plan_token_lock": "threading.RLock",
             "default_token_ttl_sec": 900,
         },
         "memory_hygiene": {
-            "version": "0.9.1",
+            "version": "0.10.0",
             "conditional_curation": True,
-            "default_policy_mode": "conditional_v090",
+            "default_policy_mode": "conditional_v010",
+            "supported_policy_modes": ["legacy_v080", "conditional_v090", "conditional_v010"],
+            "default_escalation_mode": "none",
+            "escalation_modes": [
+                "none",
+                "keep_only",
+                "full_archive_calibrated",
+                "full_archive_alpha_split",
+            ],
+            "escalation_providers": [
+                "systemone",
+                "gemini_decision",
+                "mock",
+                "gemini_generate",
+                "openai_compat",
+            ],
+            "escalation_client_protocol": "EscalationClient.escalate(request) -> EscalationResponse",
+            "escalation_custom_callable": True,
+            "escalation_decision_client_adapter": True,
+            "keep_only_zero_recalibration_guarantee": True,
+            "full_archive_e2e_calibration": True,
+            "full_archive_alpha_split": True,
+            "confidential_cloud_escalation_blocked": True,
+            "strict_privacy_fail_closed": True,
+            "stage2_topic_disjoint_batching": True,
+            "stage2_untagged_anchor_disjoint_packing": True,
+            "stage2_api_error_hold_reason": "stage2_api_error",
+            "calibration_scope_compatibility_via_scope": True,
+            "calibration_schema_version": "2",
             "default_max_archive_risk": 0.50,
             "memory_calibrate": True,
             "multimodal_memory": bool(decider_caps.is_multimodal),
@@ -496,14 +529,15 @@ def build_capability_report(
             "dry_run_default": True,
             "image_min_long_edge_px": 512,
             "summary": (
-                "Condition-aware multimodal sleep-time memory hygiene: conditional_v090 relation probes + "
-                "asymmetric Conformal Selective Archiving (max_archive_risk=0.50 safety floor, L0 fail-closed, "
-                "memory_calibrate builder), Stage 0 dedupe/frame compression, dry-run default on curate_memory, "
-                "and irreversible purge_memory DAG cascade."
+                "Stage 2 purified conditional_v010 memory hygiene with topic-disjoint/anchor-disjoint batching, "
+                "asymmetric Conformal Selective Archiving (max_archive_risk=0.50 safety floor, L0 fail-closed), "
+                "optional Hybrid Conformal Escalation via EscalationClient (keep_only / full_archive_calibrated / "
+                "full_archive_alpha_split research), confidential cloud-S2 block and strict_privacy fail-closed, "
+                "memory_calibrate schema v2 builder, dry-run default, and irreversible purge_memory DAG cascade."
             ),
         },
         "visual_search": {
-            "version": "0.9.1",
+            "version": "0.10.0",
             "decider_native_vision": decider_caps.supports("image") and decider_caps.supports("pdf"),
             "image_min_long_edge_px": decider_caps.min_image_long_edge_px,
             "visual_triage_thresholds": {"tau_accept": 0.95, "tau_reject": 0.05},

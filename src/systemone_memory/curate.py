@@ -19,6 +19,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import re
+import unicodedata
 from dataclasses import dataclass, field
 from functools import cmp_to_key
 from pathlib import Path
@@ -27,9 +28,17 @@ from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Sequence,
 from .conditional import (
     CLUSTER_LINKAGES,
     CURATION_POLICY_MODES,
+    DEFAULT_CURATION_POLICY_MODE,
+    DEFAULT_ESCALATION_MODE,
     DEFAULT_MAX_ARCHIVE_RISK,
+    DEFAULT_POLICY_V010,
     DEFAULT_POLICY_V090,
+    DEFAULT_STAGE2_BATCH_POLICY,
+    ESCALATION_MODES,
+    STAGE2_BATCH_POLICIES,
+    STAGE2_QUESTION_V010,
     STAGE2_QUESTION_V090,
+    anchor_terms,
     curate_conditional_stage3,
 )
 from .loaders import _read_media_part
@@ -92,6 +101,22 @@ def format_memory_curation_ux(decisions: Sequence[Any], stats: Dict[str, Any]) -
         f"  🤝 条件が違うため両方保持: {c['conditional_keep']} 件",
         f"  ⚠️ 安全側で保留（要確認）: {c['hold_review']} 件",
     ]
+    esc_mode = str(stats.get("escalation_mode", "none") or "none")
+    esc_calls = int(stats.get("escalation_calls", 0) or 0)
+    esc_cleared = int(stats.get("escalation_cleared_review", 0) or 0)
+    if esc_mode != "none":
+        if esc_mode == "keep_only":
+            lines.append(
+                f"  ℹ️ 追加の確認モデルで確認待ち {esc_cleared} 件を確認済みにしました"
+                "（新たにアーカイブしたものはありません）。"
+            )
+        else:
+            lines.append(
+                f"  ℹ️ 追加の確認モデルで保留候補を確認しました（追加確認 {esc_calls} 回、"
+                "新たに旧版としてアーカイブした件数は上の集計に含まれます）。"
+            )
+        if int(stats.get("escalation_blocked_count", 0) or 0) > 0:
+            lines.append("  ※ 機密・厳格プライバシー設定のため、追加確認を行わず保留にした項目があります。")
     conformal = stats.get("conformal") or {}
     if isinstance(conformal, dict) and conformal and not conformal.get("calibrated"):
         reason = str(conformal.get("reason", ""))
@@ -103,9 +128,10 @@ def format_memory_curation_ux(decisions: Sequence[Any], stats: Dict[str, Any]) -
                 f"  ※ 確認データが不足しているため、自動の旧版判定は行っていません"
                 f"（確認データがあと {gap} 件必要です。`sys1-memory calibrate` / `memory_calibrate` で作成できます）。"
             )
-        elif reason == "scoring_spec_hash_mismatch":
+        elif reason in ("scoring_spec_hash_mismatch", "calibration_scope_mismatch"):
             lines.append(
                 "  ※ 校正データが現在の設定と一致しないため、自動の旧版判定は行っていません。"
+                "設定に合った校正を `sys1-memory calibrate` / `memory_calibrate` で作り直してください。"
             )
         else:
             lines.append("  ※ 自動の旧版判定の準備が整っていないため、安全側で保留にしています。")
@@ -255,6 +281,100 @@ def _entry_has_media_meta(entry: MemoryEntry) -> bool:
     return bool(entry.media_ref or entry.media_sha256 or entry.media_kind or entry.content_parts)
 
 
+def _normalize_topic_key(topic: Optional[str]) -> str:
+    if not topic:
+        return ""
+    return unicodedata.normalize("NFKC", str(topic)).strip().lower()
+
+
+def build_stage2_batches(
+    passed: Sequence[MemoryEntry],
+    body_by_id: Dict[str, str],
+    *,
+    batch_size: int,
+    policy: str,
+) -> Tuple[List[List[MemoryEntry]], Dict[str, int]]:
+    """Stage 2 のバッチ列を決定論的に構築する。
+
+    - legacy_contiguous: 従来の連続スライス
+    - single_document: 全件 1 文書バッチ
+    - topic_disjoint: topic 非空は同一 topic を 1 バッチに最大 1 件。
+      untagged は通常テキストを ``anchor_disjoint`` で貪欲パッキングし、
+      confidential・メディア付き・アンカー空は単一文書バッチにする。
+    """
+    if policy not in STAGE2_BATCH_POLICIES:
+        raise ValueError(f"Unsupported stage2_batch_policy: {policy!r}")
+    n = len(passed)
+    bs = min(10, max(1, int(batch_size)))
+    if n == 0:
+        return [], {"untagged_packed_calls": 0}
+    if policy == "single_document":
+        return [[e] for e in passed], {"untagged_packed_calls": 0}
+    if policy == "legacy_contiguous":
+        return [list(passed[i : i + bs]) for i in range(0, n, bs)], {"untagged_packed_calls": 0}
+
+    tagged: Dict[str, List[int]] = {}
+    untagged_idx: List[int] = []
+    for idx, e in enumerate(passed):
+        key = _normalize_topic_key(e.topic)
+        if key:
+            tagged.setdefault(key, []).append(idx)
+        else:
+            untagged_idx.append(idx)
+
+    batches_with_min: List[Tuple[int, List[int]]] = []
+
+    # topic 非空: 同一 topic を 1 バッチに最大 1 件（最大ヒープで残件数の多い順）
+    import heapq
+
+    queues: Dict[str, List[int]] = {k: list(v) for k, v in tagged.items()}
+    heap: List[Tuple[int, int, str]] = []
+    for key, q in queues.items():
+        heapq.heappush(heap, (-len(q), q[0], key))
+    while heap:
+        picked: List[Tuple[str, int]] = []
+        take = min(bs, len(heap))
+        for _ in range(take):
+            neg_len, _first, key = heapq.heappop(heap)
+            q = queues[key]
+            picked.append((key, q.pop(0)))
+        batch_idx = [idx for _, idx in picked]
+        batches_with_min.append((min(batch_idx), batch_idx))
+        for key, _idx in picked:
+            q = queues[key]
+            if q:
+                heapq.heappush(heap, (-len(q), q[0], key))
+
+    # untagged: 強制単一文書 or anchor_disjoint first-fit
+    forced_batches: List[Tuple[int, List[int]]] = []
+    anchor_batches: List[Dict[str, Any]] = []
+    for idx in untagged_idx:
+        e = passed[idx]
+        body = body_by_id.get(e.id, e.text)
+        anchors = set() if (e.sensitivity == "confidential" or _entry_has_media_meta(e)) else anchor_terms(body)
+        if e.sensitivity == "confidential" or _entry_has_media_meta(e) or not anchors:
+            forced_batches.append((idx, [idx]))
+            continue
+        placed = False
+        for b in anchor_batches:
+            if len(b["indices"]) < bs and anchors.isdisjoint(b["used"]):
+                b["indices"].append(idx)
+                b["used"].update(anchors)
+                placed = True
+                break
+        if not placed:
+            anchor_batches.append({"indices": [idx], "used": set(anchors)})
+    for b in anchor_batches:
+        inds = b["indices"]
+        batches_with_min.append((min(inds), inds))
+    for min_i, inds in forced_batches:
+        batches_with_min.append((min_i, inds))
+
+    batches_with_min.sort(key=lambda pair: pair[0])
+    batches = [[passed[idx] for idx in inds] for _, inds in batches_with_min]
+    return batches, {"untagged_packed_calls": len(forced_batches) + len(anchor_batches)}
+
+
 def _sort_cluster(
     sort_client: DecisionClient,
     items: Sequence[SortItem],
@@ -344,7 +464,7 @@ def curate_memory(
     include_media: str = "false",
     capabilities: Optional["ModelCapabilities"] = None,
     min_image_long_edge_px: int = 512,
-    curation_policy_mode: str = "conditional_v090",
+    curation_policy_mode: str = DEFAULT_CURATION_POLICY_MODE,
     conformal_alpha: float = 0.05,
     calibration_path: Optional[str] = None,
     cluster_linkage: str = "complete",
@@ -353,6 +473,12 @@ def curate_memory(
     tau_keep_clear: float = 0.65,
     max_cluster_size: int = 12,
     max_archive_risk: float = DEFAULT_MAX_ARCHIVE_RISK,
+    escalation_mode: str = DEFAULT_ESCALATION_MODE,
+    stage3_escalator: Any = None,
+    strict_privacy: bool = False,
+    stage2_batch_policy: Optional[str] = None,
+    alpha_split_s1: Optional[float] = None,
+    alpha_split_s2: Optional[float] = None,
 ) -> MemoryCurationResult:
     """記憶を整理し、適用可能なマニフェストを返す（非破壊）。
 
@@ -406,6 +532,15 @@ def curate_memory(
         raise ValueError(
             f"bad curation_policy_mode: {curation_policy_mode!r}. Choose from {CURATION_POLICY_MODES}."
         )
+    if escalation_mode not in ESCALATION_MODES:
+        raise ValueError(f"bad escalation_mode: {escalation_mode!r}. Choose from {ESCALATION_MODES}.")
+    if escalation_mode != "none" and curation_policy_mode != "conditional_v010":
+        raise ValueError("escalation_mode requires curation_policy_mode='conditional_v010'")
+    if escalation_mode != "none" and stage3_escalator is None:
+        raise ValueError(
+            "escalation_mode requires stage3_escalator (EscalationClient); configure "
+            "MEMORY_ESCALATION_PROVIDER or pass a client/callable."
+        )
     if cluster_linkage not in CLUSTER_LINKAGES:
         raise ValueError(f"bad cluster_linkage: {cluster_linkage!r}. Choose from {CLUSTER_LINKAGES}.")
     if not (0.0 < float(conformal_alpha) < 1.0):
@@ -418,7 +553,23 @@ def curate_memory(
         raise ValueError(f"tau_keep_clear must be in [0, 1]: {tau_keep_clear!r}")
     if int(max_cluster_size) < 1:
         raise ValueError(f"max_cluster_size must be >= 1: {max_cluster_size!r}")
-    conditional_mode = curation_policy_mode == "conditional_v090"
+    if not (0.0 <= float(max_archive_risk) <= 1.0):
+        raise ValueError(f"max_archive_risk must be in [0, 1]: {max_archive_risk!r}")
+    conditional_mode = curation_policy_mode in ("conditional_v090", "conditional_v010")
+    v010_mode = curation_policy_mode == "conditional_v010"
+    if stage2_batch_policy is None:
+        stage2_batch_policy = DEFAULT_STAGE2_BATCH_POLICY if v010_mode else "legacy_contiguous"
+    if stage2_batch_policy not in STAGE2_BATCH_POLICIES:
+        raise ValueError(
+            f"bad stage2_batch_policy: {stage2_batch_policy!r}. Choose from {STAGE2_BATCH_POLICIES}."
+        )
+    if not v010_mode and stage2_batch_policy != "legacy_contiguous":
+        raise ValueError("stage2_batch_policy other than legacy_contiguous requires conditional_v010")
+    if escalation_mode == "full_archive_alpha_split":
+        a1 = float(conformal_alpha) / 2.0 if alpha_split_s1 is None else float(alpha_split_s1)
+        a2 = float(conformal_alpha) - a1 if alpha_split_s2 is None else float(alpha_split_s2)
+        if not (0.0 < a1 < 1.0 and 0.0 < a2 < 1.0 and a1 + a2 <= float(conformal_alpha) + 1e-12):
+            raise ValueError("alpha_split_s1/alpha_split_s2 must be in (0,1) and sum <= alpha")
     if cluster_sim_threshold is None:
         cluster_sim_threshold = 0.28 if not conditional_mode else 0.50
     cluster_sim_threshold = float(cluster_sim_threshold)
@@ -537,11 +688,26 @@ def curate_memory(
     # Stage 2: 価値・機密ゲート（ローカル・任意で視覚 ContentPart 添付）
     kept: List[MemoryEntry] = []
     bs = min(10, max(1, batch_size))
-    effective_policy = (
-        DEFAULT_POLICY_V090 if (conditional_mode and policy == DEFAULT_POLICY) else policy
+    if v010_mode and policy == DEFAULT_POLICY:
+        effective_policy = DEFAULT_POLICY_V010
+    elif conditional_mode and policy == DEFAULT_POLICY:
+        effective_policy = DEFAULT_POLICY_V090
+    else:
+        effective_policy = policy
+    stage2_batches, stage2_batch_info = build_stage2_batches(
+        passed,
+        body_by_id,
+        batch_size=bs,
+        policy=stage2_batch_policy,
     )
-    for start in range(0, len(passed), bs):
-        batch = passed[start : start + bs]
+    stage2_max_docs_per_batch = max((len(b) for b in stage2_batches), default=0)
+    stage2_untagged_packed_calls = int(stage2_batch_info.get("untagged_packed_calls", 0))
+    stage2_question_template = (
+        STAGE2_QUESTION_V010 if v010_mode else (STAGE2_QUESTION_V090 if conditional_mode else None)
+    )
+    for batch in stage2_batches:
+        if not batch:
+            continue
         if used_local() >= max_api_calls:
             kept.extend(batch)
             continue
@@ -555,8 +721,8 @@ def curate_memory(
         state_input: Any = _state_with_media_parts(state, batch_parts) if batch_parts else state
         questions: Dict[str, Dict[str, Any]] = {}
         for i, e in enumerate(batch):
-            if conditional_mode:
-                q_instructions = STAGE2_QUESTION_V090.format(i=i, entry_id=e.id)
+            if stage2_question_template is not None:
+                q_instructions = stage2_question_template.format(i=i, entry_id=e.id)
             else:
                 q_instructions = (
                     f"Under the Policy, should Doc {i} ({e.id}) be KEPT in long-term memory "
@@ -572,9 +738,17 @@ def curate_memory(
         except Exception as exc:  # noqa: BLE001 - API 失敗は除外せず安全側で保留
             api_stage2_errors += 1
             stage2_error_ids.update(e.id for e in batch)
-            kept.extend(batch)
             for e in batch:
-                reasons[e.id] = f"Stage 2 API エラーのため保留（{type(exc).__name__}）"
+                decisions.append(
+                    ManifestDecision(
+                        e.id,
+                        "keep",
+                        reason=f"Stage 2 API error ({type(exc).__name__}); held for review",
+                        needs_review=True,
+                        hold_reason="stage2_api_error",
+                    )
+                )
+                reasons[e.id] = f"Stage 2 API エラーのため Stage 3/S2 へ渡さず保留（{type(exc).__name__}）"
             continue
         for i, e in enumerate(batch):
             p = _extract_noul(resp.answers.get(f"keep_{i}", {}))
@@ -604,29 +778,17 @@ def curate_memory(
             calibration_path=calibration_path,
             policy=effective_policy,
             max_archive_risk=float(max_archive_risk),
+            escalation_mode=escalation_mode,
+            stage3_escalator=stage3_escalator,
+            strict_privacy=bool(strict_privacy),
+            alpha_split_s1=alpha_split_s1,
+            alpha_split_s2=alpha_split_s2,
+            stage2_batch_policy=stage2_batch_policy,
+            allow_schema1_calibration=(not v010_mode),
+            curation_policy_mode=curation_policy_mode,
         )
         decisions.extend(cond_res["decisions"])
         reasons.update(cond_res["reasons"])
-        if stage2_error_ids:
-            by_id = {d.entry_id: d for d in decisions}
-            for eid in sorted(stage2_error_ids):
-                prev = by_id.get(eid)
-                new_dec = ManifestDecision(
-                    eid,
-                    "keep",
-                    reason="Stage 2 API error; held for review",
-                    relation=prev.relation if prev is not None else None,
-                    needs_review=True,
-                    hold_reason="relation_uncertain",
-                    supersession_score=prev.supersession_score if prev is not None else None,
-                    relation_probability=prev.relation_probability if prev is not None else None,
-                )
-                if prev is not None:
-                    decisions[decisions.index(prev)] = new_dec
-                else:
-                    decisions.append(new_dec)
-                by_id[eid] = new_dec
-                reasons[eid] = "Stage 2 API エラーのため自動処理せず保留"
         relation_records = list(cond_res["relation_records"])
         conformal_stats = dict(cond_res["conformal"])
         api_relation = int(cond_res["api_relation"])
@@ -681,6 +843,10 @@ def curate_memory(
             "media_duplicates": media_duplicates,
             "compressed_continuous_frames": compressed_continuous_frames,
             "curation_policy_mode": curation_policy_mode,
+            "stage2_policy_mode": curation_policy_mode,
+            "stage2_batch_policy": stage2_batch_policy,
+            "stage2_max_docs_per_batch": stage2_max_docs_per_batch,
+            "stage2_untagged_packed_calls": stage2_untagged_packed_calls,
             "cluster_linkage": cluster_linkage,
             "anchor_guard": True,
             "relation_probe_api_calls": api_relation,
@@ -688,6 +854,14 @@ def curate_memory(
             "stage2_api_errors": api_stage2_errors,
             "relation_probe_symmetric": bool(relation_probe_symmetric),
             "tau_keep_clear": float(tau_keep_clear),
+            "escalation_mode": escalation_mode,
+            "escalation_calls": int(cond_res.get("api_escalation", 0)),
+            "escalation_cleared_review": int(cond_res.get("escalation_cleared_review", 0)),
+            "escalation_errors": int(cond_res.get("escalation_errors", 0)),
+            "escalation_blocked_count": int(cond_res.get("escalation_blocked", 0)),
+            "escalation_budget_exhausted": bool(cond_res.get("escalation_budget_exhausted", False)),
+            "escalation_calibration_scope": conformal_stats.get("calibration_scope"),
+            "strict_privacy": bool(strict_privacy),
             "hold_review": hold_review_count,
             "kept_latest": kept_latest_count,
             "conditional_keep": conditional_keep_count,
@@ -928,9 +1102,21 @@ def curate_memory(
         "media_duplicates": media_duplicates,
         "compressed_continuous_frames": compressed_continuous_frames,
         "curation_policy_mode": curation_policy_mode,
+        "stage2_policy_mode": curation_policy_mode,
+        "stage2_batch_policy": stage2_batch_policy,
+        "stage2_max_docs_per_batch": stage2_max_docs_per_batch,
+        "stage2_untagged_packed_calls": stage2_untagged_packed_calls,
         "cluster_linkage": "legacy_single",
         "anchor_guard": False,
         "relation_probe_api_calls": 0,
+        "escalation_mode": "none",
+        "escalation_calls": 0,
+        "escalation_cleared_review": 0,
+        "escalation_errors": 0,
+        "escalation_blocked_count": 0,
+        "escalation_budget_exhausted": False,
+        "escalation_calibration_scope": None,
+        "strict_privacy": bool(strict_privacy),
         "hold_review": 0,
         "relation_counts": {
             "supersedes": 0,

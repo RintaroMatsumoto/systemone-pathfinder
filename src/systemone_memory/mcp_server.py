@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""systemone-memory の MCP stdio サーバー（5 ツール、TDQS 6 次元準拠、v0.9.1）。
+"""systemone-memory の MCP stdio サーバー（5 ツール、TDQS 6 次元準拠、v0.10.0）。
 
 - curate_memory    : 記憶ディレクトリを条件対応で整理し、監査可能なマニフェストを返す（dry_run 既定）
 - memory_calibrate : 確認済みラベルから校正 JSON を生成・検証（または確認シート出力、dry_run 既定）
@@ -19,10 +19,15 @@ from typing import Any, Dict, List, Optional
 
 from .calibrate import calibrate_memory_gate, extract_review_template
 from .conditional import (
+    CALIBRATION_SCOPES,
     CLUSTER_LINKAGES,
     CURATION_POLICY_MODES,
+    DEFAULT_CURATION_POLICY_MODE,
     DEFAULT_MAX_ARCHIVE_RISK,
+    DEFAULT_POLICY_V010,
     DEFAULT_POLICY_V090,
+    ESCALATION_MODES,
+    STAGE2_BATCH_POLICIES,
     client_model_name,
 )
 from .curate import (
@@ -33,11 +38,12 @@ from .curate import (
     curate_memory,
     format_memory_curation_ux,
 )
+from .escalation import create_escalator_from_env, read_strict_privacy_env
 from .loaders import load_directory_entries
 from .store import FileMemoryStore, purge
 
 MCP_PROTOCOL_VERSION = "2024-11-05"
-SERVER_INFO = {"name": "systemone-memory", "version": "0.9.1"}
+SERVER_INFO = {"name": "systemone-memory", "version": "0.10.0"}
 
 TOOLS_SCHEMA: List[Dict[str, Any]] = [
     {
@@ -46,23 +52,29 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
             "Purpose: curate an agent memory directory (text logs and optional PNG/PDF frames) by deduplicating, "
             "filtering noise/confidential items locally, and distinguishing true revisions from conditional coexistence "
             "and temporary overrides via System 1 relation probes plus asymmetric Conformal Selective Archiving "
-            "(with monotone safety floor max_archive_risk=0.50; L0 fails closed to hold_review when uncalibrated). "
+            "(safety floor max_archive_risk=0.50; L0 fails closed to hold_review when uncalibrated). v0.10 default "
+            "conditional_v010 isolates Stage 2 filtering from old/new revision decisions and supports optional "
+            "Hybrid Conformal Escalation to a System 2 client (keep_only: clear review only with zero new archives; "
+            "full_archive_calibrated: E2E single recalibration; full_archive_alpha_split: research alpha-split). "
             "Use memory_calibrate to build a calibration JSON from reviewed labels, and curate_for_rag for corporate docs. "
-            "Inputs: directory, optional policy (auto-selects mode-appropriate default when omitted), recursive, max_files, "
-            "store_dir, dry_run (default true), temporal_mode, temporal_prior_weight, include_media ('auto'|'true'|'false'), "
-            "curation_policy_mode ('conditional_v090' default | 'legacy_v080'), conformal_alpha (default 0.05), "
-            "max_archive_risk (default 0.50 safety floor), calibration_path, cluster_linkage ('complete' default), "
-            "and relation_probe_symmetric (default true). "
-            "Outputs: JSON with plain-language 4-category ux_summary, dry_run, stats (conformal/relation_counts/hold_review), "
-            "manifest, reasons, next_step_hint, and applied (only when store_dir is set and dry_run=false). "
-            "Constraints: dry_run=true by default; never mutates source files; reversible with undo_memory; "
-            "uncalibrated L0 or mismatched fingerprint produces zero auto-archives (keep + needs_review=true). "
-            "Errors: missing directory, invalid parameters, or malformed/mismatched-alpha calibration file raises ValueError; "
-            "stale store revision raises StaleRevisionError. "
-            "Example: {\"directory\":\"./memory\",\"curation_policy_mode\":\"conditional_v090\","
-            "\"conformal_alpha\":0.05,\"max_archive_risk\":0.5,\"dry_run\":true}."
+            "Inputs: directory, optional policy (auto-selects mode default), recursive, max_files, store_dir, dry_run "
+            "(default true), temporal_mode, temporal_prior_weight, include_media ('auto'|'true'|'false'), "
+            "curation_policy_mode (default 'conditional_v010' | 'conditional_v090' | 'legacy_v080'), stage2_batch_policy "
+            "('topic_disjoint' default for v010 | 'single_document' | 'legacy_contiguous'), escalation_mode "
+            "('none' default | 'keep_only' | 'full_archive_calibrated' | 'full_archive_alpha_split'), strict_privacy "
+            "(default false; blocks non-local S2 with fail-closed hold), conformal_alpha (default 0.05), max_archive_risk "
+            "(default 0.50), calibration_path, cluster_linkage ('complete' default), and relation_probe_symmetric. "
+            "Outputs: JSON with plain-language 4-category ux_summary, dry_run, stats (conformal/relation_counts/"
+            "hold_review/escalation_calls), manifest with escalation audit metadata, reasons, next_step_hint, and "
+            "applied (only when store_dir is set and dry_run=false). "
+            "Constraints: dry_run=true by default; never mutates source files; reversible with undo_memory; uncalibrated "
+            "L0 or scope/hash mismatch produces zero auto-archives; confidential items are never sent to cloud S2. "
+            "Errors: missing directory, invalid parameters, missing escalator config, or malformed calibration file "
+            "raises ValueError; stale store revision raises StaleRevisionError. "
+            "Example: {\"directory\":\"./memory\",\"curation_policy_mode\":\"conditional_v010\","
+            "\"escalation_mode\":\"none\",\"conformal_alpha\":0.05,\"max_archive_risk\":0.5,\"dry_run\":true}."
         ),
-        "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": False, "openWorldHint": False},
+        "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": False, "openWorldHint": True},
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -109,11 +121,39 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
                     "type": "string",
                     "enum": list(CURATION_POLICY_MODES),
                     "description": (
-                        "v0.9.0 conditional_v090 (default) uses the duration-unbiased Stage 2 policy, "
-                        "complete-linkage + anchor-guarded clustering, relation probes, and conformal "
-                        "selective archiving. legacy_v080 reproduces v0.8.0 behavior for baselines/regression."
+                        "v0.10.0 conditional_v010 (default) purifies Stage 2 (keeps old and new business records) "
+                        "with topic-disjoint batching; conditional_v090 reproduces v0.9 Stage 2 for regression; "
+                        "legacy_v080 reproduces v0.8.0."
                     ),
-                    "default": "conditional_v090",
+                    "default": DEFAULT_CURATION_POLICY_MODE,
+                },
+                "stage2_batch_policy": {
+                    "type": "string",
+                    "enum": list(STAGE2_BATCH_POLICIES),
+                    "description": (
+                        "Stage 2 batch schedule for conditional_v010: topic_disjoint (default; never co-batches "
+                        "same-topic docs; untagged normal text uses anchor-disjoint packing), single_document "
+                        "(research ablation), or legacy_contiguous (v0.9 reproduction; default for old modes)."
+                    ),
+                },
+                "escalation_mode": {
+                    "type": "string",
+                    "enum": list(ESCALATION_MODES),
+                    "description": (
+                        "Optional System 2 escalation (default none): keep_only clears review on held items with "
+                        "zero new archives and reuses S1 calibration; full_archive_calibrated uses E2E single "
+                        "recalibration (requires hybrid_e2e_single calibration); full_archive_alpha_split is a "
+                        "research alpha-split control (requires hybrid_alpha_split calibration)."
+                    ),
+                    "default": "none",
+                },
+                "strict_privacy": {
+                    "type": "boolean",
+                    "description": (
+                        "If true, never call a non-local System 2 escalator; held items stay keep+needs_review "
+                        "(fail-closed). Confidential items are never sent to cloud S2 even when false."
+                    ),
+                    "default": False,
                 },
                 "conformal_alpha": {
                     "type": "number",
@@ -168,18 +208,23 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
     {
         "name": "memory_calibrate",
         "description": (
-            "Purpose: build and validate a local Conformal calibration JSON (schema_version='1' with auto-stamped "
-            "scoring_spec_hash) for curate_memory from human-reviewed labels, or export a blank review-label sheet "
-            "from an L0 curate_memory manifest. Use gate_calibrate for approval gate bundles instead. "
-            "Inputs: optional manifest_path (saved curate_memory output), labels/labels_path ([{id, still_valid}]), "
-            "records/records_path ([{id, risk_score, still_valid}]), alpha (default 0.05; requires >= 19 labeled items), "
-            "max_archive_risk (default 0.50 safety floor), export_template (true to return/save a blank review sheet), "
-            "out_path (file path to write when dry_run=false), and dry_run (default true). "
-            "Outputs: JSON with dry_run, written, calibrated, n_cal, n_min_required, samples_needed, "
-            "effective_threshold_lambda, scoring_spec_hash, ux_summary, and next_step_hint. "
+            "Purpose: build and validate a local calibration JSON (schema_version='2' with calibration_scope and "
+            "auto-stamped scoring_spec_hash) for curate_memory from human-reviewed labels, or export a blank review-label "
+            "sheet from an L0 curate_memory manifest. Use gate_calibrate for approval gate bundles instead. "
+            "Inputs: optional manifest_path (saved curate_memory output), calibration_scope ('s1_single' | "
+            "'hybrid_e2e_single' | 'hybrid_alpha_split'; omit to infer from manifest), labels/labels_path "
+            "([{id, still_valid}]), records/records_path ([{id, risk_score, still_valid}]), alpha (default 0.05), "
+            "alpha_s1/alpha_s2 and split_seed (hybrid_alpha_split research control), max_archive_risk (default 0.50 "
+            "safety floor), export_template (true to return/save a blank review sheet), out_path (written only when "
+            "dry_run=false), and dry_run (default true). "
+            "Outputs: JSON with dry_run, written, calibrated, calibration_scope, escalation_mode, n_cal, n_min_required, "
+            "samples_needed, effective_threshold_lambda, threshold_lambda_s1/s2, branch2_disabled, scoring_spec_hash, "
+            "ux_summary, and next_step_hint. "
             "Constraints: fail-closed when n_cal < n_min(alpha) or threshold is inadmissible (writes nothing); "
+            "hybrid_alpha_split is a research alpha-split control and fails closed if Cal_2 held samples are insufficient; "
             "dry_run=true by default; no network calls. "
-            "Errors: missing input files, out-of-range alpha/scores, or missing out_path when dry_run=false raises ValueError. "
+            "Errors: missing input files, out-of-range alpha/scores, missing split metadata, or missing out_path when "
+            "dry_run=false raises ValueError. "
             "Example: {\"manifest_path\":\"./manifest.json\",\"labels_path\":\"./review_labels.json\","
             "\"out_path\":\"./memory_calibration.json\",\"dry_run\":true}."
         ),
@@ -201,9 +246,31 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
                 },
                 "records_path": {"type": "string", "description": "Path to JSON/JSONL file of scored calibration records."},
                 "alpha": {"type": "number", "description": "Target marginal FAR upper bound alpha in (0,1); default 0.05.", "default": 0.05},
+                "alpha_s1": {
+                    "type": "number",
+                    "description": "hybrid_alpha_split research control: S1 branch alpha (default alpha/2; must satisfy alpha_s1+alpha_s2<=alpha).",
+                },
+                "alpha_s2": {
+                    "type": "number",
+                    "description": "hybrid_alpha_split research control: S2 branch alpha (default alpha-alpha_s1).",
+                },
+                "split_seed": {
+                    "type": "integer",
+                    "description": "hybrid_alpha_split deterministic cluster-level Cal_1/Cal_2 split seed (default 0).",
+                    "default": 0,
+                },
+                "calibration_scope": {
+                    "type": "string",
+                    "enum": list(CALIBRATION_SCOPES),
+                    "description": (
+                        "Calibration scope: s1_single (S1 calibration reusable by none/keep_only), hybrid_e2e_single "
+                        "(full_archive_calibrated only), or hybrid_alpha_split (full_archive_alpha_split research "
+                        "only). Omit to infer from the manifest."
+                    ),
+                },
                 "max_archive_risk": {
                     "type": "number",
-                    "description": "Monotone safety floor ceiling min(lambda, max_archive_risk) in [0,1]; default 0.50.",
+                    "description": "Monotone safety floor ceiling min(lambda, max_archive_risk) in [0,1]; default 0.50. For hybrid_alpha_split this is also the bound routing_floor.",
                     "default": DEFAULT_MAX_ARCHIVE_RISK,
                 },
                 "export_template": {
@@ -342,14 +409,20 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: Optional[Any] = None
                 "ux_summary": f"記憶の対象ファイルが見つかりませんでした: {directory}",
                 "manifest": [],
             }
-        mode = str(arguments.get("curation_policy_mode", "conditional_v090"))
+        mode = str(arguments.get("curation_policy_mode", DEFAULT_CURATION_POLICY_MODE))
         raw_policy = arguments.get("policy")
-        policy_used = (
-            str(raw_policy)
-            if raw_policy is not None
-            else (DEFAULT_POLICY if mode == "legacy_v080" else DEFAULT_POLICY_V090)
-        )
+        if raw_policy is not None:
+            policy_used = str(raw_policy)
+        elif mode == "legacy_v080":
+            policy_used = DEFAULT_POLICY
+        elif mode == "conditional_v010":
+            policy_used = DEFAULT_POLICY_V010
+        else:
+            policy_used = DEFAULT_POLICY_V090
         calibration_path = arguments.get("calibration_path")
+        escalation_mode = str(arguments.get("escalation_mode", "none"))
+        escalator = create_escalator_from_env() if escalation_mode != "none" else None
+        strict_privacy = bool(arguments.get("strict_privacy", False)) or read_strict_privacy_env()
         res = curate_memory(
             _client(cfg),
             entries,
@@ -364,6 +437,10 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: Optional[Any] = None
             cluster_linkage=str(arguments.get("cluster_linkage", "complete")),
             relation_probe_symmetric=bool(arguments.get("relation_probe_symmetric", True)),
             max_archive_risk=float(arguments.get("max_archive_risk", DEFAULT_MAX_ARCHIVE_RISK)),
+            escalation_mode=escalation_mode,
+            stage3_escalator=escalator,
+            strict_privacy=strict_privacy,
+            stage2_batch_policy=arguments.get("stage2_batch_policy"),
         )
         res.stats.update(
             {
@@ -465,6 +542,10 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: Optional[Any] = None
             decider_model=decider_model,
             out_path=out_path,
             apply=not is_dry,
+            calibration_scope=arguments.get("calibration_scope"),
+            alpha_s1=arguments.get("alpha_s1"),
+            alpha_s2=arguments.get("alpha_s2"),
+            split_seed=int(arguments.get("split_seed", 0) or 0),
         )
 
     if name == "memory_manifest":

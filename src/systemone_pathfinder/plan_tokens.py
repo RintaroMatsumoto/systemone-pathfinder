@@ -137,7 +137,9 @@ class _TokenRecord:
 
 # プロセス内秘密鍵（32 バイト）。永続化・出力・ログ出力は一切しない。
 _SECRET_KEY: bytes = secrets.token_bytes(32)
-_STORE_LOCK = threading.Lock()
+# RLock: helper が同一スレッド内で入れ子にロック取得しても自己デッドロックしない。
+# 保護範囲は単一 Python プロセス内のスレッド間のみ（マルチプロセスは対象外）。
+_STORE_LOCK = threading.RLock()
 _ISSUED: Dict[str, _TokenRecord] = {}
 
 
@@ -343,6 +345,36 @@ def _decode_verified_payload(token: Any) -> Dict[str, Any]:
     return decoded
 
 
+def _validate_record_locked(
+    decoded: Mapping[str, Any],
+    *,
+    token_digest: str,
+    now_epoch: float,
+) -> _TokenRecord:
+    """RLock 保持中にストア照合・ハッシュ・期限・未消費を検証する。"""
+    nonce = str(decoded["nonce"])
+    record = _ISSUED.get(nonce)
+    if record is None:
+        raise PlanTokenError(TOKEN_INVALID, "Unknown or unissued plan_token.")
+    if not hmac.compare_digest(record.token_digest, token_digest):
+        raise PlanTokenError(TOKEN_INVALID, "plan_token does not match the issued token.")
+    if str(decoded["plan_id"]) != record.plan_id:
+        raise PlanTokenError(TOKEN_INVALID, "plan_token plan_id mismatch.")
+    if not hmac.compare_digest(compute_plan_hash(decoded), record.plan_hash):
+        raise PlanTokenError(TOKEN_INVALID, "plan_token plan_hash mismatch.")
+    if now_epoch >= float(record.expires_at_epoch):
+        raise PlanTokenError(
+            TOKEN_EXPIRED,
+            "plan_token has expired; run triage_files(apply=false) again for a new preview.",
+        )
+    if record.consumed_at_epoch is not None:
+        raise PlanTokenError(
+            TOKEN_REUSED,
+            "plan_token has already been used; preview again for a new single-use token.",
+        )
+    return record
+
+
 def _lookup_and_check(
     token: str,
     *,
@@ -350,29 +382,9 @@ def _lookup_and_check(
 ) -> tuple[Dict[str, Any], _TokenRecord]:
     """署名・ストア・期限・未消費を検証して payload とレコードを返す。"""
     decoded = _decode_verified_payload(token)
-    nonce = str(decoded["nonce"])
     token_digest = hashlib.sha256(token.encode("utf-8")).hexdigest()
     with _STORE_LOCK:
-        record = _ISSUED.get(nonce)
-        if record is None:
-            raise PlanTokenError(TOKEN_INVALID, "Unknown or unissued plan_token.")
-        if not hmac.compare_digest(record.token_digest, token_digest):
-            raise PlanTokenError(TOKEN_INVALID, "plan_token does not match the issued token.")
-        if str(decoded["plan_id"]) != record.plan_id:
-            raise PlanTokenError(TOKEN_INVALID, "plan_token plan_id mismatch.")
-        computed_hash = compute_plan_hash(decoded)
-        if not hmac.compare_digest(computed_hash, record.plan_hash):
-            raise PlanTokenError(TOKEN_INVALID, "plan_token plan_hash mismatch.")
-        if now_epoch >= float(record.expires_at_epoch):
-            raise PlanTokenError(
-                TOKEN_EXPIRED,
-                "plan_token has expired; run triage_files(apply=false) again for a new preview.",
-            )
-        if record.consumed_at_epoch is not None:
-            raise PlanTokenError(
-                TOKEN_REUSED,
-                "plan_token has already been used; preview again for a new single-use token.",
-            )
+        record = _validate_record_locked(decoded, token_digest=token_digest, now_epoch=now_epoch)
     return decoded, record
 
 
@@ -410,37 +422,17 @@ def verify_plan_token(token: Any, *, now: Optional[float] = None) -> PlanTokenPa
 def consume_plan_token(token: Any, *, now: Optional[float] = None) -> PlanTokenPayload:
     """トークンを原子的に単回消費し、ペイロードを返す。
 
-    検証から消費までを同一ロック内で再確認するため、並行適用でも 2 回成功しない。
-
-    Raises:
-        PlanTokenError: TOKEN_REQUIRED / TOKEN_INVALID / TOKEN_EXPIRED / TOKEN_REUSED。
+    検証から消費までを同一 RLock 内の単一クリティカルセクションで再確認・更新するため、
+    並行適用でも 2 回成功しない（単一プロセス内スレッド保証）。
     """
     if not isinstance(token, str) or not token.strip():
         raise PlanTokenError(TOKEN_REQUIRED, "plan_token is required.")
     now_epoch = time.time() if now is None else float(now)
     decoded = _decode_verified_payload(token)
-    nonce = str(decoded["nonce"])
     token_digest = hashlib.sha256(token.encode("utf-8")).hexdigest()
     with _STORE_LOCK:
-        record = _ISSUED.get(nonce)
-        if record is None:
-            raise PlanTokenError(TOKEN_INVALID, "Unknown or unissued plan_token.")
-        if not hmac.compare_digest(record.token_digest, token_digest):
-            raise PlanTokenError(TOKEN_INVALID, "plan_token does not match the issued token.")
-        if str(decoded["plan_id"]) != record.plan_id:
-            raise PlanTokenError(TOKEN_INVALID, "plan_token plan_id mismatch.")
-        if not hmac.compare_digest(compute_plan_hash(decoded), record.plan_hash):
-            raise PlanTokenError(TOKEN_INVALID, "plan_token plan_hash mismatch.")
-        if now_epoch >= float(record.expires_at_epoch):
-            raise PlanTokenError(
-                TOKEN_EXPIRED,
-                "plan_token has expired; run triage_files(apply=false) again for a new preview.",
-            )
-        if record.consumed_at_epoch is not None:
-            raise PlanTokenError(
-                TOKEN_REUSED,
-                "plan_token has already been used; preview again for a new single-use token.",
-            )
+        record = _validate_record_locked(decoded, token_digest=token_digest, now_epoch=now_epoch)
+        # 原子的 claim の線形化点: 確認と consumed_at_epoch 更新を同一 RLock 内で行う。
         record.consumed_at_epoch = now_epoch
     return _payload_from_dict(decoded)
 

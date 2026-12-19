@@ -31,7 +31,7 @@ from .ops import (
 )
 
 MCP_PROTOCOL_VERSION = "2024-11-05"
-SERVER_INFO = {"name": "systemone-gate", "version": "0.9.1"}
+SERVER_INFO = {"name": "systemone-gate", "version": "0.10.0"}
 
 TOOLS_SCHEMA: List[Dict[str, Any]] = [
     {

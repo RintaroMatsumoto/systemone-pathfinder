@@ -1,4 +1,4 @@
-# User Manual — System 1 Pathfinder (`v0.9.1`)
+# User Manual — System 1 Pathfinder (`v0.10.0`)
 
 **System 1 Pathfinder** is a zero-dependency Python library, unified CLI (`sys1` with `find/sort/triage/curate/undo/memory/gate/doctor/mcp`, plus backward-compatible `sys1-*` commands), 4 harmonized Agent Skills, and a unified **21-tool MCP stdio gateway** (`sys1 mcp`) powered by calibrated **System 1 decision models**—with zero Vector DBs, zero external runtime dependencies, and uniform **dry-run-by-default + Undo** safety.
 
@@ -106,22 +106,30 @@ sys1-curate --dir ./company_docs --recursive --include-media auto --out-manifest
 - MCP `triage_files(apply=true)` returns `UNPREVIEWED_APPLY_DISABLED` by default; opt in explicitly with `SYS1_ALLOW_UNPREVIEWED_APPLY=1` for automation (CLI `sys1-triage --apply` goes through the same fingerprint/token/undo path as an explicit human action).
 - **Guaranteed by the MCP contract**: Plan Integrity, anti-substitution, Open-Set rejection, replay prevention, preview-to-apply file/symlink TOCTOU detection, zero-call apply, and 1-command Undo.
 - **Not guaranteed by MCP alone**: the token is not cryptographic proof of human consent (host MCP Elicitation / approval UI must confirm with the user), and direct shell moves (`mv` / `Move-Item`) require OS permission separation or workspace snapshots to prevent.
+- **Harness-side `mv` / `Move-Item` deny example (v0.10.0, first line of defense)**: Claude Code `.claude/settings.json` can use `"permissions": {"deny": ["Bash(mv:*)", "Bash(mv *)", "Bash(Move-Item:*)", "Bash(Move-Item *)"]}`; OpenCode `opencode.json` can use `"permission": {"bash": {"mv *": "deny", "Move-Item *": "deny", "move *": "deny"}}` (verify key names and pattern syntax against your harness version's official docs). This is only a first-line guard against non-adversarial shortcuts: shell aliases/functions/wrappers, full-path binaries, `cmd /c move`, `python -c` or scripted `shutil.move`, `git mv`, symlinks, harness-config edits, or another shell can bypass it. True physical rollback / unauthorized-side-effect prevention requires OS permission separation or workspace snapshots (Phase C Tier 2/3); do not call it "always safe".
 
 ### C. Condition-Aware Sleep-Time Memory Hygiene, Calibration & DAG Purge
 ```bash
 # 1. Non-destructive preview first (even with --store, nothing is mutated without --apply)
-#    Default is conditional_v090; uncalibrated L0 holds all candidates safely for review
+#    Default is conditional_v010 (Stage 2 purification + topic_disjoint/anchor_disjoint);
+#    uncalibrated L0 holds all candidates safely for review
 sys1 memory curate --dir ./agent_memory --include-media auto --store ./memory_store --out-manifest ./manifest.json
 
 # 2. L0 -> L1 calibration: export a review sheet, fill still_valid (true=keep, false=stale) on >= 19 items, then calibrate
 sys1 memory calibrate --manifest ./manifest.json --template-out ./review_labels.json
 sys1 memory calibrate --manifest ./manifest.json --labels ./review_labels.json --out ./calibration.json
-sys1 memory calibrate --manifest ./manifest.json --labels ./review_labels.json --out ./calibration.json --apply
+sys1 memory calibrate --manifest ./manifest.json --labels ./review_labels.json --scope s1_single --out ./calibration.json --apply
 
 # 3. Apply with calibration (max_archive_risk=0.50 safety floor active by default; reversible with undo)
 sys1 memory manifest --path ./manifest.json
 sys1 memory curate --dir ./agent_memory --calibration ./calibration.json --include-media auto --store ./memory_store --apply
 sys1 memory undo --store ./memory_store
+
+# 3'. Optional Hybrid Escalation (default escalation_mode=none; example: Keep-Only clears review with zero new archives)
+#     Configure System 2 through MEMORY_ESCALATION_* (systemone / gemini_decision / mock / gemini_generate / openai_compat)
+sys1 memory curate --dir ./agent_memory --calibration ./calibration.json --escalation-mode keep_only --strict-privacy --store ./memory_store
+#     Full-Archive E2E uses dedicated E2E calibration (--scope hybrid_e2e_single); never reuse S1 thresholds
+sys1 memory calibrate --manifest ./e2e_manifest.json --labels ./e2e_labels.json --scope hybrid_e2e_single --out ./e2e_calibration.json --apply
 
 # 4. Irreversible physical purge of a sensitive entry + all derived_from descendants
 sys1 memory purge --store ./memory_store --entry-id screen_secret_001 --dry-run --json
@@ -142,6 +150,9 @@ sys1 memory purge --store ./memory_store --entry-id screen_secret_001 --apply --
 **Honest limits**
 
 - The guarantee is a marginal false-archive rate <= alpha under the assumption that calibration and evaluation units are exchangeable. It does not guarantee per-category/per-condition safety, post-distribution-shift safety, or "100% safe".
+- **Stage 2 and Escalation responsibilities (v0.10.0)**: default `conditional_v010` Stage 2 rejects only junk, blank templates, chit-chat, non-business filler, and strictly confidential records; business facts/rules pass to Stage 3 whether old or new. Same-topic documents never share a batch; untagged normal text is greedily anchor-disjoint packed, while confidential/media/empty-anchor items stay single-document. Stage 2 API-error items are held with `hold_reason="stage2_api_error"` and never sent to System 2.
+- **Hybrid Escalation modes**: `none` (default) / `keep_only` (clears review on S1-held items with zero new archives and reuses S1 calibration) / `full_archive_calibrated` (requires dedicated E2E calibration `calibration_scope="hybrid_e2e_single"`) plus research-only `full_archive_alpha_split`. `stage3_escalator` uses the dedicated `EscalationClient` protocol (`escalate(request)->EscalationResponse`, `model_name`, `local_only`), not raw `DecisionClient`: generation JSON adapters (`gemini_generate` / `openai_compat` / custom callable) and `DecisionClientEscalatorAdapter` (`systemone` / `gemini_decision` / `mock`). Calibration scope compatibility is checked through `calibration_scope` (`s1_single` allowed for none/keep_only; `hybrid_e2e_single` only for E2E; `hybrid_alpha_split` only for split), never raw `escalation_mode`.
+- **Confidentiality / strict_privacy**: any cluster containing `sensitivity="confidential"` is never sent to cloud System 2 and is held with `confidential_escalation_blocked`. With `--strict-privacy` (or `MEMORY_ESCALATION_STRICT_PRIVACY=1`), all non-local S2 calls are disabled and held with `strict_privacy_escalation_blocked` (local-only S2 remains allowed).
 - Even when calibrated, the default monotone safety floor `--max-archive-risk 0.50` (effective threshold `min(lambda, 0.50)`) blocks auto-archiving below 50% supersession probability (`hold_reason="safety_floor_exceeded"`) while preserving marginal `FAR <= alpha`.
 - Zero confidential cloud egress requires a local-only decider (`decider.local_only == true` via `sys1_capabilities`). With a cloud model, confidential protection depends on separate local guards and operational settings.
 - With no calibration file, fewer than `n_min(alpha)` calibration samples (19 for alpha=0.05), a scoring fingerprint mismatch, or an inadmissible threshold, no automatic archive is performed: all candidates remain `keep` + needs-review (safe hold).
@@ -208,5 +219,6 @@ Register **one** MCP server in Claude Code, Cursor, OpenCode, or Antigravity (CL
 
 - **`sys1` command not found**: Ensure Python's `Scripts/` (Windows) or `bin/` (macOS/Linux) is on `PATH`, or run `python -m systemone_pathfinder.sys1_cli doctor`.
 - **`gate_evaluate` always returns `DEFER`**: Inspect `ux_summary` and `reasons`—common causes are `live=false` without `answers`, uncalibrated L0/L1 bundle (`run gate_calibrate` with >= `n_min(alpha)` labeled samples), unsupported attachment modality, or cloud decider blocked by `strict_privacy`.
-- **`curate_memory` holds every candidate for review (0 auto-archives)**: Expected fail-closed L0 behavior before calibration. Export a review sheet via `sys1 memory calibrate --manifest ./manifest.json --template-out ./review_labels.json` (or MCP `memory_calibrate(export_template=true)`), label >= 19 items (`still_valid: true|false`), and generate `calibration.json` with `memory_calibrate`.
+- **`curate_memory` holds every candidate for review (0 auto-archives)**: Expected fail-closed L0 behavior before calibration. Export a review sheet via `sys1 memory calibrate --manifest ./manifest.json --template-out ./review_labels.json` (or MCP `memory_calibrate(export_template=true)`), label >= 19 items (`still_valid: true|false`), and generate schema v2 `calibration.json` (with `calibration_scope`) via `memory_calibrate`. v0.9 calibration files are not auto-migrated to v010; recalibrate under v010 or explicitly use `--policy-mode conditional_v090` for reproduction only.
+- **Escalation is enabled but review is not reduced / raises an error**: default is `escalation_mode="none"`. `keep_only` / `full_archive_calibrated` require `MEMORY_ESCALATION_PROVIDER` (`systemone` / `gemini_decision` / `mock` / `gemini_generate` / `openai_compat`) or a Python `stage3_escalator` implementing `EscalationClient`. `full_archive_calibrated` requires dedicated `hybrid_e2e_single` calibration; reusing S1 calibration fails closed to L0. Confidential/strict_privacy blocks are intentional safety behavior.
 - **High false-rejection with `--sprt` on text search**: Remove `--sprt` when exhaustive backtracking is required on positive targets; for visual search, `sprt_leaf_only=True` is enabled automatically.

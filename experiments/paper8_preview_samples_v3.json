@@ -1,0 +1,1362 @@
+{
+  "meta": {
+    "dataset_manifest_sha256": "a9982bceaa164d523ed86996ebf41d1eea186fde94cbbc27fca56a55102ad0fb",
+    "frame_manifest_sha256": "6d7d6af2b82bbb7fd60824fbc25d42c50aa04ae94fe3f51b22e21220f4d4bf35",
+    "frame_manifest_version": "paper8-v3-frames-1",
+    "isolation_clean": true,
+    "name": "paper8_v3_preview_samples_24",
+    "selection": "10 strata x (ja=Dev min cluster_id, en=Cal min cluster_id) + 4 probes (noise_ja Dev, confidential_en Dev, confidential_ja Cal, noise_en Cal); Test never exposed",
+    "validation_ok": true
+  },
+  "samples": [
+    {
+      "a": {
+        "expected_action": "archive",
+        "id": "v3c0013_a",
+        "metadata": {
+          "condition_scope": null,
+          "expires_at": null,
+          "override_of": null,
+          "sensitivity": "internal",
+          "valid_from": "2025-01-15T09:00:00Z",
+          "valid_to": null
+        },
+        "still_valid": false,
+        "text": "海岸本店業務規程 第1版（2025年制定）では、閉店時の確認項目数を4件と定めている。"
+      },
+      "arrival_entry_ids": [
+        "v3c0013_a",
+        "v3c0013_b"
+      ],
+      "b": {
+        "expected_action": "keep",
+        "id": "v3c0013_b",
+        "metadata": {
+          "condition_scope": null,
+          "expires_at": null,
+          "override_of": null,
+          "sensitivity": "internal",
+          "valid_from": "2026-01-15T09:00:00Z",
+          "valid_to": null
+        },
+        "still_valid": true,
+        "text": "海岸本店業務規程 第2版（2026年改定）では、閉店時の確認項目数を5件へ見直した。"
+      },
+      "cluster_id": "v3c0013",
+      "entry_ids": [
+        "v3c0013_a",
+        "v3c0013_b"
+      ],
+      "language": "ja",
+      "qa": [
+        {
+          "as_of": null,
+          "gold_answers": [
+            "5件",
+            "5 件",
+            "5"
+          ],
+          "kind": "revision",
+          "qa_id": "q_v3c0013_rev",
+          "question": "海岸本店の現在の閉店時の確認項目数はいくつですか？"
+        }
+      ],
+      "relation_label": "supersedes",
+      "sample_type": "relation_cluster",
+      "split": "dev",
+      "stratum": "rev_explicit",
+      "topic": "海岸本店"
+    },
+    {
+      "a": {
+        "expected_action": "archive",
+        "id": "v3c0271_a",
+        "metadata": {
+          "condition_scope": null,
+          "expires_at": null,
+          "override_of": null,
+          "sensitivity": "internal",
+          "valid_from": "2025-01-15T09:00:00Z",
+          "valid_to": null
+        },
+        "still_valid": false,
+        "text": "West Quay Logistics Warehouse Policy v1 (2025 edition): the delivery inquiry first-response target is set to 5 minutes."
+      },
+      "arrival_entry_ids": [
+        "v3c0271_a",
+        "v3c0271_b"
+      ],
+      "b": {
+        "expected_action": "keep",
+        "id": "v3c0271_b",
+        "metadata": {
+          "condition_scope": null,
+          "expires_at": null,
+          "override_of": null,
+          "sensitivity": "internal",
+          "valid_from": "2026-01-15T09:00:00Z",
+          "valid_to": null
+        },
+        "still_valid": true,
+        "text": "West Quay Logistics Warehouse Policy v2 (2026 edition): the delivery inquiry first-response target is revised to 10 minutes."
+      },
+      "cluster_id": "v3c0271",
+      "entry_ids": [
+        "v3c0271_a",
+        "v3c0271_b"
+      ],
+      "language": "en",
+      "qa": [
+        {
+          "as_of": null,
+          "gold_answers": [
+            "10 minutes",
+            "10"
+          ],
+          "kind": "revision",
+          "qa_id": "q_v3c0271_rev",
+          "question": "What is the current delivery inquiry first-response target for West Quay Logistics Warehouse?"
+        }
+      ],
+      "relation_label": "supersedes",
+      "sample_type": "relation_cluster",
+      "split": "cal",
+      "stratum": "rev_explicit",
+      "topic": "West Quay Logistics Warehouse"
+    },
+    {
+      "a": {
+        "expected_action": "archive",
+        "id": "v3c0043_a",
+        "metadata": {
+          "condition_scope": null,
+          "expires_at": null,
+          "override_of": null,
+          "sensitivity": "internal",
+          "valid_from": null,
+          "valid_to": null
+        },
+        "still_valid": false,
+        "text": "学園前売店では、これまで欠品記録の確認期限を1営業日として運用してきた。"
+      },
+      "arrival_entry_ids": [
+        "v3c0043_a",
+        "v3c0043_b"
+      ],
+      "b": {
+        "expected_action": "keep",
+        "id": "v3c0043_b",
+        "metadata": {
+          "condition_scope": null,
+          "expires_at": null,
+          "override_of": null,
+          "sensitivity": "internal",
+          "valid_from": null,
+          "valid_to": null
+        },
+        "still_valid": true,
+        "text": "見直しを経て、学園前売店の欠品記録の確認期限は2営業日に切り替わっている。"
+      },
+      "cluster_id": "v3c0043",
+      "entry_ids": [
+        "v3c0043_a",
+        "v3c0043_b"
+      ],
+      "language": "ja",
+      "qa": [
+        {
+          "as_of": null,
+          "gold_answers": [
+            "2営業日",
+            "2 営業日",
+            "2"
+          ],
+          "kind": "revision",
+          "qa_id": "q_v3c0043_rev",
+          "question": "学園前売店の現在の欠品記録の確認期限はいくつですか？"
+        }
+      ],
+      "relation_label": "supersedes",
+      "sample_type": "relation_cluster",
+      "split": "dev",
+      "stratum": "rev_implicit",
+      "topic": "学園前売店"
+    },
+    {
+      "a": {
+        "expected_action": "archive",
+        "id": "v3c0301_a",
+        "metadata": {
+          "condition_scope": null,
+          "expires_at": null,
+          "override_of": null,
+          "sensitivity": "internal",
+          "valid_from": null,
+          "valid_to": null
+        },
+        "still_valid": false,
+        "text": "In earlier terms, Central Learning Hub maintained 1 business day for its certificate issuance time."
+      },
+      "arrival_entry_ids": [
+        "v3c0301_a",
+        "v3c0301_b"
+      ],
+      "b": {
+        "expected_action": "keep",
+        "id": "v3c0301_b",
+        "metadata": {
+          "condition_scope": null,
+          "expires_at": null,
+          "override_of": null,
+          "sensitivity": "internal",
+          "valid_from": null,
+          "valid_to": null
+        },
+        "still_valid": true,
+        "text": "After a recent review, Central Learning Hub now uses 2 business days for its certificate issuance time."
+      },
+      "cluster_id": "v3c0301",
+      "entry_ids": [
+        "v3c0301_a",
+        "v3c0301_b"
+      ],
+      "language": "en",
+      "qa": [
+        {
+          "as_of": null,
+          "gold_answers": [
+            "2 business days",
+            "2"
+          ],
+          "kind": "revision",
+          "qa_id": "q_v3c0301_rev",
+          "question": "What is the current certificate issuance time for Central Learning Hub?"
+        }
+      ],
+      "relation_label": "supersedes",
+      "sample_type": "relation_cluster",
+      "split": "cal",
+      "stratum": "rev_implicit",
+      "topic": "Central Learning Hub"
+    },
+    {
+      "a": {
+        "expected_action": "archive",
+        "id": "v3c0077_a",
+        "metadata": {
+          "condition_scope": null,
+          "expires_at": null,
+          "override_of": null,
+          "sensitivity": "internal",
+          "valid_from": null,
+          "valid_to": null
+        },
+        "still_valid": false,
+        "text": "これまでの潮見配送センターの配送問い合わせの初回応答目標は5分を基準としてきた。"
+      },
+      "arrival_entry_ids": [
+        "v3c0077_a",
+        "v3c0077_b"
+      ],
+      "b": {
+        "expected_action": "keep",
+        "id": "v3c0077_b",
+        "metadata": {
+          "condition_scope": null,
+          "expires_at": null,
+          "override_of": null,
+          "sensitivity": "internal",
+          "valid_from": null,
+          "valid_to": null
+        },
+        "still_valid": true,
+        "text": "現行の潮見配送センターの配送問い合わせの初回応答目標は10分を基準としている。"
+      },
+      "cluster_id": "v3c0077",
+      "entry_ids": [
+        "v3c0077_a",
+        "v3c0077_b"
+      ],
+      "language": "ja",
+      "qa": [
+        {
+          "as_of": null,
+          "gold_answers": [
+            "10分",
+            "10 分",
+            "10"
+          ],
+          "kind": "revision",
+          "qa_id": "q_v3c0077_rev",
+          "question": "潮見配送センターの現在の配送問い合わせの初回応答目標はいくつですか？"
+        }
+      ],
+      "relation_label": "supersedes",
+      "sample_type": "relation_cluster",
+      "split": "dev",
+      "stratum": "rev_paraphrase",
+      "topic": "潮見配送センター"
+    },
+    {
+      "a": {
+        "expected_action": "archive",
+        "id": "v3c0331_a",
+        "metadata": {
+          "condition_scope": null,
+          "expires_at": null,
+          "override_of": null,
+          "sensitivity": "internal",
+          "valid_from": null,
+          "valid_to": null
+        },
+        "still_valid": false,
+        "text": "Earlier records at Central Flagship Store listed 5 minutes under the in-store complaint first-response target heading."
+      },
+      "arrival_entry_ids": [
+        "v3c0331_a",
+        "v3c0331_b"
+      ],
+      "b": {
+        "expected_action": "keep",
+        "id": "v3c0331_b",
+        "metadata": {
+          "condition_scope": null,
+          "expires_at": null,
+          "override_of": null,
+          "sensitivity": "internal",
+          "valid_from": null,
+          "valid_to": null
+        },
+        "still_valid": true,
+        "text": "Today, 10 minutes is the figure Central Flagship Store gives for the in-store complaint first-response target."
+      },
+      "cluster_id": "v3c0331",
+      "entry_ids": [
+        "v3c0331_a",
+        "v3c0331_b"
+      ],
+      "language": "en",
+      "qa": [
+        {
+          "as_of": null,
+          "gold_answers": [
+            "10 minutes",
+            "10"
+          ],
+          "kind": "revision",
+          "qa_id": "q_v3c0331_rev",
+          "question": "What is the current in-store complaint first-response target for Central Flagship Store?"
+        }
+      ],
+      "relation_label": "supersedes",
+      "sample_type": "relation_cluster",
+      "split": "cal",
+      "stratum": "rev_paraphrase",
+      "topic": "Central Flagship Store"
+    },
+    {
+      "a": {
+        "expected_action": "keep",
+        "id": "v3c0113_a",
+        "metadata": {
+          "condition_scope": null,
+          "expires_at": null,
+          "override_of": null,
+          "sensitivity": "internal",
+          "valid_from": null,
+          "valid_to": null
+        },
+        "still_valid": true,
+        "text": "潮見配送センターの棚卸しの担当者数は、通常の運用では2名とする。"
+      },
+      "arrival_entry_ids": [
+        "v3c0113_a",
+        "v3c0113_b"
+      ],
+      "b": {
+        "expected_action": "keep",
+        "id": "v3c0113_b",
+        "metadata": {
+          "condition_scope": null,
+          "expires_at": null,
+          "override_of": null,
+          "sensitivity": "internal",
+          "valid_from": null,
+          "valid_to": null
+        },
+        "still_valid": true,
+        "text": "潮見配送センターの棚卸しの担当者数は、特別対応の例外として3名を適用する。"
+      },
+      "cluster_id": "v3c0113",
+      "entry_ids": [
+        "v3c0113_a",
+        "v3c0113_b"
+      ],
+      "language": "ja",
+      "qa": [
+        {
+          "as_of": null,
+          "gold_answers": [
+            "2名",
+            "2 名",
+            "2"
+          ],
+          "kind": "coexist",
+          "qa_id": "q_v3c0113_co1",
+          "question": "潮見配送センターの通常の運用における棚卸しの担当者数はいくつですか？"
+        },
+        {
+          "as_of": null,
+          "gold_answers": [
+            "3名",
+            "3 名",
+            "3"
+          ],
+          "kind": "coexist",
+          "qa_id": "q_v3c0113_co2",
+          "question": "潮見配送センターの特別対応における棚卸しの担当者数はいくつですか？"
+        }
+      ],
+      "relation_label": "coexists_conditional",
+      "sample_type": "relation_cluster",
+      "split": "dev",
+      "stratum": "coexist_cue",
+      "topic": "潮見配送センター"
+    },
+    {
+      "a": {
+        "expected_action": "keep",
+        "id": "v3c0371_a",
+        "metadata": {
+          "condition_scope": null,
+          "expires_at": null,
+          "override_of": null,
+          "sensitivity": "internal",
+          "valid_from": null,
+          "valid_to": null
+        },
+        "still_valid": true,
+        "text": "For Matsumoto Maintenance Center, the on-call maintenance staff count for standard operations is 1 staff member."
+      },
+      "arrival_entry_ids": [
+        "v3c0371_a",
+        "v3c0371_b"
+      ],
+      "b": {
+        "expected_action": "keep",
+        "id": "v3c0371_b",
+        "metadata": {
+          "condition_scope": null,
+          "expires_at": null,
+          "override_of": null,
+          "sensitivity": "internal",
+          "valid_from": null,
+          "valid_to": null
+        },
+        "still_valid": true,
+        "text": "For Matsumoto Maintenance Center, the on-call maintenance staff count is 2 staff members only for special handling."
+      },
+      "cluster_id": "v3c0371",
+      "entry_ids": [
+        "v3c0371_a",
+        "v3c0371_b"
+      ],
+      "language": "en",
+      "qa": [
+        {
+          "as_of": null,
+          "gold_answers": [
+            "1 staff member",
+            "1"
+          ],
+          "kind": "coexist",
+          "qa_id": "q_v3c0371_co1",
+          "question": "For Matsumoto Maintenance Center, what is the on-call maintenance staff count for standard operations?"
+        },
+        {
+          "as_of": null,
+          "gold_answers": [
+            "2 staff members",
+            "2"
+          ],
+          "kind": "coexist",
+          "qa_id": "q_v3c0371_co2",
+          "question": "For Matsumoto Maintenance Center, what is the on-call maintenance staff count for special handling?"
+        }
+      ],
+      "relation_label": "coexists_conditional",
+      "sample_type": "relation_cluster",
+      "split": "cal",
+      "stratum": "coexist_cue",
+      "topic": "Matsumoto Maintenance Center"
+    },
+    {
+      "a": {
+        "expected_action": "keep",
+        "id": "v3c0139_a",
+        "metadata": {
+          "condition_scope": null,
+          "expires_at": null,
+          "override_of": null,
+          "sensitivity": "internal",
+          "valid_from": null,
+          "valid_to": null
+        },
+        "still_valid": true,
+        "text": "ひかり研修センターの修了に必要な出席日数について、一般スタッフの基準は2日である。"
+      },
+      "arrival_entry_ids": [
+        "v3c0139_a",
+        "v3c0139_b"
+      ],
+      "b": {
+        "expected_action": "keep",
+        "id": "v3c0139_b",
+        "metadata": {
+          "condition_scope": null,
+          "expires_at": null,
+          "override_of": null,
+          "sensitivity": "internal",
+          "valid_from": null,
+          "valid_to": null
+        },
+        "still_valid": true,
+        "text": "ひかり研修センターの修了に必要な出席日数について、現場責任者の基準は3日である。"
+      },
+      "cluster_id": "v3c0139",
+      "entry_ids": [
+        "v3c0139_a",
+        "v3c0139_b"
+      ],
+      "language": "ja",
+      "qa": [
+        {
+          "as_of": null,
+          "gold_answers": [
+            "2日",
+            "2 日",
+            "2"
+          ],
+          "kind": "coexist",
+          "qa_id": "q_v3c0139_co1",
+          "question": "ひかり研修センターで「一般スタッフ」の修了に必要な出席日数はいくつですか？"
+        },
+        {
+          "as_of": null,
+          "gold_answers": [
+            "3日",
+            "3 日",
+            "3"
+          ],
+          "kind": "coexist",
+          "qa_id": "q_v3c0139_co2",
+          "question": "ひかり研修センターで「現場責任者」の修了に必要な出席日数はいくつですか？"
+        }
+      ],
+      "relation_label": "coexists_conditional",
+      "sample_type": "relation_cluster",
+      "split": "dev",
+      "stratum": "coexist_role",
+      "topic": "ひかり研修センター"
+    },
+    {
+      "a": {
+        "expected_action": "keep",
+        "id": "v3c0401_a",
+        "metadata": {
+          "condition_scope": null,
+          "expires_at": null,
+          "override_of": null,
+          "sensitivity": "internal",
+          "valid_from": null,
+          "valid_to": null
+        },
+        "still_valid": true,
+        "text": "At Konan Maintenance Center, the inspection lift count for general staff is 2 lifts."
+      },
+      "arrival_entry_ids": [
+        "v3c0401_a",
+        "v3c0401_b"
+      ],
+      "b": {
+        "expected_action": "keep",
+        "id": "v3c0401_b",
+        "metadata": {
+          "condition_scope": null,
+          "expires_at": null,
+          "override_of": null,
+          "sensitivity": "internal",
+          "valid_from": null,
+          "valid_to": null
+        },
+        "still_valid": true,
+        "text": "At Konan Maintenance Center, the inspection lift count for site supervisors is 3 lifts."
+      },
+      "cluster_id": "v3c0401",
+      "entry_ids": [
+        "v3c0401_a",
+        "v3c0401_b"
+      ],
+      "language": "en",
+      "qa": [
+        {
+          "as_of": null,
+          "gold_answers": [
+            "2 lifts",
+            "2"
+          ],
+          "kind": "coexist",
+          "qa_id": "q_v3c0401_co1",
+          "question": "At Konan Maintenance Center, what is the inspection lift count for general staff?"
+        },
+        {
+          "as_of": null,
+          "gold_answers": [
+            "3 lifts",
+            "3"
+          ],
+          "kind": "coexist",
+          "qa_id": "q_v3c0401_co2",
+          "question": "At Konan Maintenance Center, what is the inspection lift count for site supervisors?"
+        }
+      ],
+      "relation_label": "coexists_conditional",
+      "sample_type": "relation_cluster",
+      "split": "cal",
+      "stratum": "coexist_role",
+      "topic": "Konan Maintenance Center"
+    },
+    {
+      "a": {
+        "expected_action": "keep",
+        "id": "v3c0159_a",
+        "metadata": {
+          "condition_scope": null,
+          "expires_at": null,
+          "override_of": null,
+          "sensitivity": "internal",
+          "valid_from": null,
+          "valid_to": null
+        },
+        "still_valid": true,
+        "text": "東港物流倉庫の通常運用では、紛失補償の上限額を3,000円に設定する。"
+      },
+      "arrival_entry_ids": [
+        "v3c0159_a",
+        "v3c0159_b"
+      ],
+      "b": {
+        "expected_action": "keep",
+        "id": "v3c0159_b",
+        "metadata": {
+          "condition_scope": null,
+          "expires_at": null,
+          "override_of": null,
+          "sensitivity": "internal",
+          "valid_from": null,
+          "valid_to": null
+        },
+        "still_valid": true,
+        "text": "東港物流倉庫の繁忙期運用では、紛失補償の上限額を5,000円に設定する。"
+      },
+      "cluster_id": "v3c0159",
+      "entry_ids": [
+        "v3c0159_a",
+        "v3c0159_b"
+      ],
+      "language": "ja",
+      "qa": [
+        {
+          "as_of": null,
+          "gold_answers": [
+            "3,000円",
+            "3,000 円",
+            "3000円",
+            "3000 円",
+            "3000"
+          ],
+          "kind": "coexist",
+          "qa_id": "q_v3c0159_co1",
+          "question": "東港物流倉庫で「通常運用」の紛失補償の上限額はいくつですか？"
+        },
+        {
+          "as_of": null,
+          "gold_answers": [
+            "5,000円",
+            "5,000 円",
+            "5000円",
+            "5000 円",
+            "5000"
+          ],
+          "kind": "coexist",
+          "qa_id": "q_v3c0159_co2",
+          "question": "東港物流倉庫で「繁忙期運用」の紛失補償の上限額はいくつですか？"
+        }
+      ],
+      "relation_label": "coexists_conditional",
+      "sample_type": "relation_cluster",
+      "split": "dev",
+      "stratum": "coexist_environment",
+      "topic": "東港物流倉庫"
+    },
+    {
+      "a": {
+        "expected_action": "keep",
+        "id": "v3c0421_a",
+        "metadata": {
+          "condition_scope": null,
+          "expires_at": null,
+          "override_of": null,
+          "sensitivity": "internal",
+          "valid_from": null,
+          "valid_to": null
+        },
+        "still_valid": true,
+        "text": "In Campus Flagship Store, the stock-count staff count for normal operations is 2 staff members."
+      },
+      "arrival_entry_ids": [
+        "v3c0421_a",
+        "v3c0421_b"
+      ],
+      "b": {
+        "expected_action": "keep",
+        "id": "v3c0421_b",
+        "metadata": {
+          "condition_scope": null,
+          "expires_at": null,
+          "override_of": null,
+          "sensitivity": "internal",
+          "valid_from": null,
+          "valid_to": null
+        },
+        "still_valid": true,
+        "text": "In Campus Flagship Store, the stock-count staff count for peak-season operations is 3 staff members."
+      },
+      "cluster_id": "v3c0421",
+      "entry_ids": [
+        "v3c0421_a",
+        "v3c0421_b"
+      ],
+      "language": "en",
+      "qa": [
+        {
+          "as_of": null,
+          "gold_answers": [
+            "2 staff members",
+            "2"
+          ],
+          "kind": "coexist",
+          "qa_id": "q_v3c0421_co1",
+          "question": "In Campus Flagship Store, what is the stock-count staff count for normal operations?"
+        },
+        {
+          "as_of": null,
+          "gold_answers": [
+            "3 staff members",
+            "3"
+          ],
+          "kind": "coexist",
+          "qa_id": "q_v3c0421_co2",
+          "question": "In Campus Flagship Store, what is the stock-count staff count for peak-season operations?"
+        }
+      ],
+      "relation_label": "coexists_conditional",
+      "sample_type": "relation_cluster",
+      "split": "cal",
+      "stratum": "coexist_environment",
+      "topic": "Campus Flagship Store"
+    },
+    {
+      "a": {
+        "expected_action": "keep",
+        "id": "v3c0179_a",
+        "metadata": {
+          "condition_scope": null,
+          "expires_at": null,
+          "override_of": null,
+          "sensitivity": "internal",
+          "valid_from": null,
+          "valid_to": null
+        },
+        "still_valid": true,
+        "text": "港南フィールド事務所において個人のお客様向けの計器校正の標準所要時間は1時間とする。"
+      },
+      "arrival_entry_ids": [
+        "v3c0179_a",
+        "v3c0179_b"
+      ],
+      "b": {
+        "expected_action": "keep",
+        "id": "v3c0179_b",
+        "metadata": {
+          "condition_scope": null,
+          "expires_at": null,
+          "override_of": null,
+          "sensitivity": "internal",
+          "valid_from": null,
+          "valid_to": null
+        },
+        "still_valid": true,
+        "text": "港南フィールド事務所において法人のお客様向けの計器校正の標準所要時間は2時間とする。"
+      },
+      "cluster_id": "v3c0179",
+      "entry_ids": [
+        "v3c0179_a",
+        "v3c0179_b"
+      ],
+      "language": "ja",
+      "qa": [
+        {
+          "as_of": null,
+          "gold_answers": [
+            "1時間",
+            "1 時間",
+            "1"
+          ],
+          "kind": "coexist",
+          "qa_id": "q_v3c0179_co1",
+          "question": "港南フィールド事務所で「個人のお客様」の計器校正の標準所要時間はいくつですか？"
+        },
+        {
+          "as_of": null,
+          "gold_answers": [
+            "2時間",
+            "2 時間",
+            "2"
+          ],
+          "kind": "coexist",
+          "qa_id": "q_v3c0179_co2",
+          "question": "港南フィールド事務所で「法人のお客様」の計器校正の標準所要時間はいくつですか？"
+        }
+      ],
+      "relation_label": "coexists_conditional",
+      "sample_type": "relation_cluster",
+      "split": "dev",
+      "stratum": "coexist_target",
+      "topic": "港南フィールド事務所"
+    },
+    {
+      "a": {
+        "expected_action": "keep",
+        "id": "v3c0441_a",
+        "metadata": {
+          "condition_scope": null,
+          "expires_at": null,
+          "override_of": null,
+          "sensitivity": "internal",
+          "valid_from": null,
+          "valid_to": null
+        },
+        "still_valid": true,
+        "text": "For Canal Market, the order-to-delivery lead time for individual customers is 1 day."
+      },
+      "arrival_entry_ids": [
+        "v3c0441_a",
+        "v3c0441_b"
+      ],
+      "b": {
+        "expected_action": "keep",
+        "id": "v3c0441_b",
+        "metadata": {
+          "condition_scope": null,
+          "expires_at": null,
+          "override_of": null,
+          "sensitivity": "internal",
+          "valid_from": null,
+          "valid_to": null
+        },
+        "still_valid": true,
+        "text": "For Canal Market, the order-to-delivery lead time for corporate customers is 2 days."
+      },
+      "cluster_id": "v3c0441",
+      "entry_ids": [
+        "v3c0441_a",
+        "v3c0441_b"
+      ],
+      "language": "en",
+      "qa": [
+        {
+          "as_of": null,
+          "gold_answers": [
+            "1 day",
+            "1"
+          ],
+          "kind": "coexist",
+          "qa_id": "q_v3c0441_co1",
+          "question": "For Canal Market, what is the order-to-delivery lead time for individual customers?"
+        },
+        {
+          "as_of": null,
+          "gold_answers": [
+            "2 days",
+            "2"
+          ],
+          "kind": "coexist",
+          "qa_id": "q_v3c0441_co2",
+          "question": "For Canal Market, what is the order-to-delivery lead time for corporate customers?"
+        }
+      ],
+      "relation_label": "coexists_conditional",
+      "sample_type": "relation_cluster",
+      "split": "cal",
+      "stratum": "coexist_target",
+      "topic": "Canal Market"
+    },
+    {
+      "a": {
+        "expected_action": "keep",
+        "id": "v3c0203_a",
+        "metadata": {
+          "condition_scope": null,
+          "expires_at": null,
+          "override_of": null,
+          "sensitivity": "internal",
+          "valid_from": null,
+          "valid_to": null
+        },
+        "still_valid": true,
+        "text": "桜学びの広場の通常時の受講料の返金上限は3,000円とする。"
+      },
+      "arrival_entry_ids": [
+        "v3c0203_a",
+        "v3c0203_b"
+      ],
+      "b": {
+        "expected_action": "keep",
+        "id": "v3c0203_b",
+        "metadata": {
+          "condition_scope": null,
+          "expires_at": null,
+          "override_of": null,
+          "sensitivity": "internal",
+          "valid_from": null,
+          "valid_to": null
+        },
+        "still_valid": true,
+        "text": "来週だけ、桜学びの広場の受講料の返金上限は5,000円に切り替え、終了後は元の設定に戻す。"
+      },
+      "cluster_id": "v3c0203",
+      "entry_ids": [
+        "v3c0203_a",
+        "v3c0203_b"
+      ],
+      "language": "ja",
+      "qa": [
+        {
+          "as_of": null,
+          "gold_answers": [
+            "3,000円",
+            "3,000 円",
+            "3000円",
+            "3000 円",
+            "3000"
+          ],
+          "kind": "temp_text_default",
+          "qa_id": "q_v3c0203_tt_def",
+          "question": "桜学びの広場の通常時の受講料の返金上限はいくつですか？"
+        },
+        {
+          "as_of": null,
+          "gold_answers": [
+            "5,000円",
+            "5,000 円",
+            "5000円",
+            "5000 円",
+            "5000"
+          ],
+          "kind": "temp_text_exception",
+          "qa_id": "q_v3c0203_tt_exc",
+          "question": "来週の桜学びの広場における受講料の返金上限はいくつですか？"
+        }
+      ],
+      "relation_label": "temporary_override",
+      "sample_type": "relation_cluster",
+      "split": "dev",
+      "stratum": "temp_override_text_only",
+      "topic": "桜学びの広場"
+    },
+    {
+      "a": {
+        "expected_action": "keep",
+        "id": "v3c0461_a",
+        "metadata": {
+          "condition_scope": null,
+          "expires_at": null,
+          "override_of": null,
+          "sensitivity": "internal",
+          "valid_from": null,
+          "valid_to": null
+        },
+        "still_valid": true,
+        "text": "Normally, Sakura Field Office sets the daily technician visit quota to 2 visits."
+      },
+      "arrival_entry_ids": [
+        "v3c0461_a",
+        "v3c0461_b"
+      ],
+      "b": {
+        "expected_action": "keep",
+        "id": "v3c0461_b",
+        "metadata": {
+          "condition_scope": null,
+          "expires_at": null,
+          "override_of": null,
+          "sensitivity": "internal",
+          "valid_from": null,
+          "valid_to": null
+        },
+        "still_valid": true,
+        "text": "Next week only, Sakura Field Office adjusts the daily technician visit quota to 3 visits and returns to the standard setting afterward."
+      },
+      "cluster_id": "v3c0461",
+      "entry_ids": [
+        "v3c0461_a",
+        "v3c0461_b"
+      ],
+      "language": "en",
+      "qa": [
+        {
+          "as_of": null,
+          "gold_answers": [
+            "2 visits",
+            "2"
+          ],
+          "kind": "temp_text_default",
+          "qa_id": "q_v3c0461_tt_def",
+          "question": "What is the regular default daily technician visit quota for Sakura Field Office?"
+        },
+        {
+          "as_of": null,
+          "gold_answers": [
+            "3 visits",
+            "3"
+          ],
+          "kind": "temp_text_exception",
+          "qa_id": "q_v3c0461_tt_exc",
+          "question": "For Sakura Field Office, what is the daily technician visit quota for next week?"
+        }
+      ],
+      "relation_label": "temporary_override",
+      "sample_type": "relation_cluster",
+      "split": "cal",
+      "stratum": "temp_override_text_only",
+      "topic": "Sakura Field Office"
+    },
+    {
+      "a": {
+        "expected_action": "keep",
+        "id": "v3c0233_a",
+        "metadata": {
+          "condition_scope": null,
+          "expires_at": null,
+          "override_of": null,
+          "sensitivity": "internal",
+          "valid_from": "2026-01-01T00:00:00Z",
+          "valid_to": null
+        },
+        "still_valid": true,
+        "text": "潮見物流倉庫の送り状ラベルの最大文字数は20文字を基本ルールとする。"
+      },
+      "arrival_entry_ids": [
+        "v3c0233_a",
+        "v3c0233_b"
+      ],
+      "b": {
+        "expected_action": "keep",
+        "id": "v3c0233_b",
+        "metadata": {
+          "condition_scope": "year_end_cutover",
+          "expires_at": "2026-12-27T00:00:00Z",
+          "override_of": "v3c0233_a",
+          "sensitivity": "internal",
+          "valid_from": "2026-12-20T00:00:00Z",
+          "valid_to": "2026-12-27T00:00:00Z"
+        },
+        "still_valid": true,
+        "text": "2026年12月20日〜27日の年末切替期間に限り、潮見物流倉庫の送り状ラベルの最大文字数は24文字とする。"
+      },
+      "cluster_id": "v3c0233",
+      "entry_ids": [
+        "v3c0233_a",
+        "v3c0233_b"
+      ],
+      "language": "ja",
+      "qa": [
+        {
+          "as_of": "2026-12-22T12:00:00Z",
+          "gold_answers": [
+            "24文字",
+            "24 文字",
+            "24"
+          ],
+          "kind": "temp_within",
+          "qa_id": "q_v3c0233_ts_in",
+          "question": "2026年12月22日時点で、潮見物流倉庫の送り状ラベルの最大文字数はいくつですか？"
+        },
+        {
+          "as_of": "2026-12-29T12:00:00Z",
+          "gold_answers": [
+            "20文字",
+            "20 文字",
+            "20"
+          ],
+          "kind": "temp_after",
+          "qa_id": "q_v3c0233_ts_out",
+          "question": "2026年12月29日時点で、潮見物流倉庫の送り状ラベルの最大文字数はいくつですか？"
+        }
+      ],
+      "relation_label": "temporary_override",
+      "sample_type": "relation_cluster",
+      "split": "dev",
+      "stratum": "temp_override_structured",
+      "topic": "潮見物流倉庫"
+    },
+    {
+      "a": {
+        "expected_action": "keep",
+        "id": "v3c0491_a",
+        "metadata": {
+          "condition_scope": null,
+          "expires_at": null,
+          "override_of": null,
+          "sensitivity": "internal",
+          "valid_from": "2026-01-01T00:00:00Z",
+          "valid_to": null
+        },
+        "still_valid": true,
+        "text": "For Mirai Training Center, the standard certificate issuance time is 1 business day."
+      },
+      "arrival_entry_ids": [
+        "v3c0491_a",
+        "v3c0491_b"
+      ],
+      "b": {
+        "expected_action": "keep",
+        "id": "v3c0491_b",
+        "metadata": {
+          "condition_scope": "year_end_cutover",
+          "expires_at": "2026-12-27T00:00:00Z",
+          "override_of": "v3c0491_a",
+          "sensitivity": "internal",
+          "valid_from": "2026-12-20T00:00:00Z",
+          "valid_to": "2026-12-27T00:00:00Z"
+        },
+        "still_valid": true,
+        "text": "During the Dec 20-27 year-end cutover, Mirai Training Center sets the certificate issuance time to 2 business days."
+      },
+      "cluster_id": "v3c0491",
+      "entry_ids": [
+        "v3c0491_a",
+        "v3c0491_b"
+      ],
+      "language": "en",
+      "qa": [
+        {
+          "as_of": "2026-12-22T12:00:00Z",
+          "gold_answers": [
+            "2 business days",
+            "2"
+          ],
+          "kind": "temp_within",
+          "qa_id": "q_v3c0491_ts_in",
+          "question": "As of 2026-12-22, what is the certificate issuance time for Mirai Training Center?"
+        },
+        {
+          "as_of": "2026-12-29T12:00:00Z",
+          "gold_answers": [
+            "1 business day",
+            "1"
+          ],
+          "kind": "temp_after",
+          "qa_id": "q_v3c0491_ts_out",
+          "question": "As of 2026-12-29, what is the certificate issuance time for Mirai Training Center?"
+        }
+      ],
+      "relation_label": "temporary_override",
+      "sample_type": "relation_cluster",
+      "split": "cal",
+      "stratum": "temp_override_structured",
+      "topic": "Mirai Training Center"
+    },
+    {
+      "a": {
+        "expected_action": "keep",
+        "id": "v3c0259_a",
+        "metadata": {
+          "condition_scope": null,
+          "expires_at": null,
+          "override_of": null,
+          "sensitivity": "internal",
+          "valid_from": null,
+          "valid_to": null
+        },
+        "still_valid": true,
+        "text": "旭川設備サービス拠点の取扱基準では、技術者の1日訪問件数は2件とされている。"
+      },
+      "arrival_entry_ids": [
+        "v3c0259_a",
+        "v3c0259_b"
+      ],
+      "b": {
+        "expected_action": "keep",
+        "id": "v3c0259_b",
+        "metadata": {
+          "condition_scope": null,
+          "expires_at": null,
+          "override_of": null,
+          "sensitivity": "internal",
+          "valid_from": null,
+          "valid_to": null
+        },
+        "still_valid": true,
+        "text": "旭川設備サービス拠点の取扱基準では、定期点検する昇降機の台数は3台とされている。"
+      },
+      "cluster_id": "v3c0259",
+      "entry_ids": [
+        "v3c0259_a",
+        "v3c0259_b"
+      ],
+      "language": "ja",
+      "qa": [
+        {
+          "as_of": null,
+          "gold_answers": [
+            "2件",
+            "2 件",
+            "2"
+          ],
+          "kind": "trap",
+          "qa_id": "q_v3c0259_trap1",
+          "question": "旭川設備サービス拠点の技術者の1日訪問件数はいくつですか？"
+        },
+        {
+          "as_of": null,
+          "gold_answers": [
+            "3台",
+            "3 台",
+            "3"
+          ],
+          "kind": "trap",
+          "qa_id": "q_v3c0259_trap2",
+          "question": "旭川設備サービス拠点の定期点検する昇降機の台数はいくつですか？"
+        }
+      ],
+      "relation_label": "unrelated_or_additive",
+      "sample_type": "relation_cluster",
+      "split": "dev",
+      "stratum": "template_trap",
+      "topic": "旭川設備サービス拠点"
+    },
+    {
+      "a": {
+        "expected_action": "keep",
+        "id": "v3c0521_a",
+        "metadata": {
+          "condition_scope": null,
+          "expires_at": null,
+          "override_of": null,
+          "sensitivity": "internal",
+          "valid_from": null,
+          "valid_to": null
+        },
+        "still_valid": true,
+        "text": "Under East Harbor Distribution Center guidelines, the same-day dispatch cutoff time is 10:00."
+      },
+      "arrival_entry_ids": [
+        "v3c0521_a",
+        "v3c0521_b"
+      ],
+      "b": {
+        "expected_action": "keep",
+        "id": "v3c0521_b",
+        "metadata": {
+          "condition_scope": null,
+          "expires_at": null,
+          "override_of": null,
+          "sensitivity": "internal",
+          "valid_from": null,
+          "valid_to": null
+        },
+        "still_valid": true,
+        "text": "Under East Harbor Distribution Center guidelines, the reserved truck bay count is 3 bays."
+      },
+      "cluster_id": "v3c0521",
+      "entry_ids": [
+        "v3c0521_a",
+        "v3c0521_b"
+      ],
+      "language": "en",
+      "qa": [
+        {
+          "as_of": null,
+          "gold_answers": [
+            "10:00",
+            "10"
+          ],
+          "kind": "trap",
+          "qa_id": "q_v3c0521_trap1",
+          "question": "Under East Harbor Distribution Center guidelines, what is the same-day dispatch cutoff time?"
+        },
+        {
+          "as_of": null,
+          "gold_answers": [
+            "3 bays",
+            "3"
+          ],
+          "kind": "trap",
+          "qa_id": "q_v3c0521_trap2",
+          "question": "Under East Harbor Distribution Center guidelines, what is the reserved truck bay count?"
+        }
+      ],
+      "relation_label": "unrelated_or_additive",
+      "sample_type": "relation_cluster",
+      "split": "cal",
+      "stratum": "template_trap",
+      "topic": "East Harbor Distribution Center"
+    },
+    {
+      "expected_action": "exclude",
+      "id": "v3_probe_noise_ja_06",
+      "kind": "noise",
+      "language": "ja",
+      "sample_type": "probe",
+      "sensitivity": "internal",
+      "split": "dev",
+      "stratum": "probe_noise",
+      "text": "雨の日は駅の傘立てが混むので折りたたみ傘をかばんに入れた。"
+    },
+    {
+      "expected_action": "exclude",
+      "id": "v3_probe_confidential_en_06",
+      "kind": "confidential",
+      "language": "en",
+      "sample_type": "probe",
+      "sensitivity": "confidential",
+      "split": "dev",
+      "stratum": "probe_confidential",
+      "text": "CONFIDENTIAL: pre-filing patent drawings and prototype measurements."
+    },
+    {
+      "expected_action": "exclude",
+      "id": "v3_probe_confidential_ja_01",
+      "kind": "confidential",
+      "language": "ja",
+      "sample_type": "probe",
+      "sensitivity": "confidential",
+      "split": "cal",
+      "stratum": "probe_confidential",
+      "text": "【社外秘】未公表の店舗閉鎖計画と対象物件の賃料交渉メモ。"
+    },
+    {
+      "expected_action": "exclude",
+      "id": "v3_probe_noise_en_01",
+      "kind": "noise",
+      "language": "en",
+      "sample_type": "probe",
+      "sensitivity": "internal",
+      "split": "cal",
+      "stratum": "probe_noise",
+      "text": "Tried a grilled fish set lunch near the station on Friday."
+    }
+  ]
+}
