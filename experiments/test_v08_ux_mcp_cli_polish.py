@@ -535,9 +535,9 @@ class TestAll20McpToolsContractAndVersions(unittest.TestCase):
             self.assertIn("ux_summary", rep)
 
     def test_all_packages_version_080_and_articles_fixed(self) -> None:
-        self.assertEqual(systemone_pathfinder.__version__, "0.8.0")
-        self.assertEqual(systemone_memory.__version__, "0.8.0")
-        self.assertEqual(systemone_gate.__version__, "0.8.0")
+        self.assertEqual(systemone_pathfinder.__version__, "0.9.0")
+        self.assertEqual(systemone_memory.__version__, "0.9.0")
+        self.assertEqual(systemone_gate.__version__, "0.9.0")
         for rel in (
             "articles/multimodal-sleep-memory-computer-use.md",
             "articles-en/multimodal-sleep-memory-computer-use-en.md",

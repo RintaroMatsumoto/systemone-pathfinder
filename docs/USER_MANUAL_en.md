@@ -1,4 +1,4 @@
-# User Manual — System 1 Pathfinder (`v0.8.0`)
+# User Manual — System 1 Pathfinder (`v0.9.0`)
 
 **System 1 Pathfinder** is a zero-dependency Python library, friendly CLI suite (`sys1`, `sys1-find`, `sys1-sort`, `sys1-triage`, `sys1-curate`, `sys1-memory`, `sys1-gate`), 4 harmonized Agent Skills, and a unified **20-tool MCP stdio gateway** (`sys1 mcp`) powered by calibrated **System 1 decision models**—with zero Vector DBs, zero external runtime dependencies, and uniform **dry-run-by-default + Undo** safety.
 
@@ -15,7 +15,7 @@
 | Goal | CLI / MCP Tools | Highlights |
 | :--- | :--- | :--- |
 | **1. Vectorless Search & Natural-Language Git Bisect** | `sys1-find tree` / `bisect`<br>MCP: `search_tree`, `bisect_history` | $-\log(p)$ tree search (including Modality-First PNG/PDF leaves with automatic leaf-only visual SPRT) and $O(\log N)$ change-point localization (`--mode transition`, `--reprobe-votes`, `--symmetric-confirm`). |
-| **2. Content Sort, Open-Set Triage & Pre-RAG Cleaning** | `sys1-sort`, `sys1-triage`, `sys1-curate`, `sys1-find undo`<br>MCP: `sort_documents`, `suggest_criterion_questions`, `triage_files`, `apply_triage_moves`, `undo_triage`, `curate_for_rag` | Sort date-free files by body causality (with 2–3 question A-vs-B wizard), file unsorted inbox items with auto-calibrated visual thresholds (`0.95/0.05` visual vs `0.60/0.40` text) + 0-call apply + 1-command Undo, and clean noisy/stale files before RAG ingestion. |
+| **2. Content Sort, Open-Set Triage & Pre-RAG Cleaning** | `sys1-sort`, `sys1-triage`, `sys1-curate`, `sys1-find undo`<br>MCP: `sort_documents`, `suggest_criterion_questions`, `triage_files`, `apply_triage_moves`, `undo_triage`, `curate_for_rag` | Sort date-free files by body causality (with 2–3 question A-vs-B wizard), file unsorted inbox items with auto-calibrated visual thresholds (`0.95/0.05` visual vs `0.60/0.40` text) + 0-call apply + 1-command Undo, and clean noisy/stale files before RAG ingestion. MCP preview issues a plan-bound single-use `plan_token` that blocks destination substitution, TOCTOU, and replay. |
 | **3. Multimodal Sleep-Time Memory Hygiene & DAG Purge** | `sys1-memory curate` / `manifest` / `undo` / `purge`<br>MCP: `curate_memory`, `memory_manifest`, `undo_memory`, `purge_memory` | Deduplicate and clean text + screenshot/PDF agent memory (`temporal_mode="metadata_only"` for trusted append-only logs), preview before mutating `store_dir`, and irreversibly purge sensitive entries plus all `derived_from` DAG descendants. |
 | **4. Calibrated Multimodal Approval Gatekeeper** | `sys1-gate evaluate` / `init` / `calibrate` / `teach` / `shadow` / `trust-report` / `undo`<br>MCP: `gate_init_bundle`, `gate_evaluate`, `gate_calibrate`, `gate_teach`, `gate_trust_report`, `gate_undo` | Instant L0 ad-hoc check with plain-language `criteria` + bare file paths (`["receipt.jpg"]`), natural-language SHA-256 bundle builder (`gate_init_bundle`), RART corrections (`gate_teach`), and closed-loop Conformal calibration + L2 promotion (`gate_calibrate`). |
 
@@ -95,20 +95,54 @@ sys1-find undo
 sys1-curate --dir ./company_docs --recursive --include-media auto --out-manifest ./rag_manifest.json
 ```
 
+**Safe MCP triage (v0.8.1 plan-bound single-use token)**
+
+1. Call `triage_files(inbox_dir=..., target_root=..., apply=false)`. The preview returns `plan_token`, `plan_hash`, `plan_expires_at_utc`, `ready_to_apply_moves`, and `ambiguous_candidate_moves` without touching files.
+2. Show `ux_summary` and `ready_to_apply_moves` to the user and obtain approval.
+3. Pass only approved moves to `apply_triage_moves(moves=[...], plan_token=...)` (a **subset** of `ready_to_apply_moves` is allowed; ambiguous sources may only target folders listed in `ambiguous_candidate_moves`). Zero model calls; the undo journal records `plan_hash`.
+4. Roll back with one `undo_triage()` call.
+
+- Tokens are single-use and expire after 900 s by default (`SYS1_PLAN_TOKEN_TTL_SEC`). Missing, tampered, expired, replayed, out-of-plan, TOCTOU-modified, or invalid-destination requests fail closed with `TOKEN_REQUIRED` / `TOKEN_INVALID` / `TOKEN_EXPIRED` / `TOKEN_REUSED` / `PLAN_MISMATCH` / `TOCTOU_MODIFIED` / `DESTINATION_INVALID` and move **zero files**.
+- MCP `triage_files(apply=true)` returns `UNPREVIEWED_APPLY_DISABLED` by default; opt in explicitly with `SYS1_ALLOW_UNPREVIEWED_APPLY=1` for automation (CLI `sys1-triage --apply` goes through the same fingerprint/token/undo path as an explicit human action).
+- **Guaranteed by the MCP contract**: Plan Integrity, anti-substitution, Open-Set rejection, replay prevention, preview-to-apply file/symlink TOCTOU detection, zero-call apply, and 1-command Undo.
+- **Not guaranteed by MCP alone**: the token is not cryptographic proof of human consent (host MCP Elicitation / approval UI must confirm with the user), and direct shell moves (`mv` / `Move-Item`) require OS permission separation or workspace snapshots to prevent.
+
 ### C. Sleep-Time Memory Hygiene & DAG Purge
 ```bash
 # Non-destructive preview first (even with --store, nothing is mutated without --apply)
-sys1-memory curate --dir ./agent_memory --temporal-mode metadata_only --include-media auto --store ./memory_store --out-manifest ./manifest.json
+# v0.9.0 default is conditional mode (distinguishes conditional coexistence and temporary overrides)
+sys1-memory curate --dir ./agent_memory --policy-mode conditional_v090 --include-media auto --store ./memory_store --out-manifest ./manifest.json
+# Optional calibrated L1 gate: --calibration ./calibration.json (omitted => L0 fail-closed keep+needs_review preview)
 sys1-memory manifest --path ./manifest.json
 
 # Apply after review (reversible with undo)
-sys1-memory curate --dir ./agent_memory --temporal-mode metadata_only --include-media auto --store ./memory_store --apply
+sys1-memory curate --dir ./agent_memory --policy-mode conditional_v090 --calibration ./calibration.json --include-media auto --store ./memory_store --apply
 sys1-memory undo --store ./memory_store
 
 # Irreversible physical purge of a sensitive entry + all derived_from descendants
 sys1-memory purge --store ./memory_store --entry-id screen_secret_001 --dry-run --json
 sys1-memory purge --store ./memory_store --entry-id screen_secret_001 --apply --json
 ```
+
+**Plain-language conversation example (no jargon)**
+
+- **User**: "Please tidy up my accumulated memories."
+- **Agent**: Check `sys1_capabilities` for a local-only decider, then call `curate_memory(directory=..., dry_run=true)` and present four plain categories:
+  - Latest version adopted: X
+  - Old version archived: Y
+  - Both kept because conditions differ: Z
+  - Held safely for review: W
+- **When uncalibrated (not enough confirmation data)**: Say "I have not auto-archived old versions yet. Everything is kept untouched and held for review. About X more confirmation records are needed (currently n / 19 required)." Never silently switch to `legacy_v080`.
+- **When calibrated**: Review the held-for-review items with the user, then apply with `dry_run=false` / `--apply` and mention `undo_memory` / `sys1-memory undo`.
+
+**Honest limits**
+
+- The guarantee is a marginal false-archive rate <= alpha under the assumption that calibration and evaluation units are exchangeable. It does not guarantee per-category/per-condition safety, post-distribution-shift safety, or "100% safe".
+- Even when calibrated, the default monotone safety floor `--max-archive-risk 0.50` (effective threshold `min(lambda, 0.50)`) blocks auto-archiving below 50% supersession probability (`hold_reason="safety_floor_exceeded"`) while preserving marginal `FAR <= alpha`.
+- Zero confidential cloud egress requires a local-only decider (`decider.local_only == true` via `sys1_capabilities`). With a cloud model, confidential protection depends on separate local guards and operational settings.
+- With no calibration file, fewer than `n_min(alpha)` calibration samples (19 for alpha=0.05), a scoring fingerprint mismatch, or an inadmissible threshold, no automatic archive is performed: all candidates remain `keep` + needs-review (safe hold).
+- `hold_review` does not mean human review may be skipped.
+- `--policy-mode legacy_v080` is for reproducing v0.8.0 behavior in research/regression only and does not guarantee safety for conditional coexistence or temporary overrides.
 
 ### D. Calibrated Multimodal Gatekeeper (Zero to L2 Auto-Approval)
 ```bash

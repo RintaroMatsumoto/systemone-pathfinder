@@ -20,10 +20,12 @@ from .store import (
     MemoryStore,
     StoreCapabilities,
     StaleRevisionError,
+    entry_time_active,
+    parse_timestamp_utc,
     purge,
 )
 
-__version__ = "0.8.0"
+__version__ = "0.9.0"
 
 __all__ = [
     "curate_memory",
@@ -39,5 +41,11 @@ __all__ = [
     "InvalidEntryError",
     "StaleRevisionError",
     "purge",
+    "parse_timestamp_utc",
+    "entry_time_active",
     "__version__",
+    "CURATION_POLICY_MODES",
+    "CLUSTER_LINKAGES",
 ]
+
+from .conditional import CLUSTER_LINKAGES, CURATION_POLICY_MODES

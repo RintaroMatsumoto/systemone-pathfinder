@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""systemone-memory の MCP stdio サーバー（4 ツール、TDQS 6 次元準拠、v0.8.0）。
+"""systemone-memory の MCP stdio サーバー（4 ツール、TDQS 6 次元準拠、v0.9.0）。
 
 - curate_memory   : 記憶ディレクトリを整理し、監査可能なマニフェストを返す（dry_run 既定、dry_run=false でストア適用）
 - memory_manifest : 保存済みマニフェスト JSON を検証・集計する
@@ -16,35 +16,58 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from .curate import DEFAULT_POLICY, INCLUDE_MEDIA_MODES, TEMPORAL_MODES, curate_memory
+from .conditional import (
+    CLUSTER_LINKAGES,
+    CURATION_POLICY_MODES,
+    DEFAULT_MAX_ARCHIVE_RISK,
+    DEFAULT_POLICY_V090,
+)
+from .curate import (
+    DEFAULT_POLICY,
+    INCLUDE_MEDIA_MODES,
+    TEMPORAL_MODES,
+    curation_category_counts,
+    curate_memory,
+    format_memory_curation_ux,
+)
 from .loaders import load_directory_entries
 from .store import FileMemoryStore, purge
 
 MCP_PROTOCOL_VERSION = "2024-11-05"
-SERVER_INFO = {"name": "systemone-memory", "version": "0.8.0"}
+SERVER_INFO = {"name": "systemone-memory", "version": "0.9.0"}
 
 TOOLS_SCHEMA: List[Dict[str, Any]] = [
     {
         "name": "curate_memory",
         "description": (
-            "Purpose: curate an agent memory directory (text logs and optional v0.7+ screenshot/PDF frames) "
-            "before retrieval by deduplicating, filtering noise and confidential records locally, grouping "
-            "revisions, and marking the canonical latest version in an auditable manifest (keep/archive/exclude). "
+            "Purpose: curate an agent memory directory (text logs and optional multimodal screenshot/PDF "
+            "frames) before retrieval by deduplicating, filtering noise and confidential records locally, "
+            "distinguishing true revisions from conditional coexistence and temporary overrides, and returning "
+            "an auditable manifest. In v0.9.0 conditional_v090 mode the Stage 3 gate uses System 1 pair-relation "
+            "probes plus asymmetric Conformal Selective Archiving (L0 fail-closed hold_review when calibration "
+            "is absent/insufficient; calibrated archive only when risk <= conformal threshold). "
             "Use curate_for_rag for corporate document folders instead. "
             "Inputs: directory (memory folder), optional policy, recursive (default true), max_files (default 200), "
-            "store_dir (optional FileMemoryStore target), dry_run (default true; set false explicitly to apply "
-            "to store_dir), temporal_mode ('metadata_only' for trusted append-only timestamps, 'prompt' default, "
-            "'prompt_prior', or 'content_only' for disordered archives), temporal_prior_weight, and include_media "
-            "('auto', 'true', or 'false' default). "
-            "Outputs: JSON with ux_summary, dry_run, stats, manifest, reasons, and applied (only when store_dir "
-            "is given and dry_run=false). "
+            "store_dir (optional FileMemoryStore target), dry_run (default true; set false explicitly to apply), "
+            "temporal_mode ('metadata_only', 'prompt' default, 'prompt_prior', or 'content_only'), "
+            "temporal_prior_weight, include_media ('auto', 'true', or 'false' default), curation_policy_mode "
+            "('legacy_v080' or 'conditional_v090' default), conformal_alpha (default 0.05; target false-archive "
+            "risk), calibration_path (optional local calibration JSON; omit => L0 fail-closed), cluster_linkage "
+            "('complete' default, 'average', or 'legacy_single'), and relation_probe_symmetric (default true). "
+            "Outputs: JSON with ux_summary (plain-language 4 categories: latest adopted / archived old version / "
+            "conditional coexistence kept / held for review), dry_run, stats (including hold_review, relation_counts, "
+            "conformal diagnostics), manifest, reasons, and applied (only when store_dir is given and dry_run=false). "
             "Constraints: safe dry-run preview by default—never modifies source files and never mutates store_dir "
-            "unless dry_run=false is set explicitly; applied manifest changes are reversible with undo_memory; "
-            "keep a local-only decider for zero confidential egress. "
-            "Errors: missing directory or invalid temporal_mode/include_media raises ValueError; stale store "
-            "revision raises StaleRevisionError. "
-            "Example: {\"directory\":\"./memory\",\"temporal_mode\":\"metadata_only\",\"include_media\":\"auto\","
-            "\"store_dir\":\"./memory_store\",\"dry_run\":true}."
+            "unless dry_run=false is explicitly set; applied manifest changes are reversible with undo_memory; "
+            "keep a local-only decider for zero confidential egress; in conditional_v090 an uncalibrated or "
+            "insufficiently calibrated run cannot auto-archive (all candidates become keep + needs_review=true). "
+            "Errors: missing directory, invalid temporal_mode/include_media/policy/linkage/alpha, or malformed/"
+            "mismatched calibration file (missing file, invalid JSON/schema, alpha mismatch, invalid scores) raises "
+            "ValueError; stale store revision raises StaleRevisionError; calibration hash mismatch or insufficient "
+            "samples returns a fail-closed manifest with stats.conformal.calibrated=false rather than crashing. "
+            "Example: {\"directory\":\"./memory\",\"curation_policy_mode\":\"conditional_v090\","
+            "\"conformal_alpha\":0.05,\"calibration_path\":\"./calibration.json\","
+            "\"temporal_mode\":\"metadata_only\",\"store_dir\":\"./memory_store\",\"dry_run\":true}."
         ),
         "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": False, "openWorldHint": False},
         "inputSchema": {
@@ -82,6 +105,62 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
                         "true (force attach), false (text only; default)."
                     ),
                     "default": "false",
+                },
+                "curation_policy_mode": {
+                    "type": "string",
+                    "enum": list(CURATION_POLICY_MODES),
+                    "description": (
+                        "v0.9.0 conditional_v090 (default) uses the duration-unbiased Stage 2 policy, "
+                        "complete-linkage + anchor-guarded clustering, relation probes, and conformal "
+                        "selective archiving. legacy_v080 reproduces v0.8.0 behavior for baselines/regression."
+                    ),
+                    "default": "conditional_v090",
+                },
+                "conformal_alpha": {
+                    "type": "number",
+                    "description": (
+                        "Target per-candidate false-archive rate alpha in (0,1) for asymmetric conformal "
+                        "selective archiving; default 0.05 requires n_min(0.05)=19 calibration records."
+                    ),
+                    "default": 0.05,
+                    "exclusiveMinimum": 0,
+                    "exclusiveMaximum": 1,
+                },
+                "calibration_path": {
+                    "type": "string",
+                    "description": (
+                        "Optional local calibration JSON path (schema_version='1', alpha, matching "
+                        "scoring_spec_hash, records [{id, risk_score, still_valid}]). Omit for L0 fail-closed "
+                        "(no automatic archive; held for review)."
+                    ),
+                },
+                "cluster_linkage": {
+                    "type": "string",
+                    "enum": list(CLUSTER_LINKAGES),
+                    "description": (
+                        "Candidate clustering linkage: complete (default; clique merges, no single-link chains), "
+                        "average, or legacy_single (v0.8.0 Union-Find ablation). All modes use anchor_guard."
+                    ),
+                    "default": "complete",
+                },
+                "relation_probe_symmetric": {
+                    "type": "boolean",
+                    "description": (
+                        "If true (default), query each pair in both A/B orders and average the normalized "
+                        "relation probabilities to cancel position bias. Set false only for ablations."
+                    ),
+                    "default": True,
+                },
+                "max_archive_risk": {
+                    "type": "number",
+                    "description": (
+                        "Safety floor ceiling on effective archive risk threshold min(lambda, max_archive_risk) "
+                        "in [0,1]; default 0.50 prevents auto-archiving below 50% supersession probability even "
+                        "if raw conformal lambda is loose, while preserving the finite-sample FAR <= alpha bound."
+                    ),
+                    "default": DEFAULT_MAX_ARCHIVE_RISK,
+                    "minimum": 0,
+                    "maximum": 1,
                 },
             },
             "required": ["directory"],
@@ -209,14 +288,28 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: Optional[Any] = None
                 "ux_summary": f"記憶の対象ファイルが見つかりませんでした: {directory}",
                 "manifest": [],
             }
+        mode = str(arguments.get("curation_policy_mode", "conditional_v090"))
+        raw_policy = arguments.get("policy")
+        policy_used = (
+            str(raw_policy)
+            if raw_policy is not None
+            else (DEFAULT_POLICY if mode == "legacy_v080" else DEFAULT_POLICY_V090)
+        )
+        calibration_path = arguments.get("calibration_path")
         res = curate_memory(
             _client(cfg),
             entries,
-            policy=str(arguments.get("policy", DEFAULT_POLICY)),
+            policy=policy_used,
             stage3_temporal_mode=str(arguments.get("temporal_mode", "prompt")),
             temporal_prior_weight=float(arguments.get("temporal_prior_weight", 1.0)),
             include_media=include_media,
             capabilities=caps,
+            curation_policy_mode=mode,
+            conformal_alpha=float(arguments.get("conformal_alpha", 0.05)),
+            calibration_path=str(calibration_path) if calibration_path else None,
+            cluster_linkage=str(arguments.get("cluster_linkage", "complete")),
+            relation_probe_symmetric=bool(arguments.get("relation_probe_symmetric", True)),
+            max_archive_risk=float(arguments.get("max_archive_risk", DEFAULT_MAX_ARCHIVE_RISK)),
         )
         res.stats.update(
             {
@@ -225,23 +318,21 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: Optional[Any] = None
                 "loader_skipped_low_resolution": loader_report.get("skipped_low_resolution", 0),
             }
         )
+        ux_core = format_memory_curation_ux(res.manifest.decisions, res.stats)
         store_dir = arguments.get("store_dir")
         payload: Dict[str, Any] = {
             "dry_run": True if (not store_dir or dry_run) else False,
             "stats": res.stats,
             "manifest": res.manifest.to_dict(),
             "reasons": res.reasons,
+            "ux_categories": curation_category_counts(res.manifest.decisions),
         }
-        base_summary = (
-            f"記憶 {res.stats['total_input']} 件を点検 → 採用 {res.stats['kept']} 件"
-            f"（アーカイブ {res.stats['archived']} / 除外 {res.stats['excluded']}）。元ファイルは変更していません。"
-        )
         if store_dir:
             store_path = Path(str(store_dir))
             if dry_run:
                 payload["would_apply_to_store"] = store_path.name
                 payload["ux_summary"] = (
-                    f"📝 {base_summary}（プレビューのみ: ストア {store_path.name} にはまだ適用していません）"
+                    f"📝 プレビューのみ（ストア {store_path.name} にはまだ適用していません）\n{ux_core}"
                 )
                 payload["next_step_hint"] = (
                     "内容をユーザーへ提示し、承認されたら dry_run=false を指定してストアへ適用してください"
@@ -257,11 +348,11 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: Optional[Any] = None
                 res.manifest.revision = int(current["revision"])
                 payload["applied"] = store.apply(res.manifest)
                 payload["ux_summary"] = (
-                    f"✅ {base_summary}ストア {store_path.name} へ適用しました（undo_memory で巻き戻し可能）。"
+                    f"✅ ストア {store_path.name} へ適用しました（undo_memory で巻き戻し可能）。\n{ux_core}"
                 )
                 payload["undo_hint"] = f"undo_memory(store_dir='{store_path}') で直前の適用を戻せます。"
         else:
-            payload["ux_summary"] = f"📝 {base_summary}"
+            payload["ux_summary"] = ux_core
             payload["next_step_hint"] = (
                 "ストアへ反映したい場合は store_dir と dry_run=false を指定して再実行してください。"
             )
@@ -271,15 +362,25 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: Optional[Any] = None
         raw = json.loads(Path(str(arguments["path"])).read_text(encoding="utf-8"))
         data = raw.get("manifest", raw)
         counts: Dict[str, int] = {}
-        for d in data.get("decisions", []):
+        decisions = data.get("decisions", []) or []
+        for d in decisions:
             counts[d["action"]] = counts.get(d["action"], 0) + 1
         total = sum(counts.values())
+        categories = curation_category_counts(decisions)
         summary_parts = ", ".join(f"{k}: {v}" for k, v in sorted(counts.items())) or "なし"
         return {
             "revision": data.get("revision"),
             "actions": counts,
+            "ux_categories": categories,
+            "hold_review": categories["hold_review"],
             "total": total,
-            "ux_summary": f"📋 マニフェスト集計（revision={data.get('revision')} / 合計 {total} 件: {summary_parts}）。",
+            "ux_summary": (
+                f"📋 マニフェスト集計（revision={data.get('revision')} / 合計 {total} 件: {summary_parts}）。\n"
+                f"  ✅ 最新版として採用: {categories['latest_keep']} 件\n"
+                f"  🗄️ 旧版としてアーカイブ: {categories['archived']} 件\n"
+                f"  🤝 条件が違うため両方保持: {categories['conditional_keep']} 件\n"
+                f"  ⚠️ 安全側で保留（要確認）: {categories['hold_review']} 件"
+            ),
         }
 
     if name == "undo_memory":

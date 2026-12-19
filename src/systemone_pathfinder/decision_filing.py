@@ -52,6 +52,7 @@ class FilingAction:
     membership_prob: float
     sprt_status: str
     routing_path: Tuple[str, ...]
+    candidate_folder_ids: Tuple[str, ...] = ()
 
 
 @dataclass
@@ -100,6 +101,7 @@ class FilingPlan:
                     "item_id": act.source_id,
                     "rank_or_folder": target,
                     "status": status,
+                    "candidate_folders": list(act.candidate_folder_ids),
                 }
             )
 
@@ -456,6 +458,7 @@ class DecisionFiler:
             final_sprt_status = SPRTStatus.CONTINUE.value
 
             targets = search_res.targets[: self._top_m]
+            candidate_folder_ids = tuple(t.node.node_id for t in targets)
             batch_probs: Dict[str, float] = {}
             if self._batch_layer_b and targets and total_api_calls < self._max_api_calls:
                 batch_probs, calls, lat, in_tok, out_tok = self._verify_memberships_batched(
@@ -520,6 +523,7 @@ class DecisionFiler:
                 membership_prob=max(0.0, best_membership_prob),
                 sprt_status=final_sprt_status,
                 routing_path=best_path,
+                candidate_folder_ids=candidate_folder_ids,
             )
             actions.append(act)
 

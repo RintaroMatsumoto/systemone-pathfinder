@@ -10,8 +10,11 @@
 from __future__ import annotations
 
 import datetime as _dt
+import hashlib
 import json
+import os
 import shutil
+import stat
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
@@ -20,6 +23,18 @@ from .capabilities import ModelCapabilities
 from .client import ContentPart
 from .decision_filing import FilingPlan
 from .decision_sort import SortItem, SortPlan
+from .plan_tokens import (
+    DESTINATION_INVALID,
+    PLAN_MISMATCH,
+    TOCTOU_MODIFIED,
+    TOKEN_REQUIRED,
+    IssuedPlanToken,
+    PlanTokenError,
+    PlanTokenPayload,
+    consume_plan_token,
+    issue_plan_token,
+    verify_plan_token,
+)
 from .prerag_curator import CurationPlan
 from .tree_search import DEFAULT_SKIP_DIRS, DEFAULT_MEDIA_EXTENSIONS, image_long_edge_px, make_media_content_part
 
@@ -338,9 +353,263 @@ class ExplicitMoveSummary:
     errors: List[str]
     journal_path: str
     moves: List[Dict[str, str]]
+    plan_hash: Optional[str] = None
+    plan_id: Optional[str] = None
 
 
-def _append_journal(journal_path: Path, tx_id: str, moves: List[Dict[str, str]]) -> None:
+def _fingerprint_source_fields(src_abs: str) -> Dict[str, Any]:
+    """移動元ファイルの内容・メタデータ指紋を計算する（I/O あり）。
+
+    Raises:
+        OSError / ValueError: ファイルが存在しない・通常ファイルでない・読み取れない場合。
+    """
+    src_path = Path(src_abs)
+    lst = src_path.lstat()
+    is_symlink = stat.S_ISLNK(lst.st_mode)
+    resolved = src_path.resolve(strict=True)
+    if not resolved.is_file():
+        raise ValueError(f"Source is not a regular file: {src_abs}")
+    data = resolved.read_bytes()
+    st = resolved.stat()
+    return {
+        "src_real": str(resolved),
+        "src_sha256": hashlib.sha256(data).hexdigest(),
+        "src_size": len(data),
+        "src_mtime_ns": int(st.st_mtime_ns),
+        "is_symlink": bool(is_symlink),
+    }
+
+
+def fingerprint_move(src: str | Path, dst_dir: str | Path) -> Dict[str, Any]:
+    """1 移動候補の canonical 指紋（MoveFingerprint）を計算する。
+
+    Note:
+        プレビュー時に ``src`` の実体パス・SHA-256・サイズ・mtime・symlink 判定と、
+        移動先ディレクトリの実体パスを固定する。``src_path`` / ``dst_dir_path`` は
+        字句的絶対パスで、TOCTOU 事由の切り分けと Undo 復元先に使う。
+    """
+    src_abs = os.path.abspath(os.fspath(src))
+    dst_abs = os.path.abspath(os.fspath(dst_dir))
+    fields = _fingerprint_source_fields(src_abs)
+    dst_resolved = Path(dst_abs).resolve(strict=True)
+    if not dst_resolved.is_dir():
+        raise ValueError(f"Destination is not a directory: {dst_abs}")
+    return {
+        "src_path": src_abs,
+        **fields,
+        "dst_dir_path": dst_abs,
+        "dst_dir_real": str(dst_resolved),
+    }
+
+
+def _safe_fingerprint_move(src: str, dst_dir: str) -> Optional[Dict[str, Any]]:
+    """プレビュー用: 指紋計算できない候補は安全側で除外する。"""
+    try:
+        return fingerprint_move(src, dst_dir)
+    except (OSError, ValueError):
+        return None
+
+
+def issue_triage_plan_token(
+    filing_plan: FilingPlan,
+    *,
+    now: Optional[float] = None,
+) -> Tuple[IssuedPlanToken, List[Dict[str, str]], List[Dict[str, str]]]:
+    """FilingPlan からプレビュー指紋を計算し、単回トークンを発行する。
+
+    Returns:
+        ``(issued, ready_to_apply_moves, ambiguous_candidate_moves)``。
+        ``ambiguous`` の許可先は ``candidate_folder_ids``（提示済み上位候補）のみ。
+    """
+    approved: List[Dict[str, Any]] = []
+    ambiguous: List[Dict[str, Any]] = []
+    for act in filing_plan.actions:
+        if act.decision == "assign" and act.target_folder_id:
+            fp = _safe_fingerprint_move(act.source_id, act.target_folder_id)
+            if fp is not None:
+                approved.append(fp)
+        elif act.decision == "ambiguous":
+            candidates: List[str] = list(getattr(act, "candidate_folder_ids", ()) or ())
+            if act.target_folder_id and act.target_folder_id not in candidates:
+                candidates.append(act.target_folder_id)
+            seen: set[str] = set()
+            for cid in candidates:
+                if cid in seen:
+                    continue
+                seen.add(cid)
+                fp = _safe_fingerprint_move(act.source_id, cid)
+                if fp is not None:
+                    ambiguous.append(fp)
+
+    issued = issue_plan_token(
+        approved_ready_moves=approved,
+        ambiguous_allowed_targets=ambiguous,
+        now=now,
+    )
+
+    def _to_moves(records: Sequence[Dict[str, Any]]) -> List[Dict[str, str]]:
+        return [
+            {"src": str(rec["src_path"]), "dst_dir": str(rec["dst_dir_path"])}
+            for rec in records
+        ]
+
+    return issued, _to_moves(approved), _to_moves(ambiguous)
+
+
+def _entry_matches_source(entry: Dict[str, Any], current: Dict[str, Any]) -> bool:
+    """MoveFingerprint と現在の移動元指紋（内容系フィールド）を比較する。"""
+    for key in ("src_real", "src_sha256", "src_size", "src_mtime_ns", "is_symlink"):
+        if entry.get(key) != current.get(key):
+            return False
+    return True
+
+
+def _validate_one_move(
+    src: str,
+    dst_dir: str,
+    entries: Sequence[Dict[str, Any]],
+) -> Tuple[Dict[str, Any], str]:
+    """1 要求移動をプレビュー指紋と照合し、(採択エントリ, src_real) を返す。"""
+    req_src_abs = os.path.abspath(src)
+    req_dst_abs = os.path.abspath(dst_dir)
+    path_entries = [e for e in entries if e.get("src_path") == req_src_abs]
+    try:
+        current = _fingerprint_source_fields(req_src_abs)
+    except (OSError, ValueError) as exc:
+        if path_entries:
+            raise PlanTokenError(
+                TOCTOU_MODIFIED,
+                f"Source file changed or is missing since preview: {req_src_abs}",
+                details={"src": req_src_abs},
+            ) from exc
+        raise PlanTokenError(
+            PLAN_MISMATCH,
+            f"Move source is not part of the previewed plan: {req_src_abs}",
+            details={"src": req_src_abs},
+        ) from exc
+
+    if path_entries:
+        source_entries = [e for e in path_entries if _entry_matches_source(e, current)]
+        if not source_entries:
+            raise PlanTokenError(
+                TOCTOU_MODIFIED,
+                f"Source file changed since preview (TOCTOU): {req_src_abs}",
+                details={"src": req_src_abs},
+            )
+    else:
+        real_entries = [e for e in entries if e.get("src_real") == current["src_real"]]
+        if not real_entries:
+            raise PlanTokenError(
+                PLAN_MISMATCH,
+                f"Move source is not part of the previewed plan: {req_src_abs}",
+                details={"src": req_src_abs},
+            )
+        source_entries = [e for e in real_entries if _entry_matches_source(e, current)]
+        if not source_entries:
+            raise PlanTokenError(
+                TOCTOU_MODIFIED,
+                f"Source file changed since preview (TOCTOU): {req_src_abs}",
+                details={"src": req_src_abs},
+            )
+
+    exact_dst = [e for e in source_entries if e.get("dst_dir_path") == req_dst_abs]
+    if exact_dst:
+        entry = exact_dst[0]
+        try:
+            dst_resolved = Path(req_dst_abs).resolve(strict=True)
+        except OSError as exc:
+            raise PlanTokenError(
+                DESTINATION_INVALID,
+                f"Destination folder is missing or unreadable: {req_dst_abs}",
+                details={"dst_dir": req_dst_abs},
+            ) from exc
+        if not dst_resolved.is_dir() or str(dst_resolved) != str(entry.get("dst_dir_real")):
+            raise PlanTokenError(
+                DESTINATION_INVALID,
+                f"Destination folder changed since preview: {req_dst_abs}",
+                details={"dst_dir": req_dst_abs},
+            )
+    else:
+        dst_path = Path(req_dst_abs)
+        try:
+            dst_resolved = dst_path.resolve(strict=True)
+        except OSError as exc:
+            raise PlanTokenError(
+                PLAN_MISMATCH,
+                f"Destination is not part of the previewed plan: {req_dst_abs}",
+                details={"dst_dir": req_dst_abs},
+            ) from exc
+        if not dst_resolved.is_dir():
+            raise PlanTokenError(
+                PLAN_MISMATCH,
+                f"Destination is not an approved folder: {req_dst_abs}",
+                details={"dst_dir": req_dst_abs},
+            )
+        matching_dst = [e for e in source_entries if e.get("dst_dir_real") == str(dst_resolved)]
+        if not matching_dst:
+            raise PlanTokenError(
+                PLAN_MISMATCH,
+                f"Destination is not approved for this source: {req_dst_abs}",
+                details={"dst_dir": req_dst_abs},
+            )
+        entry = matching_dst[0]
+
+    return entry, str(current["src_real"])
+
+
+def validate_plan_moves(
+    payload: PlanTokenPayload,
+    moves: Any,
+) -> List[Dict[str, str]]:
+    """要求 ``moves`` を検証済みプランの許可集合と照合する（ファイルは動かさない）。
+
+    許可集合は ``approved_ready_moves``（assign）と ``ambiguous_allowed_targets``
+    （曖昧候補の提示済み上位フォルダ）の和。部分集合は許可し、未提示の移動先・
+    ``reject_open_set`` の混入・重複は ``PLAN_MISMATCH``、内容改変は
+    ``TOCTOU_MODIFIED``、移動先消失・symlink 先変更は ``DESTINATION_INVALID``。
+
+    Returns:
+        プレビュー時に束縛された ``{"src": src_path, "dst_dir": dst_dir_path}`` 列。
+    """
+    if not isinstance(moves, (list, tuple)):
+        raise PlanTokenError(PLAN_MISMATCH, "moves must be a list of {src, dst_dir}.")
+    entries = list(payload.approved_ready_moves) + list(payload.ambiguous_allowed_targets)
+    normalized: List[Dict[str, str]] = []
+    seen_sources: set[str] = set()
+    for idx, move in enumerate(moves):
+        if not isinstance(move, dict):
+            raise PlanTokenError(PLAN_MISMATCH, f"moves[{idx}] must be an object with src and dst_dir.")
+        raw_src = move.get("src")
+        raw_dst = move.get("dst_dir")
+        if not isinstance(raw_src, str) or not raw_src.strip():
+            raise PlanTokenError(PLAN_MISMATCH, f"moves[{idx}].src must be a non-empty string.")
+        if not isinstance(raw_dst, str) or not raw_dst.strip():
+            raise PlanTokenError(PLAN_MISMATCH, f"moves[{idx}].dst_dir must be a non-empty string.")
+        entry, src_real = _validate_one_move(raw_src.strip(), raw_dst.strip(), entries)
+        if src_real in seen_sources:
+            raise PlanTokenError(
+                PLAN_MISMATCH,
+                f"Duplicate source in moves (each file can be moved at most once): {raw_src}",
+                details={"src": raw_src},
+            )
+        seen_sources.add(src_real)
+        normalized.append(
+            {
+                "src": str(entry["src_path"]),
+                "dst_dir": str(entry["dst_dir_path"]),
+            }
+        )
+    return normalized
+
+
+def _append_journal(
+    journal_path: Path,
+    tx_id: str,
+    moves: List[Dict[str, str]],
+    *,
+    plan_hash: Optional[str] = None,
+    plan_id: Optional[str] = None,
+) -> None:
     """移動履歴を Undo ジャーナルへ追記する（既存の undo_last_transaction と互換）。"""
     journal_path.parent.mkdir(parents=True, exist_ok=True)
     history: List[Dict[str, Any]] = []
@@ -351,26 +620,34 @@ def _append_journal(journal_path: Path, tx_id: str, moves: List[Dict[str, str]])
                 history = loaded
         except json.JSONDecodeError:
             history = []
-    history.append(
-        {
-            "transaction_id": tx_id,
-            "created_at_utc": tx_id,
-            "moves": moves,
-            "undone": False,
-        }
-    )
+    entry: Dict[str, Any] = {
+        "transaction_id": tx_id,
+        "created_at_utc": tx_id,
+        "moves": moves,
+        "undone": False,
+    }
+    if plan_hash is not None:
+        entry["plan_hash"] = plan_hash
+    if plan_id is not None:
+        entry["plan_id"] = plan_id
+    history.append(entry)
     journal_path.write_text(json.dumps(history, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 def apply_explicit_moves(
     moves: Sequence[Dict[str, str]],
     journal_path: Path,
+    *,
+    plan_hash: Optional[str] = None,
+    plan_id: Optional[str] = None,
 ) -> ExplicitMoveSummary:
     """確定済みの移動指示をモデル呼び出しなしで実行し、Undo ジャーナルへ記録する。
 
     Args:
         moves: ``[{"src": <file_path>, "dst_dir": <existing_dir_path>}, ...]``
         journal_path: Undo ジャーナルのパス。
+        plan_hash: トークン由来のプラン指紋（監査用・任意）。
+        plan_id: トークン由来のプラン ID（監査用・任意）。
 
     Notes:
         - 移動元がファイルでない・移動先がディレクトリでない場合は移動せず ``errors`` に記録する。
@@ -406,7 +683,13 @@ def apply_explicit_moves(
         applied.append({"src": str(src), "dst": str(dst)})
 
     if applied:
-        _append_journal(journal_path, tx_id, applied)
+        _append_journal(
+            journal_path,
+            tx_id,
+            applied,
+            plan_hash=plan_hash,
+            plan_id=plan_id,
+        )
 
     return ExplicitMoveSummary(
         transaction_id=tx_id,
@@ -415,6 +698,42 @@ def apply_explicit_moves(
         errors=errors,
         journal_path=str(journal_path),
         moves=applied,
+        plan_hash=plan_hash,
+        plan_id=plan_id,
+    )
+
+
+def apply_triage_moves_with_token(
+    moves: Any,
+    plan_token: Any,
+    journal_path: Path,
+    *,
+    now: Optional[float] = None,
+) -> ExplicitMoveSummary:
+    """単回トークンを検証・消費し、束縛済みの移動だけを Fail-Closed で適用する。
+
+    処理順序:
+      1. plan_token の必須チェック・署名/ストア/期限/未消費検証
+      2. 要求 moves の部分集合・曖昧候補範囲・TOCTOU・移動先検証
+      3. トークンの原子的消費（ここで失敗したら 1 ファイルも動かさない）
+      4. ``apply_explicit_moves`` 実行と ``plan_hash`` 付きジャーナル記録
+
+    Raises:
+        PlanTokenError: 検証失敗時（ファイルは 1 件も移動していない）。
+    """
+    if not isinstance(plan_token, str) or not plan_token.strip():
+        raise PlanTokenError(
+            TOKEN_REQUIRED,
+            "plan_token is required. Call triage_files(apply=false) first and pass its plan_token.",
+        )
+    payload = verify_plan_token(plan_token, now=now)
+    normalized = validate_plan_moves(payload, moves)
+    consumed = consume_plan_token(plan_token, now=now)
+    return apply_explicit_moves(
+        normalized,
+        journal_path,
+        plan_hash=consumed.plan_hash,
+        plan_id=consumed.plan_id,
     )
 
 
@@ -501,7 +820,7 @@ def format_filing_plan_friendly(
     plan: FilingPlan,
     items: Sequence[SortItem],
     target_root: Path,
-    applied: Optional[ApplySummary] = None,
+    applied: Optional[ApplySummary | ExplicitMoveSummary] = None,
 ) -> str:
     """専門用語を使わずにデシジョン仕訳のプレビュー（または適用結果）をわかりやすく表示する。"""
     id_to_title = {it.item_id: it.title for it in items}

@@ -1,4 +1,4 @@
-# ユーザーマニュアル — System 1 Pathfinder (`v0.8.0`)
+# ユーザーマニュアル — System 1 Pathfinder (`v0.9.0`)
 
 **System 1 Pathfinder（システムワン・パスファインダー）** は、事前のデータベース構築やインデックス作成を行わずに、手元のフォルダ・画像/PDF・履歴・長期記憶・承認審査を **System 1 デシジョンモデル** で安全に処理するための Python ライブラリ／CLI／統合 MCP サーバー（20 ツール）です。
 
@@ -15,7 +15,7 @@
 | やりたいこと | 使うコマンド / MCP ツール | ひとこと目安 |
 | :--- | :--- | :--- |
 | **① 未索引フォルダ探索・履歴の変化点特定** | `sys1-find tree` / `bisect`<br>MCP: `search_tree`, `bisect_history` | 「どこに書いたっけ？」「どのコミットから変わった？」を DB なしで探す（PNG/PDF 視覚探索対応） |
-| **② メモ並び替え・フォルダ仕訳・RAG 前掃除** | `sys1-sort` / `sys1-triage` / `sys1-curate`<br>MCP: `sort_documents`, `triage_files`, `apply_triage_moves`, `undo_triage`, `curate_for_rag`, `suggest_criterion_questions` | 日付なしメモの本文ソート、ゴミを混ぜない自動仕訳（Undo 付）、RAG DB 投入前の旧版・ゴミ掃除 |
+| **② メモ並び替え・フォルダ仕訳・RAG 前掃除** | `sys1-sort` / `sys1-triage` / `sys1-curate`<br>MCP: `sort_documents`, `triage_files`, `apply_triage_moves`, `undo_triage`, `curate_for_rag`, `suggest_criterion_questions` | 日付なしメモの本文ソート、ゴミを混ぜない自動仕訳（Undo 付、MCP はプレビューの `plan_token` で差し替え・TOCTOU・リプレイを防止）、RAG DB 投入前の旧版・ゴミ掃除 |
 | **③ エージェント長期記憶の整理・完全削除** | `sys1-memory curate` / `manifest` / `undo` / `purge`<br>MCP: `curate_memory`, `memory_manifest`, `undo_memory`, `purge_memory` | 会話ログやスクショ記憶の重複・旧版・機密を整理。機密スクショと派生要約を DAG ごと消去する `purge` 搭載 |
 | **④ 申請・領収書・添付 PDF の承認ゲート** | `sys1-gate evaluate` / `init` / `calibrate` / `teach` / `undo`<br>MCP: `gate_init_bundle`, `gate_evaluate`, `gate_calibrate`, `gate_teach`, `gate_trust_report`, `gate_undo` | 自然文のチェック項目だけで即お試し（L0）→ 設定ファイル作成（L1）→ 実績校正して限定自動承認（L2）へ育成 |
 
@@ -56,7 +56,7 @@ pip install -e .
 ```ini
 DECIDER_PROVIDER=gemini
 DECIDER_MODEL=gemini-decision-2
-GEMINI_API_KEY=AIzaSyここにあなたのAPIキーを貼る
+GEMINI_API_KEY=<your-api-key>
 ```
 ※ テキスト専用版は `gemini-decision-1` を指定します。
 
@@ -120,21 +120,54 @@ sys1-find undo
 sys1-curate --dir ./company_docs --recursive --include-media auto --out-manifest ./rag_manifest.json
 ```
 
+**MCP での安全な仕訳（v0.8.1 Plan-Bound 単回トークン）**
+
+1. `triage_files(inbox_dir=..., target_root=..., apply=false)` を呼ぶ。プレビューは `plan_token` / `plan_hash` / `plan_expires_at_utc` / `ready_to_apply_moves` / `ambiguous_candidate_moves` を返します（ファイルは動きません）。
+2. `ux_summary` と `ready_to_apply_moves` をユーザーへ見せて承認を得ます。
+3. 承認された移動だけを `apply_triage_moves(moves=[...], plan_token=...)` へ渡します（`ready_to_apply_moves` の**部分集合**可、`ambiguous` は `ambiguous_candidate_moves` に提示された候補フォルダのみ可）。モデル呼び出しは 0 回で、Undo ジャーナルに `plan_hash` が記録されます。
+4. 取り消しは `undo_triage()` を 1 回呼びます。
+
+- トークンは既定 900 秒（環境変数 `SYS1_PLAN_TOKEN_TTL_SEC`）で失効する単回使用です。欠落・改ざん・期限切れ・再利用・未提示の移動先・内容改変（TOCTOU）・移動先消失は `TOKEN_REQUIRED` / `TOKEN_INVALID` / `TOKEN_EXPIRED` / `TOKEN_REUSED` / `PLAN_MISMATCH` / `TOCTOU_MODIFIED` / `DESTINATION_INVALID` として **1 ファイルも動かさず** 拒否されます。
+- MCP の `triage_files(apply=true)` は既定で `UNPREVIEWED_APPLY_DISABLED` を返します。自動化で明示的に許可する場合だけ `SYS1_ALLOW_UNPREVIEWED_APPLY=1` を設定してください（CLI `sys1-triage --apply` は人間の明示操作として同じ指紋・トークン・Undo 経路を通ります）。
+- **保証できる範囲**: プレビュー済み計画との一致（Plan Integrity）、移動先・候補外への差し替え防止、Open-Set 除外ファイルの混入防止、リプレイ防止、プレビュー〜適用直前のファイル内容・symlink TOCTOU 検知、0 回モデル呼び出し適用と 1 コマンド Undo。
+- **MCP 単体では保証できない範囲**: トークンは「人間が承認した証明」ではありません（エージェントの自己承認はホスト側 MCP Elicitation / 承認 UI で防ぎます）。またシェル（`mv` / `Move-Item`）による迂回の物理的阻止は OS 権限分離またはワークスペースのスナップショットが必要です。
+
 ### レシピ C：エージェント長期記憶の整理と DAG 完全削除（`sys1-memory`）
 ```bash
 # 1. まず非破壊プレビュー（--store を付けても --apply 無しなら書き換えません）
-#    ※ 日時・到着順が信頼できる追記ログは --temporal-mode metadata_only が最速・最高精度です
-sys1-memory curate --dir ./agent_memory --temporal-mode metadata_only --include-media auto --store ./memory_store --out-manifest ./mem_manifest.json
+#    v0.9.0 既定は条件対応モード（条件併存・期間限定例外を区別）。旧 v0.8.0 は --policy-mode legacy_v080 で再現用
+sys1-memory curate --dir ./agent_memory --policy-mode conditional_v090 --include-media auto --store ./memory_store --out-manifest ./mem_manifest.json
+#    校正済みゲート（L1）を使う場合のみ --calibration ./calibration.json を指定（未指定 L0 は自動アーカイブせず要確認保留）
 
 # 2. マニフェスト集計を確認し、問題なければ --apply で適用（undo で元に戻せます）
 sys1-memory manifest --path ./mem_manifest.json
-sys1-memory curate --dir ./agent_memory --temporal-mode metadata_only --include-media auto --store ./memory_store --apply
+sys1-memory curate --dir ./agent_memory --policy-mode conditional_v090 --calibration ./calibration.json --include-media auto --store ./memory_store --apply
 sys1-memory undo --store ./memory_store
 
 # 3. 機密スクショと派生要約を DAG ごと物理削除（必ず --dry-run 確認後に --apply、復元不能！）
 sys1-memory purge --store ./memory_store --entry-id screen_secret_001 --dry-run --json
 sys1-memory purge --store ./memory_store --entry-id screen_secret_001 --apply --json
 ```
+
+**会話例（専門用語を出さない平易な案内）**
+
+- **利用者**: 「溜まった記憶を整理して」
+- **エージェント**: `sys1_capabilities` で判定モデルがローカル閉域かを確認してから `curate_memory(directory=..., dry_run=true)` を呼び、次の 4 区分の件数を提示します：
+  - 最新版として採用: X 件
+  - 旧版としてアーカイブ: Y 件
+  - 条件が違うため両方保持: Z 件
+  - 安全側で保留（要確認）: W 件
+- **未校正（確認データが足りない）とき**: 「まだ自動の旧版判定は行いません。消さずに残して確認待ちにしました。確認データがあと X 件必要です（現在 n / 必要 19 件）」と伝え、勝手に `legacy_v080` へ切り替えません。
+- **校正済みのとき**: 保留（要確認）項目をユーザーに確認してから `dry_run=false` / `--apply` で適用し、`undo_memory` / `sys1-memory undo` を案内します。
+
+**正直な制約**
+
+- 保証は「校正データと評価単位が交換可能」という仮定の下での周辺（marginal）的な誤アーカイブ率 ≤ α に限られます。条件別・カテゴリ別の安全、分布シフト後の安全、100% 安全は保証しません。
+- 校正済みでも、既定の安全床 `--max-archive-risk 0.50`（実効閾値 `min(λ, 0.50)`）により置換確率 50% 未満の記憶は自動アーカイブせず安全側保留（`safety_floor_exceeded`）にします。
+- 機密の外部送信ゼロを保つには、`sys1_capabilities` で `decider.local_only == true` のローカル判定モデルを使う必要があります。クラウドモデルでは機密保護は別途のローカルガード・運用設定に依存します。
+- 校正ファイルなし・校正サンプルが `n_min(α)` 未満（既定 α=0.05 で 19 件）・指紋不一致・閾値不成立のときは自動アーカイブを一切行わず、全候補を `keep` + 要確認（安全側保留）にします。
+- `hold_review`（安全側保留）は人間の確認を省略してよいという意味ではありません。
+- `--policy-mode legacy_v080` は v0.8.0 の挙動を再現する研究・回帰用で、条件併存・期間限定例外の安全性は保証しません。
 
 ### レシピ D：マルチモーダル承認ゲート（`sys1-gate` — 0 から L2 自動承認まで）
 `bundle.json` や `request.json` を手書きする必要はありません。3 ステップで育てられます：

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""systemone-gate の MCP stdio サーバー（6 ツール、TDQS 6 次元準拠、v0.8.0）。
+"""systemone-gate の MCP stdio サーバー（6 ツール、TDQS 6 次元準拠、v0.9.0）。
 
 - gate_init_bundle   : 自然文の承認基準から SHA-256 署名済みバンドル JSON を作成（dry_run 既定）
 - gate_evaluate      : バンドルまたはアドホック自然文 criteria で審査し、ux_summary と Trust Certificate を返す（読み取り専用）
@@ -31,7 +31,7 @@ from .ops import (
 )
 
 MCP_PROTOCOL_VERSION = "2024-11-05"
-SERVER_INFO = {"name": "systemone-gate", "version": "0.8.0"}
+SERVER_INFO = {"name": "systemone-gate", "version": "0.9.0"}
 
 TOOLS_SCHEMA: List[Dict[str, Any]] = [
     {

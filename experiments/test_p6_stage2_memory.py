@@ -237,6 +237,7 @@ class TestCurateMedia(unittest.TestCase):
             include_media="auto",
             capabilities=caps,
             stage3_temporal_mode="metadata_only",
+            curation_policy_mode="legacy_v080",
         )
         self.assertEqual(res.stats["media_mode"], "native_visual")
         self.assertEqual(res.stats["media_loaded"], 4)
@@ -286,6 +287,7 @@ class TestCurateMedia(unittest.TestCase):
             include_media="auto",
             capabilities=caps,
             stage3_temporal_mode="content_only",
+            curation_policy_mode="legacy_v080",
         )
         self.assertEqual(res.stats["media_mode"], "native_visual")
         comparison_calls = [c for c in client.calls if any(q.startswith("cmp") for q in c["questions"])]
@@ -312,6 +314,7 @@ class TestCurateMedia(unittest.TestCase):
             include_media="auto",
             capabilities=text_caps,
             stage3_temporal_mode="metadata_only",
+            curation_policy_mode="legacy_v080",
         )
         self.assertEqual(res.stats["media_mode"], "text_only_fallback")
         self.assertEqual(res.stats["skipped_media"], 1)
@@ -325,6 +328,7 @@ class TestCurateMedia(unittest.TestCase):
             include_media="true",
             capabilities=text_caps,
             stage3_temporal_mode="metadata_only",
+            curation_policy_mode="legacy_v080",
         )
         self.assertEqual(res_true.stats["media_mode"], "text_only_fallback")
         self.assertEqual(res_true.stats["skipped_media"], 1)

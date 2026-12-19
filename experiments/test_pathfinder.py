@@ -534,7 +534,7 @@ class TestProvidersCliAndMcp(unittest.TestCase):
         proc = subprocess.run(
             [sys.executable, "-m", "systemone_pathfinder.cli", "mcp", "--provider", "mock"],
             input=requests,
-            text=True,
+            encoding="utf-8",
             capture_output=True,
             timeout=15,
             check=False,

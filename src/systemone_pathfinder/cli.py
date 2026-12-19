@@ -35,16 +35,18 @@ from .mcp_server import (
     resolve_triage_thresholds,
     run_stdio_server,
 )
+from .plan_tokens import PlanTokenError
 from .prerag_curator import PreRAGCurator
 from .providers import create_client, create_stage3_client
 from .sprt import SPRTMonitor
 from .tree_search import FileSystemTreeAdapter, Pathfinder
 from .ux_ops import (
-    apply_filing_plan,
+    apply_triage_moves_with_token,
     format_curation_plan_friendly,
     format_filing_plan_friendly,
     format_skipped_media_note,
     format_sort_plan_friendly,
+    issue_triage_plan_token,
     load_directory_items_report,
     undo_last_transaction,
 )
@@ -515,7 +517,40 @@ def main(argv: Sequence[str] | None = None) -> int:
             max_api_calls=400,
         )
         filing_plan = filer.file_items(items, root_id=str(target), criterion=args.criterion)
-        applied = apply_filing_plan(filing_plan, journal_path=args.journal.resolve()) if args.apply else None
+        journal_path = args.journal.resolve()
+        applied = None
+        if args.apply:
+            try:
+                issued, ready_moves, _ambiguous_moves = issue_triage_plan_token(filing_plan)
+                applied = apply_triage_moves_with_token(
+                    ready_moves, issued.token, journal_path
+                )
+            except PlanTokenError as err:
+                if args.json:
+                    print(
+                        json.dumps(
+                            {
+                                "ok": False,
+                                "applied": False,
+                                "error_code": err.code,
+                                "error": err.message,
+                                "ux_summary": (
+                                    f"⚠️ 移動を実行できませんでした（{err.code}）。"
+                                    "安全のため 1 件もファイルは移動していません。"
+                                ),
+                                "next_step_hint": "再プレビューしてから --apply をやり直してください。",
+                            },
+                            ensure_ascii=False,
+                            indent=2,
+                        )
+                    )
+                else:
+                    print(
+                        f"⚠️ 移動を実行できませんでした（{err.code}: {err.message}）。"
+                        "1 件もファイルは移動していません。",
+                        file=sys.stderr,
+                    )
+                return 1
 
         if args.json:
             payload = filing_plan.to_dict()
@@ -527,10 +562,14 @@ def main(argv: Sequence[str] | None = None) -> int:
             }
             payload["media_report"] = media_report
             if applied:
+                payload["plan_hash"] = applied.plan_hash
+                payload["plan_id"] = applied.plan_id
                 payload["transaction"] = {
                     "transaction_id": applied.transaction_id,
                     "moved_count": applied.moved_count,
                     "journal_path": applied.journal_path,
+                    "plan_hash": applied.plan_hash,
+                    "plan_id": applied.plan_id,
                 }
             print(json.dumps(payload, ensure_ascii=False, indent=2))
         else:

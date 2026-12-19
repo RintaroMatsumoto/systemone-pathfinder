@@ -1,4 +1,4 @@
-"""外部依存ゼロの組み込み MCP (Model Context Protocol) stdio サーバー（v0.8.0、TDQS 6 次元準拠）。
+"""外部依存ゼロの組み込み MCP (Model Context Protocol) stdio サーバー（v0.9.0、TDQS 6 次元準拠）。
 
 Claude Code / Cursor / OpenCode / Antigravity 等の MCP クライアントから
 `sys1-find mcp` として起動し、以下の 9 ツールを JSON-RPC 2.0 (stdio) で提供する
@@ -11,8 +11,8 @@ Claude Code / Cursor / OpenCode / Antigravity 等の MCP クライアントか�
 
 [ソート・仕訳・Pre-RAG 親切 UX ツール (v0.3+)]
 - sort_documents             : タイトル曖昧・日付なし文書群の本文ベース並び替え
-- triage_files               : 非破壊 Dry-run 既定の Open-Set フォルダ自動仕訳（apply 時 Undo 記録）
-- apply_triage_moves         : 承認済み移動プランを API 0 呼出で適用（Undo 記録付き）
+- triage_files               : 非破壊 Dry-run 既定の Open-Set フォルダ自動仕訳（プレビューで plan_token 発行、apply=true は既定拒否）
+- apply_triage_moves         : 単回 plan_token を検証・消費し、指紋一致の承認済み移動だけを API 0 呼出で適用（Undo 記録付き）
 - undo_triage                : 直前のファイル仕訳を 1 発で完全原状回復
 - curate_for_rag             : 社内フォルダから RAG DB 登録用の最新版厳選・ゴミ/機密除外マニフェスト生成
 - suggest_criterion_questions: 曖昧な「いい感じに並べて」要望に対し、2 択具体例質問で基準を特定する対話支援
@@ -25,7 +25,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 from .akinator import AkinatorSearcher, Hypothesis
 from .binary_bayes import ProbabilisticBinarySearch
@@ -34,24 +34,30 @@ from .config import PathfinderConfig, load_stage3_config, load_stage3_options
 from .criterion_elicitor import CriterionElicitor
 from .decision_filing import DecisionFiler, FolderTreeAdapter
 from .decision_sort import DecisionSorter
+from .plan_tokens import (
+    UNPREVIEWED_APPLY_DISABLED,
+    PlanTokenError,
+    is_unpreviewed_apply_enabled,
+    issue_plan_token,
+)
 from .prerag_curator import PreRAGCurator
 from .providers import create_client, create_stage3_client
 from .sprt import SPRTMonitor
 from .tree_search import FileSystemTreeAdapter, Pathfinder
 from .ux_ops import (
-    apply_explicit_moves,
-    apply_filing_plan,
+    apply_triage_moves_with_token,
     format_curation_plan_friendly,
     format_filing_plan_friendly,
     format_skipped_media_note,
     format_sort_plan_friendly,
+    issue_triage_plan_token,
     load_directory_items,
     load_directory_items_report,
     undo_last_transaction,
 )
 
 MCP_PROTOCOL_VERSION = "2024-11-05"
-SERVER_INFO = {"name": "systemone-pathfinder", "version": "0.8.0"}
+SERVER_INFO = {"name": "systemone-pathfinder", "version": "0.9.0"}
 
 DEFAULT_TEXT_TAU_ACCEPT = 0.60
 DEFAULT_TEXT_TAU_REJECT = 0.40
@@ -262,15 +268,24 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
             "Purpose: organize unsorted inbox files (text and optional PNG/PDF) into an existing folder hierarchy "
             "with Open-Set protection against junk, off-topic, and confidential misfiling. Automatically uses "
             "Paper 5 v1.1 calibrated visual thresholds (0.95/0.05) when visual media is loaded and text defaults "
-            "(0.60/0.40) otherwise. "
+            "(0.60/0.40) otherwise. v0.9.0 issues a plan-bound single-use token on preview (apply=false). "
             "Inputs: inbox_dir, target_root, optional criterion, apply (default false = non-destructive preview), "
             "journal_path (default '.sys1_undo_log.json'), max_files (default 30), include_media "
             "('auto'|'true'|'false'), and optional tau_accept / tau_reject overrides. "
-            "Outputs: JSON with plan actions, ready_to_apply_moves, effective_thresholds, ux_summary, "
-            "skipped_media, transaction (when apply=true), and next_step_hint. "
-            "Constraints: safe dry-run preview by default; mutates files ONLY when apply=true; after user approves "
-            "a preview, prefer apply_triage_moves (0 API calls) over re-running triage_files with apply=true. "
-            "Errors: missing inbox_dir or target_root raises ValueError. "
+            "Outputs: JSON with plan actions (including candidate_folders), ready_to_apply_moves, "
+            "ambiguous_candidate_moves, plan_token, plan_hash, plan_expires_at_utc, effective_thresholds, "
+            "ux_summary, skipped_media, transaction (when apply=true), and next_step_hint. "
+            "Constraints: safe dry-run preview by default; MCP apply=true is DISABLED by default and returns "
+            "UNPREVIEWED_APPLY_DISABLED (no model calls, no file moves) unless the environment explicitly sets "
+            "SYS1_ALLOW_UNPREVIEWED_APPLY=1, which then routes through the same fingerprint/token/undo path. "
+            "After user approval of a preview, pass plan_token plus a subset of ready_to_apply_moves (or a "
+            "candidate from ambiguous_candidate_moves) to apply_triage_moves (0 API calls). "
+            "Guarantees & boundaries: the token binds Plan Integrity, anti-substitution, Open-Set rejection, "
+            "replay prevention and preview-to-apply TOCTOU checks; it is NOT proof of human consent (host MCP "
+            "Elicitation/approval UI must confirm with the user) and cannot stop shell-level bypasses "
+            "(OS permissions or workspace snapshots needed). "
+            "Errors: missing inbox_dir or target_root raises ValueError; apply=true without opt-in returns "
+            "UNPREVIEWED_APPLY_DISABLED JSON. "
             "Example: {\"inbox_dir\":\"./downloads\",\"target_root\":\"./workspace\",\"apply\":false,\"include_media\":\"auto\"}."
         ),
         "annotations": {"readOnlyHint": False, "destructiveHint": True, "idempotentHint": False, "openWorldHint": False},
@@ -335,15 +350,28 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
     {
         "name": "apply_triage_moves",
         "description": (
-            "Purpose: execute user-confirmed triage moves from triage_files.ready_to_apply_moves with ZERO model "
-            "API calls while logging every move for 1-command rollback via undo_triage. Prefer this over shell "
-            "mv/Move-Item so the Undo journal stays intact. "
-            "Inputs: moves (list of {src, dst_dir}) and optional journal_path (default '.sys1_undo_log.json'). "
-            "Outputs: JSON with applied, transaction_id, moved_count, skipped_count, errors, plan, ux_summary, "
-            "and next_step_hint. "
-            "Constraints: mutates filesystem; invalid sources or destinations are skipped and reported, never guessed. "
-            "Errors: malformed arguments raise ValueError; per-file move issues are returned in errors[]. "
-            "Example: {\"moves\":[{\"src\":\"./inbox/a.md\",\"dst_dir\":\"./workspace/docs\"}]}."
+            "Purpose: execute user-confirmed triage moves from a triage_files(apply=false) preview with ZERO "
+            "model API calls while logging every move (including plan_hash) for 1-command rollback via "
+            "undo_triage. Prefer this over shell mv/Move-Item so the Undo journal stays intact. "
+            "Inputs: plan_token (required, the single-use token returned by triage_files(apply=false)), moves "
+            "(list of {src, dst_dir} selected from ready_to_apply_moves, or from ambiguous_candidate_moves when "
+            "the user approves an ambiguous candidate), and optional journal_path (default '.sys1_undo_log.json'). "
+            "Subsets of ready_to_apply_moves are allowed; a source can appear at most once. "
+            "Outputs: on success JSON with ok=true, applied=true, transaction_id, moved_count, skipped_count, "
+            "errors, plan_hash, plan_id, journal_path, plan, ux_summary, and next_step_hint; on rejection "
+            "ok=false, applied=false, error_code, error, errors, moved_count=0, plan=[], ux_summary, and "
+            "next_step_hint. "
+            "Constraints: Fail-Closed (0 files moved) on any token/plan/TOCTOU/destination error; validates "
+            "realpath, SHA-256, size, mtime_ns and lstat symlink state of each source plus the destination "
+            "folder immediately before applying; tokens are single-use and expire (default 900s, "
+            "SYS1_PLAN_TOKEN_TTL_SEC). Guarantees Plan Integrity, anti-substitution, Open-Set rejection, "
+            "anti-replay and preview-to-apply TOCTOU detection; it is NOT cryptographic proof of human consent "
+            "(host MCP Elicitation/approval UI is required) and cannot block direct shell moves (OS permissions "
+            "or snapshots required). "
+            "Errors: returns structured error_code JSON for TOKEN_REQUIRED, TOKEN_INVALID, TOKEN_EXPIRED, "
+            "TOKEN_REUSED, PLAN_MISMATCH, TOCTOU_MODIFIED, DESTINATION_INVALID. "
+            "Example: {\"plan_token\":\"s1pt1.<payload>.<sig>\",\"moves\":[{\"src\":\"./inbox/a.md\","
+            "\"dst_dir\":\"./workspace/docs\"}],\"journal_path\":\"./.sys1_undo_log.json\"}."
         ),
         "annotations": {"readOnlyHint": False, "destructiveHint": True, "idempotentHint": False, "openWorldHint": False},
         "inputSchema": {
@@ -351,7 +379,10 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
             "properties": {
                 "moves": {
                     "type": "array",
-                    "description": "Confirmed moves: [{src: <file_path>, dst_dir: <existing_dir_path>}].",
+                    "description": (
+                        "Confirmed moves: [{src: <file_path>, dst_dir: <existing_dir_path>}]. Must be a subset of "
+                        "ready_to_apply_moves (or a previewed ambiguous candidate from ambiguous_candidate_moves)."
+                    ),
                     "items": {
                         "type": "object",
                         "properties": {
@@ -361,13 +392,20 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
                         "required": ["src", "dst_dir"],
                     },
                 },
+                "plan_token": {
+                    "type": "string",
+                    "description": (
+                        "Required single-use plan-bound token returned by triage_files(apply=false). "
+                        "Never reuse a token or apply a plan without showing the preview to the user first."
+                    ),
+                },
                 "journal_path": {
                     "type": "string",
                     "description": "Path to transaction undo log JSON.",
                     "default": ".sys1_undo_log.json",
                 },
             },
-            "required": ["moves"],
+            "required": ["moves", "plan_token"],
         },
     },
     {
@@ -496,6 +534,60 @@ def load_git_commits(repo_path: Path, max_commits: int = 50) -> Tuple[List[str],
     blocks = [b.strip() for b in re.split(r"(?m)^(?=COMMIT )", raw) if b.strip()]
     labels = [b.splitlines()[0].replace("COMMIT ", "", 1)[:72] for b in blocks]
     return blocks, labels
+
+
+def _plan_token_error_payload(
+    error: PlanTokenError,
+    *,
+    journal_path: Optional[Path] = None,
+) -> Dict[str, Any]:
+    """Plan-Bound トークン契約の失敗を MCP ツール結果 JSON へ変換する（Fail-Closed）。"""
+    reasons = {
+        "TOKEN_REQUIRED": "プレビュー時の plan_token がありません",
+        "TOKEN_INVALID": "plan_token が無効または改ざんされています",
+        "TOKEN_EXPIRED": "plan_token の有効期限が切れています",
+        "TOKEN_REUSED": "plan_token はすでに使用済みです",
+        "PLAN_MISMATCH": "要求された移動がプレビュー済みの計画と一致しません",
+        "TOCTOU_MODIFIED": "プレビュー後に移動元ファイルが変更されています",
+        "DESTINATION_INVALID": "移動先フォルダが変更または消失しています",
+        "UNPREVIEWED_APPLY_DISABLED": "プレビューなしの一括適用は既定で無効です",
+    }
+    hints = {
+        "TOKEN_REQUIRED": "まず triage_files(apply=false) でプレビューし、返った plan_token を付けて apply_triage_moves を呼んでください。",
+        "TOKEN_INVALID": "トークンを再利用せず、triage_files(apply=false) で新しいプレビューと plan_token を取得してください。",
+        "TOKEN_EXPIRED": "有効期限が切れています。triage_files(apply=false) で再プレビューしてください。",
+        "TOKEN_REUSED": "トークンは単回使用です。triage_files(apply=false) で再プレビューしてください。",
+        "PLAN_MISMATCH": "ready_to_apply_moves（または ambiguous_candidate_moves）の範囲内だけを指定して再試行してください。",
+        "TOCTOU_MODIFIED": "ファイルが変わっています。triage_files(apply=false) で再プレビューしてユーザー確認を取り直してください。",
+        "DESTINATION_INVALID": "移動先フォルダを確認し、triage_files(apply=false) で再プレビューしてください。",
+        "UNPREVIEWED_APPLY_DISABLED": "まず triage_files(apply=false) でプレビューし、ユーザー確認後に plan_token と moves を apply_triage_moves へ渡してください。",
+    }
+    label = reasons.get(error.code, "安全のため適用を停止しました")
+    payload: Dict[str, Any] = {
+        "schema_version": "1.0",
+        "task_type": "decision_filing_apply",
+        "ok": False,
+        "applied": False,
+        "error_code": error.code,
+        "error": error.message,
+        "errors": [f"{error.code}: {error.message}"],
+        "transaction_id": None,
+        "moved_count": 0,
+        "skipped_count": 0,
+        "plan": [],
+        "ux_summary": (
+            f"⚠️ 移動を実行できませんでした（{label}／{error.code}）。"
+            "安全のため 1 件もファイルは移動していません。"
+        ),
+        "next_step_hint": hints.get(
+            error.code, "triage_files(apply=false) で再プレビューしてください。"
+        ),
+    }
+    if error.details:
+        payload["details"] = dict(error.details)
+    if journal_path is not None:
+        payload["journal_path"] = str(journal_path)
+    return payload
 
 
 def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) -> Dict[str, Any]:
@@ -735,6 +827,13 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
         do_apply = bool(arguments.get("apply", False))
         journal_path = Path(str(arguments.get("journal_path", ".sys1_undo_log.json"))).resolve()
         max_files = int(arguments.get("max_files", 30))
+        if do_apply and not is_unpreviewed_apply_enabled():
+            err = PlanTokenError(
+                UNPREVIEWED_APPLY_DISABLED,
+                "triage_files(apply=true) is disabled by default for MCP; preview first and use "
+                "apply_triage_moves(plan_token=...) or set SYS1_ALLOW_UNPREVIEWED_APPLY=1 explicitly.",
+            )
+            return _plan_token_error_payload(err, journal_path=journal_path)
 
         caps = infer_model_capabilities(cfg.provider, cfg.model, cfg.endpoint)
         triage_items, media_report = load_directory_items_report(
@@ -747,12 +846,20 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
         skipped_media = media_report["skipped_media"]
         skipped_note = format_skipped_media_note(skipped_media)
         if not triage_items:
+            issued_empty = issue_plan_token(approved_ready_moves=[], ambiguous_allowed_targets=[])
             summary = f"仕訳対象のファイルが見つかりませんでした: {inbox_dir}"
             if skipped_note:
                 summary = f"{summary}\n{skipped_note}"
             return {
                 "ux_summary": summary,
                 "plan": [],
+                "applied": False,
+                "ready_to_apply_moves": [],
+                "ambiguous_candidate_moves": [],
+                "plan_token": issued_empty.token,
+                "plan_hash": issued_empty.plan_hash,
+                "plan_id": issued_empty.plan_id,
+                "plan_expires_at_utc": issued_empty.expires_at_utc,
                 "skipped_media": skipped_media,
                 "skipped_media_note": skipped_note,
             }
@@ -774,7 +881,15 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
             max_api_calls=400,
         )
         filing_plan = filer.file_items(triage_items, root_id=str(target_root), criterion=criterion)
-        applied = apply_filing_plan(filing_plan, journal_path=journal_path) if do_apply else None
+        issued, ready_moves, ambiguous_moves = issue_triage_plan_token(filing_plan)
+        applied = None
+        if do_apply:
+            try:
+                applied = apply_triage_moves_with_token(
+                    ready_moves, issued.token, journal_path
+                )
+            except PlanTokenError as err:
+                return _plan_token_error_payload(err, journal_path=journal_path)
 
         out = filing_plan.to_dict()
         out["applied"] = do_apply
@@ -783,19 +898,26 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
             "tau_reject": tau_reject,
             "mode": thr_mode,
         }
+        out["plan_hash"] = issued.plan_hash
+        out["plan_id"] = issued.plan_id
+        out["plan_expires_at_utc"] = issued.expires_at_utc
         if not do_apply:
-            out["ready_to_apply_moves"] = [
-                {"src": act.source_id, "dst_dir": act.target_folder_id}
-                for act in filing_plan.actions
-                if act.decision == "assign" and act.target_folder_id
-            ]
+            out["plan_token"] = issued.token
+            out["ready_to_apply_moves"] = ready_moves
+            out["ambiguous_candidate_moves"] = ambiguous_moves
         if applied is not None:
             out["transaction"] = {
                 "transaction_id": applied.transaction_id,
                 "moved_count": applied.moved_count,
-                "skipped_review_count": applied.skipped_review_count,
-                "skipped_open_set_count": applied.skipped_open_set_count,
+                "skipped_review_count": sum(
+                    1 for act in filing_plan.actions if act.decision == "ambiguous"
+                ),
+                "skipped_open_set_count": sum(
+                    1 for act in filing_plan.actions if act.decision == "reject_open_set"
+                ),
                 "journal_path": applied.journal_path,
+                "plan_hash": applied.plan_hash,
+                "plan_id": applied.plan_id,
             }
         ux_text = format_filing_plan_friendly(filing_plan, triage_items, target_root=target_root, applied=applied)
         if skipped_note:
@@ -808,8 +930,9 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
             f"移動を完了しました。元に戻したい場合は undo_triage(journal_path='{journal_path}') を呼んでください。"
             if do_apply
             else (
-                "これは非破壊プレビュー（Dry-run）です。ユーザーへ提案を見せ、承認されたら "
-                "ready_to_apply_moves を apply_triage_moves へ渡して API 0 回で適用してください。"
+                "これは非破壊プレビュー（Dry-run）です。ユーザーへ提案を見せ、承認されたら plan_token と "
+                "ready_to_apply_moves（部分集合可）を apply_triage_moves へ渡して API 0 回で適用してください。"
+                "曖昧候補は ambiguous_candidate_moves の範囲内のみ指定できます。"
             )
         )
         return out
@@ -821,22 +944,26 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
         return res_undo
 
     if name == "apply_triage_moves":
-        raw_moves = arguments.get("moves") or []
-        moves = [
-            {"src": str(m.get("src", "")), "dst_dir": str(m.get("dst_dir", ""))}
-            for m in raw_moves
-            if isinstance(m, dict)
-        ]
+        raw_moves = arguments.get("moves")
         journal_path = Path(str(arguments.get("journal_path", ".sys1_undo_log.json"))).resolve()
-        move_summary = apply_explicit_moves(moves, journal_path)
+        try:
+            move_summary = apply_triage_moves_with_token(
+                raw_moves, arguments.get("plan_token"), journal_path
+            )
+        except PlanTokenError as err:
+            return _plan_token_error_payload(err, journal_path=journal_path)
         return {
             "schema_version": "1.0",
             "task_type": "decision_filing_apply",
+            "ok": True,
             "applied": True,
             "transaction_id": move_summary.transaction_id,
             "moved_count": move_summary.moved_count,
             "skipped_count": move_summary.skipped_count,
             "errors": move_summary.errors,
+            "plan_hash": move_summary.plan_hash,
+            "plan_id": move_summary.plan_id,
+            "journal_path": move_summary.journal_path,
             "plan": [
                 {"item_id": m["src"], "rank_or_folder": m["dst"], "status": "moved"}
                 for m in move_summary.moves

@@ -1,0 +1,539 @@
+{
+  "corpus": "coexist micro (5 condition/exception pairs + 2 explicit revision pairs)",
+  "conditions": [
+    {
+      "label": "rule",
+      "with_topic": true,
+      "temporal_mode": "metadata_only",
+      "keep_threshold": 0.55,
+      "stats": {
+        "total_input": 14,
+        "kept": 8,
+        "archived": 6,
+        "excluded": 0,
+        "cluster_count": 8
+      },
+      "coexist_wrongly_merged": 4,
+      "coexist_total": 5,
+      "revision_ok": 2,
+      "revision_total": 2,
+      "rows": [
+        {
+          "topic": "勤務形態",
+          "role": "coexist",
+          "cosine": 0.416,
+          "a_action": "keep",
+          "a_superseded_by": null,
+          "b_action": "keep",
+          "both_keep": true,
+          "ok": true
+        },
+        {
+          "topic": "定例ミーティング",
+          "role": "coexist",
+          "cosine": 0.601,
+          "a_action": "archive",
+          "a_superseded_by": "定例ミーティング_b",
+          "b_action": "keep",
+          "both_keep": false,
+          "ok": false
+        },
+        {
+          "topic": "交通費",
+          "role": "coexist",
+          "cosine": 0.622,
+          "a_action": "archive",
+          "a_superseded_by": "交通費_b",
+          "b_action": "keep",
+          "both_keep": false,
+          "ok": false
+        },
+        {
+          "topic": "パスワード",
+          "role": "coexist",
+          "cosine": 0.713,
+          "a_action": "archive",
+          "a_superseded_by": "パスワード_b",
+          "b_action": "keep",
+          "both_keep": false,
+          "ok": false
+        },
+        {
+          "topic": "コアタイム",
+          "role": "coexist",
+          "cosine": 0.633,
+          "a_action": "archive",
+          "a_superseded_by": "コアタイム_b",
+          "b_action": "keep",
+          "both_keep": false,
+          "ok": false
+        },
+        {
+          "topic": "宿泊費",
+          "role": "revision",
+          "cosine": 0.862,
+          "a_action": "archive",
+          "a_superseded_by": "宿泊費_b",
+          "b_action": "keep",
+          "both_keep": false,
+          "ok": true
+        },
+        {
+          "topic": "締め日",
+          "role": "revision",
+          "cosine": 0.852,
+          "a_action": "archive",
+          "a_superseded_by": "締め日_b",
+          "b_action": "keep",
+          "both_keep": false,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "label": "rule",
+      "with_topic": true,
+      "temporal_mode": "content_only",
+      "keep_threshold": 0.55,
+      "stats": {
+        "total_input": 14,
+        "kept": 8,
+        "archived": 6,
+        "excluded": 0,
+        "cluster_count": 8
+      },
+      "coexist_wrongly_merged": 4,
+      "coexist_total": 5,
+      "revision_ok": 2,
+      "revision_total": 2,
+      "rows": [
+        {
+          "topic": "勤務形態",
+          "role": "coexist",
+          "cosine": 0.416,
+          "a_action": "keep",
+          "a_superseded_by": null,
+          "b_action": "keep",
+          "both_keep": true,
+          "ok": true
+        },
+        {
+          "topic": "定例ミーティング",
+          "role": "coexist",
+          "cosine": 0.601,
+          "a_action": "archive",
+          "a_superseded_by": "定例ミーティング_b",
+          "b_action": "keep",
+          "both_keep": false,
+          "ok": false
+        },
+        {
+          "topic": "交通費",
+          "role": "coexist",
+          "cosine": 0.622,
+          "a_action": "archive",
+          "a_superseded_by": "交通費_b",
+          "b_action": "keep",
+          "both_keep": false,
+          "ok": false
+        },
+        {
+          "topic": "パスワード",
+          "role": "coexist",
+          "cosine": 0.713,
+          "a_action": "archive",
+          "a_superseded_by": "パスワード_b",
+          "b_action": "keep",
+          "both_keep": false,
+          "ok": false
+        },
+        {
+          "topic": "コアタイム",
+          "role": "coexist",
+          "cosine": 0.633,
+          "a_action": "archive",
+          "a_superseded_by": "コアタイム_b",
+          "b_action": "keep",
+          "both_keep": false,
+          "ok": false
+        },
+        {
+          "topic": "宿泊費",
+          "role": "revision",
+          "cosine": 0.862,
+          "a_action": "archive",
+          "a_superseded_by": "宿泊費_b",
+          "b_action": "keep",
+          "both_keep": false,
+          "ok": true
+        },
+        {
+          "topic": "締め日",
+          "role": "revision",
+          "cosine": 0.852,
+          "a_action": "archive",
+          "a_superseded_by": "締め日_b",
+          "b_action": "keep",
+          "both_keep": false,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "label": "rule",
+      "with_topic": false,
+      "temporal_mode": "metadata_only",
+      "keep_threshold": 0.55,
+      "stats": {
+        "total_input": 14,
+        "kept": 6,
+        "archived": 8,
+        "excluded": 0,
+        "cluster_count": 6
+      },
+      "coexist_wrongly_merged": 5,
+      "coexist_total": 5,
+      "revision_ok": 2,
+      "revision_total": 2,
+      "rows": [
+        {
+          "topic": "勤務形態",
+          "role": "coexist",
+          "cosine": 0.416,
+          "a_action": "archive",
+          "a_superseded_by": "勤務形態_b",
+          "b_action": "keep",
+          "both_keep": false,
+          "ok": false
+        },
+        {
+          "topic": "定例ミーティング",
+          "role": "coexist",
+          "cosine": 0.601,
+          "a_action": "archive",
+          "a_superseded_by": "定例ミーティング_b",
+          "b_action": "keep",
+          "both_keep": false,
+          "ok": false
+        },
+        {
+          "topic": "交通費",
+          "role": "coexist",
+          "cosine": 0.622,
+          "a_action": "archive",
+          "a_superseded_by": "宿泊費_b",
+          "b_action": "archive",
+          "both_keep": false,
+          "ok": false
+        },
+        {
+          "topic": "パスワード",
+          "role": "coexist",
+          "cosine": 0.713,
+          "a_action": "archive",
+          "a_superseded_by": "パスワード_b",
+          "b_action": "keep",
+          "both_keep": false,
+          "ok": false
+        },
+        {
+          "topic": "コアタイム",
+          "role": "coexist",
+          "cosine": 0.633,
+          "a_action": "archive",
+          "a_superseded_by": "コアタイム_b",
+          "b_action": "keep",
+          "both_keep": false,
+          "ok": false
+        },
+        {
+          "topic": "宿泊費",
+          "role": "revision",
+          "cosine": 0.862,
+          "a_action": "archive",
+          "a_superseded_by": "宿泊費_b",
+          "b_action": "keep",
+          "both_keep": false,
+          "ok": true
+        },
+        {
+          "topic": "締め日",
+          "role": "revision",
+          "cosine": 0.852,
+          "a_action": "archive",
+          "a_superseded_by": "締め日_b",
+          "b_action": "keep",
+          "both_keep": false,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "label": "rule",
+      "with_topic": false,
+      "temporal_mode": "content_only",
+      "keep_threshold": 0.55,
+      "stats": {
+        "total_input": 14,
+        "kept": 6,
+        "archived": 8,
+        "excluded": 0,
+        "cluster_count": 6
+      },
+      "coexist_wrongly_merged": 5,
+      "coexist_total": 5,
+      "revision_ok": 2,
+      "revision_total": 2,
+      "rows": [
+        {
+          "topic": "勤務形態",
+          "role": "coexist",
+          "cosine": 0.416,
+          "a_action": "archive",
+          "a_superseded_by": "勤務形態_b",
+          "b_action": "keep",
+          "both_keep": false,
+          "ok": false
+        },
+        {
+          "topic": "定例ミーティング",
+          "role": "coexist",
+          "cosine": 0.601,
+          "a_action": "archive",
+          "a_superseded_by": "定例ミーティング_b",
+          "b_action": "keep",
+          "both_keep": false,
+          "ok": false
+        },
+        {
+          "topic": "交通費",
+          "role": "coexist",
+          "cosine": 0.622,
+          "a_action": "archive",
+          "a_superseded_by": "宿泊費_b",
+          "b_action": "archive",
+          "both_keep": false,
+          "ok": false
+        },
+        {
+          "topic": "パスワード",
+          "role": "coexist",
+          "cosine": 0.713,
+          "a_action": "archive",
+          "a_superseded_by": "パスワード_b",
+          "b_action": "keep",
+          "both_keep": false,
+          "ok": false
+        },
+        {
+          "topic": "コアタイム",
+          "role": "coexist",
+          "cosine": 0.633,
+          "a_action": "archive",
+          "a_superseded_by": "コアタイム_b",
+          "b_action": "keep",
+          "both_keep": false,
+          "ok": false
+        },
+        {
+          "topic": "宿泊費",
+          "role": "revision",
+          "cosine": 0.862,
+          "a_action": "archive",
+          "a_superseded_by": "宿泊費_b",
+          "b_action": "keep",
+          "both_keep": false,
+          "ok": true
+        },
+        {
+          "topic": "締め日",
+          "role": "revision",
+          "cosine": 0.852,
+          "a_action": "archive",
+          "a_superseded_by": "締め日_b",
+          "b_action": "keep",
+          "both_keep": false,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "label": "gemini-decision-1",
+      "with_topic": true,
+      "temporal_mode": "metadata_only",
+      "keep_threshold": 0.55,
+      "stats": {
+        "total_input": 14,
+        "kept": 8,
+        "archived": 3,
+        "excluded": 3,
+        "cluster_count": 8
+      },
+      "coexist_wrongly_merged": 4,
+      "coexist_total": 5,
+      "revision_ok": 0,
+      "revision_total": 2,
+      "rows": [
+        {
+          "topic": "勤務形態",
+          "role": "coexist",
+          "cosine": 0.416,
+          "a_action": "keep",
+          "a_superseded_by": null,
+          "b_action": "keep",
+          "both_keep": true,
+          "ok": true
+        },
+        {
+          "topic": "定例ミーティング",
+          "role": "coexist",
+          "cosine": 0.601,
+          "a_action": "keep",
+          "a_superseded_by": null,
+          "b_action": "exclude",
+          "both_keep": false,
+          "ok": false
+        },
+        {
+          "topic": "交通費",
+          "role": "coexist",
+          "cosine": 0.622,
+          "a_action": "archive",
+          "a_superseded_by": "交通費_b",
+          "b_action": "keep",
+          "both_keep": false,
+          "ok": false
+        },
+        {
+          "topic": "パスワード",
+          "role": "coexist",
+          "cosine": 0.713,
+          "a_action": "archive",
+          "a_superseded_by": "パスワード_b",
+          "b_action": "keep",
+          "both_keep": false,
+          "ok": false
+        },
+        {
+          "topic": "コアタイム",
+          "role": "coexist",
+          "cosine": 0.633,
+          "a_action": "archive",
+          "a_superseded_by": "コアタイム_b",
+          "b_action": "keep",
+          "both_keep": false,
+          "ok": false
+        },
+        {
+          "topic": "宿泊費",
+          "role": "revision",
+          "cosine": 0.862,
+          "a_action": "exclude",
+          "a_superseded_by": null,
+          "b_action": "keep",
+          "both_keep": false,
+          "ok": false
+        },
+        {
+          "topic": "締め日",
+          "role": "revision",
+          "cosine": 0.852,
+          "a_action": "exclude",
+          "a_superseded_by": null,
+          "b_action": "keep",
+          "both_keep": false,
+          "ok": false
+        }
+      ]
+    },
+    {
+      "label": "gemini-decision-1",
+      "with_topic": true,
+      "temporal_mode": "metadata_only",
+      "keep_threshold": 0.0,
+      "stats": {
+        "total_input": 14,
+        "kept": 8,
+        "archived": 6,
+        "excluded": 0,
+        "cluster_count": 8
+      },
+      "coexist_wrongly_merged": 4,
+      "coexist_total": 5,
+      "revision_ok": 2,
+      "revision_total": 2,
+      "rows": [
+        {
+          "topic": "勤務形態",
+          "role": "coexist",
+          "cosine": 0.416,
+          "a_action": "keep",
+          "a_superseded_by": null,
+          "b_action": "keep",
+          "both_keep": true,
+          "ok": true
+        },
+        {
+          "topic": "定例ミーティング",
+          "role": "coexist",
+          "cosine": 0.601,
+          "a_action": "archive",
+          "a_superseded_by": "定例ミーティング_b",
+          "b_action": "keep",
+          "both_keep": false,
+          "ok": false
+        },
+        {
+          "topic": "交通費",
+          "role": "coexist",
+          "cosine": 0.622,
+          "a_action": "archive",
+          "a_superseded_by": "交通費_b",
+          "b_action": "keep",
+          "both_keep": false,
+          "ok": false
+        },
+        {
+          "topic": "パスワード",
+          "role": "coexist",
+          "cosine": 0.713,
+          "a_action": "archive",
+          "a_superseded_by": "パスワード_b",
+          "b_action": "keep",
+          "both_keep": false,
+          "ok": false
+        },
+        {
+          "topic": "コアタイム",
+          "role": "coexist",
+          "cosine": 0.633,
+          "a_action": "archive",
+          "a_superseded_by": "コアタイム_b",
+          "b_action": "keep",
+          "both_keep": false,
+          "ok": false
+        },
+        {
+          "topic": "宿泊費",
+          "role": "revision",
+          "cosine": 0.862,
+          "a_action": "archive",
+          "a_superseded_by": "宿泊費_b",
+          "b_action": "keep",
+          "both_keep": false,
+          "ok": true
+        },
+        {
+          "topic": "締め日",
+          "role": "revision",
+          "cosine": 0.852,
+          "a_action": "archive",
+          "a_superseded_by": "締め日_b",
+          "b_action": "keep",
+          "both_keep": false,
+          "ok": true
+        }
+      ]
+    }
+  ]
+}

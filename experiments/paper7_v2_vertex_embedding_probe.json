@@ -1,0 +1,17 @@
+{
+  "verified_at_utc": "2026-12-19T15:39:00Z",
+  "model": "gemini-embedding-2",
+  "dev_entry_id": "v2c0013_b",
+  "dev_text_sha256": "aa6ae19c65d5c5d16d15cb3ea5e008f8e0d6e94194bb72b22ce6f416aabaed4d",
+  "source_backend": "gemini_api_batchEmbedContents_dev_cache_reused_from_prepare",
+  "target_backend": "vertex_global_embedContent_google_adc",
+  "gemini_cached_dim": 3072,
+  "vertex_dim": 3072,
+  "dimension_match": true,
+  "cosine_vertex_vs_gemini_cached": 1.0,
+  "gemini_l2_norm": 1.0,
+  "vertex_l2_norm": 1.0,
+  "required_cosine_min": 0.9999,
+  "passed": true,
+  "note": "Single Dev-text probe only; no Test text used. Verified before resuming B3 Test embeddings under Vertex AI single-backend cache namespace."
+}

@@ -136,11 +136,22 @@ class TestV031ApplyTriageMoves(unittest.TestCase):
             f.write_text("カレーの作り方。", encoding="utf-8")
             journal = root / ".sys1_undo_log.json"
 
+            preview = _call(
+                _cfg(),
+                "triage_files",
+                {
+                    "inbox_dir": str(inbox),
+                    "target_root": str(root / "target"),
+                    "journal_path": str(journal),
+                },
+            )
+            self.assertIn("plan_token", preview)
             out = _call(
                 _cfg(),
                 "apply_triage_moves",
                 {
-                    "moves": [{"src": str(f), "dst_dir": str(target)}],
+                    "moves": preview["ready_to_apply_moves"],
+                    "plan_token": preview["plan_token"],
                     "journal_path": str(journal),
                 },
             )

@@ -18,7 +18,19 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, Optional, Sequence
 
-from .curate import INCLUDE_MEDIA_MODES, TEMPORAL_MODES, curate_memory
+from .conditional import (
+    CLUSTER_LINKAGES,
+    CURATION_POLICY_MODES,
+    DEFAULT_MAX_ARCHIVE_RISK,
+    DEFAULT_POLICY_V090,
+)
+from .curate import (
+    DEFAULT_POLICY,
+    INCLUDE_MEDIA_MODES,
+    TEMPORAL_MODES,
+    curate_memory,
+    format_memory_curation_ux,
+)
 from .loaders import load_directory_entries
 from .store import FileMemoryStore, purge
 
@@ -74,6 +86,12 @@ def _curate(args: argparse.Namespace) -> int:
         temporal_prior_weight=args.temporal_prior_weight,
         include_media=args.include_media,
         capabilities=caps,
+        curation_policy_mode=args.policy_mode,
+        conformal_alpha=args.conformal_alpha,
+        calibration_path=str(args.calibration) if args.calibration else None,
+        cluster_linkage=args.cluster_linkage,
+        relation_probe_symmetric=not args.no_relation_symmetric,
+        max_archive_risk=args.max_archive_risk,
     )
     res.stats.update(
         {
@@ -111,12 +129,9 @@ def _curate(args: argparse.Namespace) -> int:
     if args.json:
         print(json.dumps(payload, ensure_ascii=False, indent=2))
     else:
+        print(format_memory_curation_ux(res.manifest.decisions, res.stats))
         s = payload["stats"]
-        print(
-            f"記憶 {s['total_input']} 件 → 採用 {s['kept']} 件"
-            f"（アーカイブ {s['archived']} / 除外 {s['excluded']}・クラスタ {s['cluster_count']}）"
-        )
-        print(f"Stage 2 呼出: {s['stage2_api_calls']} / Stage 3 ローカル: {s['stage3_local_api_calls']}")
+        print(f"対象 {s['total_input']} 件・クラスタ {s['cluster_count']} / Stage 2 呼出: {s['stage2_api_calls']} / 関係判定呼出: {s.get('relation_probe_api_calls', 0)}")
         if args.store is not None and not args.apply:
             print("※ プレビューのみ（ストア未変更）。適用するには --apply を付けて再実行してください。")
         elif args.store is not None and args.apply:
@@ -132,8 +147,23 @@ def _manifest(args: argparse.Namespace) -> int:
     counts: Dict[str, int] = {}
     for d in data.get("decisions", []):
         counts[d["action"]] = counts.get(d["action"], 0) + 1
-    summary = {"revision": data.get("revision"), "actions": counts, "total": sum(counts.values())}
-    print(json.dumps(summary, ensure_ascii=False, indent=2) if args.json else summary)
+    from .curate import curation_category_counts
+
+    categories = curation_category_counts(data.get("decisions", []))
+    summary = {
+        "revision": data.get("revision"),
+        "actions": counts,
+        "ux_categories": categories,
+        "total": sum(counts.values()),
+    }
+    if args.json:
+        print(json.dumps(summary, ensure_ascii=False, indent=2))
+    else:
+        print(
+            f"📋 マニフェスト要約（revision={summary['revision']} / 合計 {summary['total']} 件）: "
+            f"最新版採用 {categories['latest_keep']} / 旧版アーカイブ {categories['archived']} / "
+            f"条件違い併存 {categories['conditional_keep']} / 安全側保留 {categories['hold_review']}"
+        )
     return 0
 
 
@@ -187,6 +217,27 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         default="false",
         help="メディア添付モード（auto は multimodal Decider 連動、true は強制、false は無効）",
     )
+    p_curate.add_argument(
+        "--policy-mode",
+        choices=list(CURATION_POLICY_MODES),
+        default="conditional_v090",
+        help="legacy_v080（再現用）または conditional_v090（既定・条件対応）",
+    )
+    p_curate.add_argument("--conformal-alpha", type=float, default=0.05, help="誤アーカイブ率の目標上限 α（既定 0.05）")
+    p_curate.add_argument("--calibration", type=Path, default=None, help="校正 JSON のパス（省略時は L0：自動アーカイブなし）")
+    p_curate.add_argument(
+        "--cluster-linkage",
+        choices=list(CLUSTER_LINKAGES),
+        default="complete",
+        help="候補クラスタリング（既定 complete：完全連結＋アンカーガード）",
+    )
+    p_curate.add_argument("--no-relation-symmetric", action="store_true", help="関係 probe の双方向平均化を無効化（研究用）")
+    p_curate.add_argument(
+        "--max-archive-risk",
+        type=float,
+        default=DEFAULT_MAX_ARCHIVE_RISK,
+        help="実効アーカイブ閾値の上限安全床 min(lambda, max_archive_risk)（既定 0.50＝置換確率 50%% 未満を自動アーカイブ禁止）",
+    )
     p_curate.add_argument("--json", action="store_true")
     p_curate.set_defaults(func=_curate)
 
@@ -213,9 +264,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
     args = parser.parse_args(argv)
     if hasattr(args, "policy") and args.policy is None:
-        from .curate import DEFAULT_POLICY
-
-        args.policy = DEFAULT_POLICY
+        args.policy = (
+            DEFAULT_POLICY if getattr(args, "policy_mode", "conditional_v090") == "legacy_v080" else DEFAULT_POLICY_V090
+        )
     return args.func(args)
 
 

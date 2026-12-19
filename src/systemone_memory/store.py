@@ -14,7 +14,9 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Dict, List, Literal, Optional, Protocol, Tuple, runtime_checkable
 
@@ -25,6 +27,56 @@ SCHEMA_VERSION = "1"
 MemoryStatus = Literal["active", "archived", "excluded", "quarantined"]
 ManifestAction = Literal["keep", "archive", "exclude", "quarantine"]
 _SENSITIVITY = {"public", "internal", "confidential", "personal"}
+_TS_RE = re.compile(
+    r"(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[^0-9]*(\d{1,2}):(\d{2})(?::(\d{2}))?)?"
+)
+
+
+def parse_timestamp_utc(raw: Any) -> Optional[datetime]:
+    """ISO 8601 および既存の日付表記を UTC aware datetime へ正規化する。
+
+    既存の v0.8.0 データには ``YYYY/MM/DD (Day) HH:MM`` 形式の valid_from も
+    含まれるため、ISO 8601 を優先しつつ後方互換の正規表現フォールバックを行う。
+    解釈不能な非空文字列は ``ValueError``、None/空文字は None を返す。
+    """
+    if raw is None:
+        return None
+    text = str(raw).strip()
+    if not text:
+        return None
+    iso = text[:-1] + "+00:00" if text.endswith("Z") else text
+    try:
+        dt = datetime.fromisoformat(iso)
+    except ValueError:
+        m = _TS_RE.search(text)
+        if not m:
+            raise ValueError(f"Invalid timestamp: {raw!r}")
+        dt = datetime(
+            int(m.group(1)),
+            int(m.group(2)),
+            int(m.group(3)),
+            int(m.group(4)) if m.group(4) is not None else 0,
+            int(m.group(5)) if m.group(5) is not None else 0,
+            int(m.group(6)) if m.group(6) is not None else 0,
+            tzinfo=timezone.utc,
+        )
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
+def entry_time_active(entry: "MemoryEntry", as_of: Any) -> bool:
+    """半開区間 ``[valid_from, valid_to)`` で as_of 時点の時間有効性を返す。"""
+    at = parse_timestamp_utc(as_of)
+    if at is None:
+        raise ValueError("as_of must be a valid timestamp")
+    start = parse_timestamp_utc(entry.valid_from)
+    end = parse_timestamp_utc(entry.valid_to) or parse_timestamp_utc(entry.expires_at)
+    if start is not None and at < start:
+        return False
+    if end is not None and at >= end:
+        return False
+    return True
 
 
 class MemoryStoreError(Exception):
@@ -65,6 +117,9 @@ class MemoryEntry:
         media_kind: メディア種別（image / pdf 等、任意）。
         frame_index: 動画・連続画面のフレーム番号（任意）。
         content_parts: 実行時添付用の ContentPart 列（JSON には保存しない）。
+        condition_scope: 有効な条件・役割・環境・対象の正規化テキスト（任意）。
+        override_of: 期間限定で上書きする既定記憶の ID（任意）。
+        expires_at: 期間限定記憶の失効時刻（ISO 8601、valid_to と統一、任意）。
     """
 
     id: str
@@ -84,9 +139,12 @@ class MemoryEntry:
     media_kind: str = ""
     frame_index: Optional[int] = None
     content_parts: Tuple["ContentPart", ...] = field(default_factory=tuple, repr=False, compare=False)
+    condition_scope: Optional[str] = None
+    override_of: Optional[str] = None
+    expires_at: Optional[str] = None
 
     def validate(self) -> None:
-        """必須フィールド・値域・自己参照を検査する。
+        """必須フィールド・値域・自己参照・時間メタデータを検査する。
 
         Raises:
             InvalidEntryError: 不正な場合。
@@ -97,6 +155,19 @@ class MemoryEntry:
             raise InvalidEntryError(f"unknown sensitivity: {self.sensitivity!r}")
         if self.id in self.derived_from:
             raise CycleError(f"entry {self.id!r} derives from itself")
+        if self.override_of is not None and self.override_of == self.id:
+            raise InvalidEntryError("override_of must not reference the entry itself")
+        for field_name in ("valid_from", "valid_to", "expires_at"):
+            value = getattr(self, field_name)
+            if value is None:
+                continue
+            try:
+                parse_timestamp_utc(value)
+            except ValueError as exc:
+                raise InvalidEntryError(f"invalid {field_name}: {value!r}") from exc
+        if self.valid_to is not None and self.expires_at is not None:
+            if parse_timestamp_utc(self.valid_to) != parse_timestamp_utc(self.expires_at):
+                raise InvalidEntryError("valid_to and expires_at disagree")
 
     def to_dict(self) -> Dict[str, Any]:
         """JSON 化可能な辞書へ変換する。"""
@@ -117,6 +188,9 @@ class MemoryEntry:
             "media_sha256": self.media_sha256,
             "media_kind": self.media_kind,
             "frame_index": self.frame_index,
+            "condition_scope": self.condition_scope,
+            "override_of": self.override_of,
+            "expires_at": self.expires_at,
         }
 
     @classmethod
@@ -141,6 +215,15 @@ class MemoryEntry:
             frame_index=(
                 int(data["frame_index"]) if data.get("frame_index") is not None else None
             ),
+            condition_scope=(
+                str(data["condition_scope"]) if data.get("condition_scope") is not None else None
+            ),
+            override_of=(
+                str(data["override_of"]) if data.get("override_of") is not None else None
+            ),
+            expires_at=(
+                str(data["expires_at"]) if data.get("expires_at") is not None else None
+            ),
         )
 
 
@@ -152,6 +235,11 @@ class ManifestDecision:
     action: ManifestAction
     superseded_by: Optional[str] = None
     reason: str = ""
+    relation: Optional[str] = None
+    needs_review: bool = False
+    hold_reason: Optional[str] = None
+    supersession_score: Optional[float] = None
+    relation_probability: Optional[float] = None
 
 
 @dataclass
@@ -166,7 +254,17 @@ class MemoryManifest:
         return {
             "revision": self.revision,
             "decisions": [
-                {"entry_id": d.entry_id, "action": d.action, "superseded_by": d.superseded_by, "reason": d.reason}
+                {
+                    "entry_id": d.entry_id,
+                    "action": d.action,
+                    "superseded_by": d.superseded_by,
+                    "reason": d.reason,
+                    "relation": d.relation,
+                    "needs_review": d.needs_review,
+                    "hold_reason": d.hold_reason,
+                    "supersession_score": d.supersession_score,
+                    "relation_probability": d.relation_probability,
+                }
                 for d in self.decisions
             ],
         }
@@ -357,17 +455,63 @@ class FileMemoryStore:
         self._write_entry(entry)
 
     # --- 契約 5 メソッド ---------------------------------------------
-    def list_entries(self, include_inactive: bool = False) -> List[MemoryEntry]:
-        """エントリ一覧（既定は active のみ）を返す。"""
+    def list_entries(
+        self,
+        include_inactive: bool = False,
+        as_of: Optional[str] = None,
+        include_overridden: bool = False,
+    ) -> List[MemoryEntry]:
+        """エントリ一覧（既定は active のみ）を返す。
+
+        ``as_of`` 指定時は半開区間 ``[valid_from, valid_to)`` の時間有効ビューを返し、
+        期限内の期間限定例外（override_of）がある場合は、既定エントリを隠して
+        例外側を有効として返す（``include_overridden=True`` は監査用に両方返す）。
+        """
+        as_of_dt = parse_timestamp_utc(as_of) if as_of is not None else None
         manifest = self._load_manifest()
         out: List[MemoryEntry] = []
         for path in sorted(self._entries_dir.glob("*.md")):
             entry = self._parse_entry_file(path)
             status = manifest["status"].get(entry.id, {}).get("status", "active")
             entry.status = status
-            if include_inactive or status == "active":
-                out.append(entry)
+            if not include_inactive and status != "active":
+                continue
+            if as_of_dt is not None:
+                if status != "active":
+                    continue
+                try:
+                    if not entry_time_active(entry, as_of_dt):
+                        continue
+                except ValueError:
+                    continue
+            out.append(entry)
+
+        if as_of_dt is not None:
+            ids_now = {e.id for e in out}
+            # 参照先が不在・自己参照の override は有効ビューで無視する（ストアは変更しない）
+            out = [
+                e
+                for e in out
+                if not e.override_of or (e.override_of != e.id and e.override_of in ids_now)
+            ]
+        if as_of_dt is not None and not include_overridden:
+            ids = {e.id for e in out}
+            overridden: set[str] = set()
+            for e in out:
+                if e.override_of and e.override_of != e.id and e.override_of in ids:
+                    overridden.add(e.override_of)
+            if overridden:
+                out = [e for e in out if e.id not in overridden]
         return out
+
+    def list_entries_as_of(
+        self,
+        as_of: str,
+        *,
+        include_overridden: bool = False,
+    ) -> List[MemoryEntry]:
+        """``as_of`` 時点の有効ビューを返す便利メソッド。"""
+        return self.list_entries(as_of=as_of, include_overridden=include_overridden)
 
     def read(self, entry_id: str) -> Optional[MemoryEntry]:
         """ID 指定で 1 件読む（状態に関係なく）。"""
@@ -396,6 +540,11 @@ class FileMemoryStore:
                 "status": status,
                 "superseded_by": dec.superseded_by,
                 "reason": dec.reason,
+                "relation": dec.relation,
+                "needs_review": bool(dec.needs_review),
+                "hold_reason": dec.hold_reason,
+                "supersession_score": dec.supersession_score,
+                "relation_probability": dec.relation_probability,
             }
             counts[dec.action] = counts.get(dec.action, 0) + 1
         current["revision"] = int(current["revision"]) + 1

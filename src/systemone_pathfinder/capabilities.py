@@ -471,7 +471,7 @@ def build_capability_report(
             ),
         },
         "memory_hygiene": {
-            "version": "0.8.0",
+            "version": "0.9.0",
             "multimodal_memory": bool(decider_caps.is_multimodal),
             "include_media_modes": {
                 "auto": "attach media only when the decider is multimodal; text-only deciders fall back and report skipped_media",
@@ -489,7 +489,7 @@ def build_capability_report(
             ),
         },
         "visual_search": {
-            "version": "0.8.0",
+            "version": "0.9.0",
             "decider_native_vision": decider_caps.supports("image") and decider_caps.supports("pdf"),
             "image_min_long_edge_px": decider_caps.min_image_long_edge_px,
             "visual_triage_thresholds": {"tau_accept": 0.95, "tau_reject": 0.05},

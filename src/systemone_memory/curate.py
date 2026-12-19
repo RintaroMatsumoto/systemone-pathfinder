@@ -24,6 +24,14 @@ from functools import cmp_to_key
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Sequence, Tuple
 
+from .conditional import (
+    CLUSTER_LINKAGES,
+    CURATION_POLICY_MODES,
+    DEFAULT_MAX_ARCHIVE_RISK,
+    DEFAULT_POLICY_V090,
+    STAGE2_QUESTION_V090,
+    curate_conditional_stage3,
+)
 from .loaders import _read_media_part
 from .store import ManifestDecision, MemoryEntry, MemoryManifest
 from systemone_pathfinder.client import ContentPart, DecisionClient
@@ -40,6 +48,68 @@ DEFAULT_POLICY = (
     "(policies, decisions, preferences, project state). Reject junk, blank templates, "
     "personal chit-chat, and strictly confidential records that must not be stored in a shared memory."
 )
+
+
+def curation_category_counts(decisions: Sequence[Any]) -> Dict[str, int]:
+    """マニフェスト判断を UX の 4 区分（+ 対象外）へ集計する。
+
+    Returns:
+        ``latest_keep`` / ``archived`` / ``conditional_keep`` / ``hold_review`` / ``other``。
+    """
+    counts = {"latest_keep": 0, "archived": 0, "conditional_keep": 0, "hold_review": 0, "other": 0}
+    for d in decisions:
+        if isinstance(d, dict):
+            action = str(d.get("action", ""))
+            needs_review = bool(d.get("needs_review", False))
+            relation = d.get("relation")
+        else:
+            action = str(getattr(d, "action", ""))
+            needs_review = bool(getattr(d, "needs_review", False))
+            relation = getattr(d, "relation", None)
+        if action == "archive":
+            counts["archived"] += 1
+        elif action == "keep":
+            if needs_review:
+                counts["hold_review"] += 1
+            elif relation in ("coexists_conditional", "temporary_override"):
+                counts["conditional_keep"] += 1
+            else:
+                counts["latest_keep"] += 1
+        else:
+            counts["other"] += 1
+    return counts
+
+
+def format_memory_curation_ux(decisions: Sequence[Any], stats: Dict[str, Any]) -> str:
+    """専門用語を出さない記憶キュレーションの 4 区分サマリーを返す。"""
+    c = curation_category_counts(decisions)
+    excluded = int(stats.get("excluded", 0))
+    lines = [
+        "🧹 記憶の整理プレビュー（元ファイル・ストアは変更していません）"
+        + (f"／対象外 {excluded} 件" if excluded else ""),
+        f"  ✅ 最新版として採用: {c['latest_keep']} 件",
+        f"  🗄️ 旧版としてアーカイブ: {c['archived']} 件",
+        f"  🤝 条件が違うため両方保持: {c['conditional_keep']} 件",
+        f"  ⚠️ 安全側で保留（要確認）: {c['hold_review']} 件",
+    ]
+    conformal = stats.get("conformal") or {}
+    if isinstance(conformal, dict) and conformal and not conformal.get("calibrated"):
+        reason = str(conformal.get("reason", ""))
+        n_cal = int(conformal.get("n_cal", 0) or 0)
+        n_min_value = int(conformal.get("n_min", 0) or 0)
+        gap = max(0, n_min_value - n_cal)
+        if reason in ("no_calibration", "insufficient_calibration"):
+            lines.append(
+                f"  ※ 確認データが不足しているため、自動の旧版判定は行っていません"
+                f"（確認データがあと {gap} 件必要です）。"
+            )
+        elif reason == "scoring_spec_hash_mismatch":
+            lines.append(
+                "  ※ 校正データが現在の設定と一致しないため、自動の旧版判定は行っていません。"
+            )
+        else:
+            lines.append("  ※ 自動の旧版判定の準備が整っていないため、安全側で保留にしています。")
+    return "\n".join(lines)
 
 _CRITERION = "Sort from OLDER/INITIAL version to NEWEST/REVISED version of the same fact."
 _CRITERION_TEMPORAL = (
@@ -68,6 +138,7 @@ class MemoryCurationResult:
     reasons: Dict[str, str] = field(default_factory=dict)
     implicit_contradiction_candidates: List[Tuple[str, str]] = field(default_factory=list)
     contradiction_records: List[Dict[str, Any]] = field(default_factory=list)
+    relation_records: List[Dict[str, Any]] = field(default_factory=list)
 
 
 def _extract_noul(answer: Dict[str, Any]) -> float:
@@ -253,7 +324,7 @@ def curate_memory(
     *,
     policy: str = DEFAULT_POLICY,
     keep_threshold: float = 0.55,
-    cluster_sim_threshold: float = 0.28,
+    cluster_sim_threshold: Optional[float] = None,
     topic_sim_threshold: float = 0.3,
     revision_min_sim: float = 0.5,
     batch_size: int = 10,
@@ -273,6 +344,15 @@ def curate_memory(
     include_media: str = "false",
     capabilities: Optional["ModelCapabilities"] = None,
     min_image_long_edge_px: int = 512,
+    curation_policy_mode: str = "conditional_v090",
+    conformal_alpha: float = 0.05,
+    calibration_path: Optional[str] = None,
+    cluster_linkage: str = "complete",
+    relation_probe_symmetric: bool = True,
+    relation_probe_temporal_mode: str = "with_metadata",
+    tau_keep_clear: float = 0.65,
+    max_cluster_size: int = 12,
+    max_archive_risk: float = DEFAULT_MAX_ARCHIVE_RISK,
 ) -> MemoryCurationResult:
     """記憶を整理し、適用可能なマニフェストを返す（非破壊）。
 
@@ -281,7 +361,7 @@ def curate_memory(
         entries: 対象の記憶エントリ。
         policy: 価値・機密の判断方針（自然言語）。
         keep_threshold: Stage 2 で残す確率の下限。
-        cluster_sim_threshold: クラスタリングの類似度しきい値。
+        cluster_sim_threshold: クラスタリングの類似度しきい値（None 時は legacy_v080=0.28、conditional_v090=0.50）。
         topic_sim_threshold: topic 既知グループ内の粗い類似度しきい値（外側で話題が分かれているので緩め）。
         revision_min_sim: 改訂とみなす最小類似度（これ未満のペアは暗黙矛盾の候補として扱う）。
         batch_size: Stage 2 のバッチサイズ（最大 10）。
@@ -302,6 +382,14 @@ def curate_memory(
             テキスト専用時は安全フォールバック）、``"true"``（強制添付）。
         capabilities: モデル能力プロファイル。``include_media="auto"`` の判定に使う。
         min_image_long_edge_px: 画像メディア解決時の長辺下限（既定 512 px）。
+        curation_policy_mode: ``"legacy_v080"``（v0.8.0 再現）または ``"conditional_v090"``（v0.9.0 条件対応）。
+        conformal_alpha: 非対称 Conformal の誤アーカイブ率目標 α ∈ (0,1)（既定 0.05）。
+        calibration_path: 校正 JSON のローカルパス（省略時は L0 Fail-Closed）。
+        cluster_linkage: complete / average / legacy_single。
+        relation_probe_symmetric: 関係 probe の双方向対称化（既定 True）。
+        relation_probe_temporal_mode: with_metadata / content_only。
+        tau_keep_clear: 条件併存等を確信 keep とする確率しきい値（既定 0.65）。
+        max_cluster_size: 完全連結クラスタの最大要素数（既定 12）。
 
     Returns:
         MemoryCurationResult。
@@ -314,6 +402,26 @@ def curate_memory(
         raise ValueError(f"bad include_media: {include_media!r}. Choose from auto/true/false.")
     if temporal_prior_weight < 0.0:
         raise ValueError(f"temporal_prior_weight must be >= 0: {temporal_prior_weight!r}")
+    if curation_policy_mode not in CURATION_POLICY_MODES:
+        raise ValueError(
+            f"bad curation_policy_mode: {curation_policy_mode!r}. Choose from {CURATION_POLICY_MODES}."
+        )
+    if cluster_linkage not in CLUSTER_LINKAGES:
+        raise ValueError(f"bad cluster_linkage: {cluster_linkage!r}. Choose from {CLUSTER_LINKAGES}.")
+    if not (0.0 < float(conformal_alpha) < 1.0):
+        raise ValueError(f"conformal_alpha must be in (0, 1): {conformal_alpha!r}")
+    if relation_probe_temporal_mode not in ("with_metadata", "content_only"):
+        raise ValueError(
+            f"bad relation_probe_temporal_mode: {relation_probe_temporal_mode!r}"
+        )
+    if not (0.0 <= float(tau_keep_clear) <= 1.0):
+        raise ValueError(f"tau_keep_clear must be in [0, 1]: {tau_keep_clear!r}")
+    if int(max_cluster_size) < 1:
+        raise ValueError(f"max_cluster_size must be >= 1: {max_cluster_size!r}")
+    conditional_mode = curation_policy_mode == "conditional_v090"
+    if cluster_sim_threshold is None:
+        cluster_sim_threshold = 0.28 if not conditional_mode else 0.50
+    cluster_sim_threshold = float(cluster_sim_threshold)
 
     # メディア添付モードの決定（テキスト専用モデルは安全側へフォールバック）
     if include_media == "false":
@@ -365,6 +473,8 @@ def curate_memory(
     api_stage2 = 0
     api_stage3_local = 0
     api_escalated = 0
+    api_stage2_errors = 0
+    stage2_error_ids: set[str] = set()
 
     def used_local() -> int:
         return api_stage2 + api_stage3_local
@@ -427,6 +537,9 @@ def curate_memory(
     # Stage 2: 価値・機密ゲート（ローカル・任意で視覚 ContentPart 添付）
     kept: List[MemoryEntry] = []
     bs = min(10, max(1, batch_size))
+    effective_policy = (
+        DEFAULT_POLICY_V090 if (conditional_mode and policy == DEFAULT_POLICY) else policy
+    )
     for start in range(0, len(passed), bs):
         batch = passed[start : start + bs]
         if used_local() >= max_api_calls:
@@ -435,23 +548,34 @@ def curate_memory(
         lines = "\n".join(
             f"- Doc {i} ({e.id}): {body_by_id.get(e.id, e.text)[:260]}" for i, e in enumerate(batch)
         )
-        state = f"Task: Memory curation.\nPolicy: {policy}\nDocuments:\n{lines}"
+        state = f"Task: Memory curation.\nPolicy: {effective_policy}\nDocuments:\n{lines}"
         batch_parts: List[ContentPart] = [
             part for e in batch for part in media_parts_by_id.get(e.id, ())
         ]
         state_input: Any = _state_with_media_parts(state, batch_parts) if batch_parts else state
-        questions: Dict[str, Dict[str, Any]] = {
-            f"keep_{i}": {
-                "type": "noul",
-                "instructions": (
+        questions: Dict[str, Dict[str, Any]] = {}
+        for i, e in enumerate(batch):
+            if conditional_mode:
+                q_instructions = STAGE2_QUESTION_V090.format(i=i, entry_id=e.id)
+            else:
+                q_instructions = (
                     f"Under the Policy, should Doc {i} ({e.id}) be KEPT in long-term memory "
                     "(not junk, blank template, personal note, or strictly confidential record)?"
-                ),
+                )
+            questions[f"keep_{i}"] = {
+                "type": "noul",
+                "instructions": q_instructions,
             }
-            for i, e in enumerate(batch)
-        }
-        resp = client.decide(state=state_input, questions=questions)
         api_stage2 += 1
+        try:
+            resp = client.decide(state=state_input, questions=questions)
+        except Exception as exc:  # noqa: BLE001 - API 失敗は除外せず安全側で保留
+            api_stage2_errors += 1
+            stage2_error_ids.update(e.id for e in batch)
+            kept.extend(batch)
+            for e in batch:
+                reasons[e.id] = f"Stage 2 API エラーのため保留（{type(exc).__name__}）"
+            continue
         for i, e in enumerate(batch):
             p = _extract_noul(resp.answers.get(f"keep_{i}", {}))
             if p >= keep_threshold:
@@ -460,6 +584,123 @@ def curate_memory(
                 decisions.append(ManifestDecision(e.id, "exclude", reason="rejected by value/confidentiality gate"))
                 reasons[e.id] = "Stage 2: RAG/記憶の対象外（ノイズ・個人メモ・機密など）"
                 excluded += 1
+
+    if conditional_mode:
+        cond_res = curate_conditional_stage3(
+            client,
+            kept,
+            body_by_id=body_by_id,
+            media_parts_by_id=media_parts_by_id,
+            seq_by_id=seq_by_id,
+            used_api_before=api_stage2,
+            max_api_calls=max_api_calls,
+            cluster_sim_threshold=cluster_sim_threshold,
+            cluster_linkage=cluster_linkage,
+            max_cluster_size=int(max_cluster_size),
+            relation_probe_symmetric=relation_probe_symmetric,
+            relation_probe_temporal_mode=relation_probe_temporal_mode,
+            tau_keep_clear=tau_keep_clear,
+            conformal_alpha=float(conformal_alpha),
+            calibration_path=calibration_path,
+            policy=effective_policy,
+            max_archive_risk=float(max_archive_risk),
+        )
+        decisions.extend(cond_res["decisions"])
+        reasons.update(cond_res["reasons"])
+        if stage2_error_ids:
+            by_id = {d.entry_id: d for d in decisions}
+            for eid in sorted(stage2_error_ids):
+                prev = by_id.get(eid)
+                new_dec = ManifestDecision(
+                    eid,
+                    "keep",
+                    reason="Stage 2 API error; held for review",
+                    relation=prev.relation if prev is not None else None,
+                    needs_review=True,
+                    hold_reason="relation_uncertain",
+                    supersession_score=prev.supersession_score if prev is not None else None,
+                    relation_probability=prev.relation_probability if prev is not None else None,
+                )
+                if prev is not None:
+                    decisions[decisions.index(prev)] = new_dec
+                else:
+                    decisions.append(new_dec)
+                by_id[eid] = new_dec
+                reasons[eid] = "Stage 2 API エラーのため自動処理せず保留"
+        relation_records = list(cond_res["relation_records"])
+        conformal_stats = dict(cond_res["conformal"])
+        api_relation = int(cond_res["api_relation"])
+        kept_ids = {d.entry_id for d in decisions if d.action == "keep"}
+        archived_count = sum(1 for d in decisions if d.action == "archive")
+        hold_review_count = sum(
+            1 for d in decisions if d.action == "keep" and d.needs_review
+        )
+        conditional_keep_count = sum(
+            1
+            for d in decisions
+            if d.action == "keep"
+            and not d.needs_review
+            and d.relation in ("coexists_conditional", "temporary_override")
+        )
+        kept_latest_count = len(kept_ids) - hold_review_count - conditional_keep_count
+        relation_counts = {label: 0 for label in (
+            "supersedes", "coexists_conditional", "temporary_override", "unrelated_or_additive"
+        )}
+        for d in decisions:
+            if d.relation in relation_counts:
+                relation_counts[d.relation] += 1
+        hold_reasons: Dict[str, int] = {}
+        for d in decisions:
+            if d.needs_review and d.hold_reason:
+                hold_reasons[d.hold_reason] = hold_reasons.get(d.hold_reason, 0) + 1
+        reduction = 1.0 - len(kept_ids) / max(1, len(entries))
+        stats = {
+            "total_input": len(entries),
+            "kept": len(kept_ids),
+            "archived": archived_count,
+            "excluded": excluded,
+            "cluster_count": int(cond_res["cluster_count"]),
+            "stage2_api_calls": api_stage2,
+            "stage3_local_api_calls": 0,
+            "stage3_escalated_api_calls": 0,
+            "stage3_escalated_clusters": 0,
+            "hybrid_mode": False,
+            "stage3_escalation_mode": "single",
+            "stage3_temporal_mode": stage3_temporal_mode,
+            "temporal_prior_weight": temporal_prior_weight if stage3_temporal_mode == "prompt_prior" else 0.0,
+            "reduction_ratio": round(reduction, 4),
+            "implicit_contradiction_candidates": 0,
+            "contradiction_checks": 0,
+            "contradictions_confirmed": 0,
+            "contradictions_rejected": 0,
+            "include_media": include_media,
+            "media_mode": media_mode,
+            "media_loaded": media_loaded,
+            "skipped_media": skipped_media,
+            "skipped_low_resolution": skipped_low_resolution,
+            "media_duplicates": media_duplicates,
+            "compressed_continuous_frames": compressed_continuous_frames,
+            "curation_policy_mode": curation_policy_mode,
+            "cluster_linkage": cluster_linkage,
+            "anchor_guard": True,
+            "relation_probe_api_calls": api_relation,
+            "relation_api_errors": int(cond_res.get("relation_api_errors", 0)),
+            "stage2_api_errors": api_stage2_errors,
+            "relation_probe_symmetric": bool(relation_probe_symmetric),
+            "tau_keep_clear": float(tau_keep_clear),
+            "hold_review": hold_review_count,
+            "kept_latest": kept_latest_count,
+            "conditional_keep": conditional_keep_count,
+            "relation_counts": relation_counts,
+            "hold_reasons": hold_reasons,
+            "conformal": conformal_stats,
+        }
+        return MemoryCurationResult(
+            manifest=MemoryManifest(revision=0, decisions=decisions),
+            stats=stats,
+            reasons=reasons,
+            relation_records=relation_records,
+        )
 
     # クラスタリング（話題の同一性）
     # 記憶は書き込み時に topic を持つことが多い。短文では文字 n-gram だけでは別話題が
@@ -666,6 +907,7 @@ def curate_memory(
         "excluded": excluded,
         "cluster_count": len(clusters),
         "stage2_api_calls": api_stage2,
+        "stage2_api_errors": api_stage2_errors,
         "stage3_local_api_calls": api_stage3_local,
         "stage3_escalated_api_calls": api_escalated,
         "stage3_escalated_clusters": escalated_clusters,
@@ -685,6 +927,21 @@ def curate_memory(
         "skipped_low_resolution": skipped_low_resolution,
         "media_duplicates": media_duplicates,
         "compressed_continuous_frames": compressed_continuous_frames,
+        "curation_policy_mode": curation_policy_mode,
+        "cluster_linkage": "legacy_single",
+        "anchor_guard": False,
+        "relation_probe_api_calls": 0,
+        "hold_review": 0,
+        "relation_counts": {
+            "supersedes": 0,
+            "coexists_conditional": 0,
+            "temporary_override": 0,
+            "unrelated_or_additive": 0,
+        },
+        "legacy_mode_warning": (
+            "legacy_v080 reproduces v0.8.0 behavior for baselines/regression only; "
+            "conditional coexistence and temporary-exception safety are not guaranteed."
+        ),
     }
     return MemoryCurationResult(
         manifest=MemoryManifest(revision=0, decisions=decisions),

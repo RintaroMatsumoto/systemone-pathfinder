@@ -62,7 +62,7 @@ def _format_doctor_text(report: dict) -> str:
     vs = report.get("visual_search") or {}
     if vs:
         lines.append(
-            f"Native Vision v{vs.get('version', '0.8.0')}: "
+            f"Native Vision v{vs.get('version', '0.9.0')}: "
             f"{'YES (PNG/PDF >= ' + str(vs.get('image_min_long_edge_px', 512)) + 'px)' if vs.get('decider_native_vision') else 'NO (text-only fallback: skipped_media + local OCR / parent VLM required)'}"
         )
         tools = vs.get("tools") or {}
@@ -71,7 +71,7 @@ def _format_doctor_text(report: dict) -> str:
     mh = report.get("memory_hygiene") or {}
     if mh:
         lines.append(
-            f"Memory Hygiene v{mh.get('version', '0.8.0')}: "
+            f"Memory Hygiene v{mh.get('version', '0.9.0')}: "
             f"multimodal_memory={mh.get('multimodal_memory')} "
             f"include_media=auto|true|false "
             f"purge_memory={mh.get('purge_memory')} "

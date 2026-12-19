@@ -1,0 +1,193 @@
+\documentclass[11pt,twocolumn]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage[margin=0.70in]{geometry}
+\usepackage{microtype}
+
+\raggedbottom
+\sloppy
+\setlength{\emergencystretch}{3em}
+\hbadness=10000
+\vbadness=10000
+
+\newtheorem{proposition}{Proposition}
+
+\input{paper7_results.tex}
+
+\title{Condition-Aware Sleep-Time Memory Curation:\\ Calibrated System~1 Relation Probes and\\ Asymmetric Conformal Selective Archiving}
+\author{
+  Rintaro Matsumoto \\
+  Independent Researcher, Tokyo, Japan \\
+  \texttt{systemone-pathfinder v0.9.0 (MIT License)}
+}
+\date{December 2026 (Code v0.9.0)}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Long-running agent memory stores frequently conflate true factual revisions (``hotel cap changed from 8,000 to 12,000 yen'') with conditional coexistence (``Tokyo office on weekdays; remote on Fridays'') and temporary overrides (``weekly sync moved to Thursday next week only''). Reader feedback on our Paper~3 sleep-time curation system exposed three coupled failure modes in similarity-plus-recency pipelines: a Stage~2 durability bias that drops temporary exceptions, single-linkage chaining across template-similar topics, and winner-takes-all archiving inside topical clusters. We introduce condition-aware sleep-time memory curation (\texttt{v0.9.0}), combining a decoupled Stage~2 gate, anchor-guarded complete-linkage clustering, symmetric bidirectional 5-way System~1 relation probes (zero output tokens), and asymmetric Conformal Selective Archiving with a monotone safety floor ($\tau_{\max}=\PsevenSafetyFloor$, effective threshold $\hat{\lambda}_{\mathrm{eff}}=\min(\hat{\lambda},\tau_{\max})$) that preserves finite-sample marginal false-archive control ($\mathrm{FAR}\le\alpha$) while failing closed to human review when uncalibrated. After quarantining an initial synthetic benchmark (\texttt{v1}) whose entity codes and metadata leaked structure, we preregistered and ran a blind bilingual Rev.2 evaluation (\texttt{v2}, \PsevenTotalEntries{} entries, \PsevenTotalQA{} QA across 9 strata) using local 2B \texttt{strands-decider-e2b} (\$0 curation). On the frozen Test split ($U_{\mathrm{rel}}=\PsevenTestRel$, $U_{\mathrm{stale}}=\PsevenTestStale$), \textbf{P7-local} achieved \PsevenFAR{} FAR (95\% CP \PsevenFARCI; zero false archives across all 9 strata) versus \PsevenBOneAFAR{} (v0.8.0 metadata), \PsevenBTwoFAR{} (frozen marker rule), and \PsevenBThreeFAR{} (dense embeddings), confirming P1' (T1a--T1c, Holm $p<10^{-8}$) and P3'(a) (T3 \texttt{QA\_condtemp} \PsevenQACondTemp{} vs \PsevenBOneAQACond, Holm $p<10^{-8}$). Two preregistered hypotheses were \emph{not} supported: P2' failed (Archive Coverage \PsevenCov, T2 $p=\PsevenTTwoP$) because Stage~2 pre-excluded \PsevenStaleStageTwoExcl/\PsevenTestStale{} stale revisions adjacent to newer editions (leaving \PsevenStaleArchived/\PsevenStaleReachStageThree{} = \PsevenStaleStageThreeRec{} Stage~3 recovery and \PsevenStaleTotalRemoved{} = \PsevenStaleTotalRemovedPct{} total stale removal), and P3'(b) failed non-inferiority against cloud System~2 \texttt{gemini-3.8-flash} B4 (T4 ITT $\Delta\mathrm{QA}=\PsevenTFourDiff$, 95\% CI $[\PsevenTFourCILow,\PsevenTFourCIHigh]$) because transient Vertex HTTP~429 errors caused \PsevenQAFailTotal{} P7-local QA failures (\PsevenQANonErrCorrect{} non-error accuracy; 0/384 action discrepancy against B4). The safety floor prevented \PsevenSafetyFloorStillValid/\PsevenSafetyFloorHeld{} genuine false archives with \PsevenSafetyFloorStale{} stale loss, at the operational cost of a \PsevenHoldRate{} hold-review rate (vs \PsevenBFourHoldRate{} for B4). All code, preregistrations, quarantined \texttt{v1} logs, and blind \texttt{v2} artifacts are released.
+\end{abstract}
+
+\section{Introduction}
+
+Our prior papers built a zero-dependency stack around calibrated, zero-output-token System~1 decision models \cite{strandsdecider2026,jev2026}: Paper~1 (vectorless tree search and SPRT \cite{matsumoto2026pathfinder}, DOI \texttt{10.5281/zenodo.24972909}), Paper~2 (decision sorting, Open-Set filing, and Pre-RAG curation \cite{matsumoto2026paper2}, Concept DOI \texttt{10.5281/zenodo.25001970}), Paper~3 (sleep-time memory curation \cite{matsumoto2026paper3}, Concept DOI \texttt{10.5281/zenodo.25267409}), Paper~4 (calibrated multimodal approval gatekeeper \cite{matsumoto2026paper4}, Concept DOI \texttt{10.5281/zenodo.25314795}), Paper~5 (visual search, filing, and multimodal Pre-RAG \cite{matsumoto2026paper5}, Concept DOI \texttt{10.5281/zenodo.25317402}), and Paper~6 (multimodal computer-use and video sleep memory \cite{matsumoto2026paper6}, Concept DOI \texttt{10.5281/zenodo.25331938}).
+
+Following publication of our practitioner articles on Paper~3 and MCP tool design, two concrete technical critiques exposed real gaps. First, on Zenn, readers noted that similarity-plus-recency clustering collapses conditional rules (``Tokyo office Monday--Thursday; remote on Friday'') and temporary exceptions (``next week only, move the sync to Thursday'') into a single revision chain and silently archives valid rules. An exploratory micro-reproduction (\texttt{exp\_coexist\_micro.py}) confirmed three coupled defects in \texttt{v0.8.0}: Stage~2's prompt demanded ``durable facts'' (dropping temporary rules before Stage~3), single-linkage Union-Find chained unrelated topics sharing boilerplate wording, and Stage~3 archived every non-latest member unconditionally. Second, on dev.to, reviewers noted that soft skill instructions cannot prevent shell bypasses and that our \texttt{apply\_triage\_moves} lacked a plan-bound single-use token binding preview to execution.
+
+Recent agent-memory frameworks handle temporal validity and scope via generative System~2 LLMs: Zep/Graphiti \cite{zep2025} tracks bi-temporal edges, Mem0 \cite{mem02025} extracts facts, BELIEFMEM \cite{beliefmem2026} applies AGM-inspired revision operators \cite{alchourron1985logic}, HabitusMem \cite{habitusmem2026} attaches preference scopes, and sleep-time compute \cite{sleeptime2025,agentsleep2026,ledger2026,recmem2026} consolidates memory offline. Default logic \cite{reiter1980logic}, defeasible inference \cite{rudinger2020defeasible}, and situated/conditional QA \cite{zhang2021situatedqa,sun2022conditionalqa} likewise show that valid exceptions coexist with general rules rather than replacing them. Meanwhile, selective prediction \cite{chow1970optimum,geifman2017selective,mozannar2020consistent} and Conformal Risk Control (CRC) \cite{angelopoulos2024conformal,lei2018distributionfree} formalize asymmetric abstention with distribution-free finite-sample error bounds.
+
+Paper~7 investigates four research questions on condition-aware memory curation while also documenting our deterministic companion execution-safety contract (\texttt{v0.8.1}/\texttt{v0.9.0}):
+\begin{itemize}
+  \item \textbf{RQ1 (P1')}: Can local System~1 relation probes paired with asymmetric Conformal Selective Archiving significantly reduce False Archive Rate (FAR) on conditional coexistence and temporary overrides compared with legacy recency curation (B1a/B1b), frozen lexical marker rules (B2), and within-topic dense embeddings (B3)?
+  \item \textbf{RQ2 (P2')}: Under controlled FAR ($\alpha=\PsevenAlpha$), does the selective gate recover stale revisions at a practical rate ($\ge 70\%$ Archive Coverage, Clopper--Pearson lower bound $>60\%$, False Hold Rate $\le 30\%$)?
+  \item \textbf{RQ3 (P3')}: Does preserving conditional/temporary rules improve downstream conditional-temporal QA over legacy curation (P3'(a)), and can local 2B curation achieve non-inferior overall QA (margin $-5$\,pt) at lower cost than a cloud System~2 resolver B4 (P3'(b))?
+  \item \textbf{RQ4 (Honest Failure Boundaries)}: Where do synthetic benchmarks mislead (\texttt{v1} audit), what is the exact role of a monotone risk safety floor ($\tau_{\max}=\PsevenSafetyFloor$), and where does local System~1 still trail System~2?
+\end{itemize}
+
+\section{Formal Model}
+
+\subsection{Four-Relation Taxonomy and \texttt{as\_of} Semantics}
+Given two memory entries $x, y$ in a candidate cluster $C$, we distinguish four mutually exclusive pairwise relations:
+\begin{enumerate}
+  \item \texttt{supersedes}: one entry completely replaces the other on the same scope, leaving no condition under which the older entry remains valid.
+  \item \texttt{coexists\_conditional}: both entries remain simultaneously valid under disjoint conditions (day, role, environment, target).
+  \item \texttt{temporary\_override}: one entry temporally overrides a default rule over $[t_{\mathrm{from}}, t_{\mathrm{to}})$, after which the default automatically resumes.
+  \item \texttt{unrelated\_or\_additive}: distinct attributes or unrelated facts; both remain valid.
+\end{enumerate}
+Crucially, \texttt{hold\_review} is \emph{not} a semantic relation; it is an abstention state represented as $\mathrm{action}=\texttt{keep}$ with $\mathrm{needs\_review}=\texttt{true}$. Each entry carries optional backward-compatible fields $(\mathrm{condition\_scope}, \mathrm{override\_of}, \mathrm{valid\_from}, \mathrm{valid\_to})$ under half-open intervals $[\mathrm{valid\_from},\mathrm{valid\_to})$. At query time $t_{\mathrm{as\_of}}$, an active override shadows its target $d$ only while $t_{\mathrm{as\_of}}\in[\mathrm{valid\_from},\mathrm{valid\_to})$; once expired, $d$ automatically returns to the active view without ever being archived.
+
+\subsection{Anchor-Guarded Complete-Linkage Clustering}
+Single-linkage clustering creates transitive chains across distinct topics sharing template boilerplate (e.g., ``upper limit is \dots yen''). We replace it with complete-linkage clustering inside coarse topic buckets (capped at $\mathrm{max\_cluster\_size}=12$), admitting candidate edge $(i,j)$ only when character bi-gram cosine similarity $\mathrm{sim}(i,j)\ge\theta_{\mathrm{sim}}$ \emph{and} an anchor guard holds: after NFKC normalization and masking digits, dates, version tags, and a frozen boilerplate/conditional stop-list, the remaining content tokens/CJK 2-grams of $i$ and $j$ share at least one content anchor. Deterministic metadata guards (distinct non-empty \texttt{condition\_scope} or valid \texttt{override\_of} links) act \emph{strictly in the keep direction}; metadata never bypasses the Conformal gate to authorize archiving.
+
+\subsection{Symmetric System~1 Relation Probes}
+For each unordered pair $\{x,y\}\subseteq C$ ($|C|\ge 2$), a local System~1 decider evaluates a 5-way \texttt{choice} probe over the five classes \texttt{A\_supersedes\_B}, \texttt{B\_supersedes\_A}, \texttt{coexists\_conditional}, \texttt{temporary\_override}, and \texttt{unrelated\_or\_additive} with zero generated text tokens. Calling both orders $(x,y)$ and $(y,x)$ cancels positional bias and yields the symmetrized supersession probability $p_{\mathrm{sup}}(i\mid j)=\Pr(j\text{ supersedes }i)$. Each entry's archive-risk score is
+\begin{equation}
+  q_i = \max_{j\in C\setminus\{i\}} p_{\mathrm{sup}}(i\mid j), \qquad r_i = 1 - q_i \in [0,1],
+\end{equation}
+with candidate replacement $j^*(i)=\arg\max_{j\neq i} p_{\mathrm{sup}}(i\mid j)$. Lower $r_i$ indicates stronger evidence that entry $i$ is safely archivable.
+
+\subsection{Asymmetric Conformal Selective Archiving with Safety Floor}
+Define the binary false-archive loss for entry $i$ at threshold $\lambda$:
+\begin{equation}
+  L_i(\lambda) = \mathbf{1}\bigl[r_i \le \lambda \;\wedge\; \mathrm{still\_valid}(i)\bigr] \in \{0,1\}.
+\end{equation}
+Since $L_i(\lambda)$ is non-decreasing in $\lambda$, standard split Conformal Risk Control \cite{angelopoulos2024conformal} over $n_{\mathrm{cal}}$ exchangeable calibration entries $\{(r_k, u_k)\}_{k=1}^{n_{\mathrm{cal}}}$ ($u_k=\mathbf{1}[\mathrm{still\_valid}(k)]$) chooses the largest $\hat{\lambda}$ satisfying
+\begin{equation}
+\begin{aligned}
+  \frac{\sum_{k=1}^{n_{\mathrm{cal}}} L_k(\hat{\lambda}) + 1}{n_{\mathrm{cal}} + 1} &\le \alpha, \\
+  n_{\mathrm{cal}} &\ge n_{\min}(\alpha) = \lceil 1/\alpha \rceil - 1.
+\end{aligned}
+\end{equation}
+In sparse-stale calibration sets, $\hat{\lambda}$ can exceed $0.50$, which would permit archiving an entry whose estimated supersession probability is below $50\%$. We introduce a monotone safety floor $\tau_{\max}\in(0,1]$ (default $\tau_{\max}=\PsevenSafetyFloor$) and set $\hat{\lambda}_{\mathrm{eff}}=\min(\hat{\lambda},\tau_{\max})$.
+
+\begin{proposition}[Monotone Safety-Floor Preservation]
+Let $\hat{\lambda}$ be the CRC threshold at level $\alpha$ and let $\tau_{\max}\in(0,1]$ be fixed independently of calibration and test data. Then for any test entry $(r_{\mathrm{test}}, u_{\mathrm{test}})$ exchangeable with the calibration set,
+\begin{equation}
+  \mathbb{E}\bigl[L_{\mathrm{test}}(\hat{\lambda}_{\mathrm{eff}})\bigr]
+  \le \mathbb{E}\bigl[L_{\mathrm{test}}(\hat{\lambda})\bigr]
+  \le \alpha.
+\end{equation}
+\end{proposition}
+\begin{proof}
+Because $\hat{\lambda}_{\mathrm{eff}}=\min(\hat{\lambda},\tau_{\max})\le\hat{\lambda}$ deterministically and $L_{\mathrm{test}}(\cdot)$ is non-decreasing, $L_{\mathrm{test}}(\hat{\lambda}_{\mathrm{eff}})\le L_{\mathrm{test}}(\hat{\lambda})$ holds pointwise. Taking expectations and applying Theorem~1 of \cite{angelopoulos2024conformal} completes the proof.
+\end{proof}
+Items with $\hat{\lambda}_{\mathrm{eff}}<r_i\le\hat{\lambda}$ are routed to $\mathrm{hold\_review}$ (\texttt{hold\_reason="safety\_floor\_exceeded"}) rather than archived. When calibration is absent, $n_{\mathrm{cal}}<n_{\min}(\alpha)$, the scoring pipeline SHA-256 fingerprint mismatches, or no admissible threshold exists, the gate fails closed (L0) with zero automatic archives. The guarantee is strictly \emph{marginal} over exchangeable entries; per-stratum, cluster-level, and post-shift guarantees are not claimed.
+
+\subsection{Companion Execution-Safety Contract (\texttt{v0.8.1})}
+To address the dev.to execution-safety critique without overclaiming, \texttt{v0.8.1}/\texttt{v0.9.0} adds a deterministic Plan-Bound Single-Use Token contract (\texttt{plan\_tokens.py}, zero API calls) between \texttt{triage\_files(apply=false)} and \texttt{apply\_triage\_moves}. Each preview computes canonical file fingerprints (\texttt{realpath}, SHA-256, size, \texttt{mtime\_ns}, \texttt{lstat} symlink state) and signs an HMAC-SHA256 128-bit-nonce token (default TTL 900\,s) covering ready moves and previewed ambiguous candidate folders; \texttt{apply\_triage\_moves} fails closed on missing, tampered, expired, replayed, substituted, or TOCTOU-modified files \cite{toctou2025}, and MCP \texttt{triage\_files(apply=true)} is disabled by default. Consistent with recent capability-security literature \cite{camel2025,hcp2026,stwebagentbench2025}, we explicitly distinguish what the MCP server guarantees (plan integrity, anti-substitution, anti-replay, file-TOCTOU detection, 1-command Undo) from what remains host/OS responsibility (cryptographic human-consent proofs via host Elicitation UI, and OS privilege separation or workspace snapshots against shell bypasses).
+
+\section{System Architecture (\texttt{v0.9.0})}
+All three packages (\texttt{systemone\_pathfinder}, \texttt{systemone\_memory}, \texttt{systemone\_gate}) remain pure Python~3.10+ standard library (\texttt{dependencies=[]}, 0 \texttt{mypy} errors across 43 source files, 344 unit tests passing under blocked external imports). Shared CRC primitives were refactored into \texttt{systemone\_pathfinder/conformal\_core.py} with backward-compatible re-exports in \texttt{systemone\_gate/conformal.py}. \texttt{systemone\_memory/conditional.py} implements anchor-guarded complete-linkage clustering, symmetric relation probes, cycle detection on \texttt{superseded\_by} edges, and safety-floor CRC gating. Default \texttt{curation\_policy\_mode="conditional\_v090"} replaces Stage~2's durability prompt with an operational-memory prompt that explicitly permits temporary business exceptions while preserving local confidential screening; \texttt{legacy\_v080} remains strictly for regression and baseline ablation. Both CLI (\texttt{sys1-memory}) and the unified 20-tool MCP server (\texttt{sys1 mcp}) default to \texttt{dry\_run=true} and surface four plain-language categories (Adopted Latest / Archived Old / Kept Both --- Different Conditions / Held Safely for Review) without exposing Conformal jargon to end users.
+
+\section{Benchmark Audit (\texttt{v1} Quarantine) and Rev.2 \texttt{v2} Design}
+An independent audit of our initial synthetic benchmark (\texttt{v1}, \texttt{docs/41}--\texttt{42}) uncovered three methodological defects that inflated apparent performance: (i)~synthetic entity tokens (\texttt{entXX}) produced artificial lexical separation; (ii)~English templates in \texttt{coexist\_role/env/target} contained ungrammatical fragments (``at 1 time''); and (iii)~all \texttt{temp\_override} entries pre-populated \texttt{override\_of} metadata, allowing deterministic hard guards to bypass System~1 relation probes. Rather than reporting \texttt{v1} as confirmatory, we quarantined \texttt{docs/41}--\texttt{42} and preregistered Rev.2 (\texttt{docs/40}) with a redesigned bilingual dataset (\texttt{paper7\_dataset\_v2.py}, seed \PsevenSeed).
+
+\paragraph{Rev.2 \texttt{v2} Dataset.} Three coherent business domain families (IT systems, corporate rules, commercial operations) generated \PsevenTotalClusters{} relation clusters (\PsevenTotalRelEntries{} entries, 50/50 Japanese/English) across 9 strata plus \PsevenTotalProbes{} noise/confidential probes (\PsevenTotalEntries{} entries total) and \PsevenTotalQA{} QA items, split stratified 40/20/40 into Cal/Dev/Test. All arms receive identical coarse \texttt{topic=org\_unit} (\PsevenTestTopics{} topics on Test, 2--12 entries each), zero synthetic entity codes, and clean separation of \texttt{4a. temp\_override\_text\_only} (no \texttt{override\_of} metadata---forcing System~1 text judgment) from \texttt{4b. temp\_override\_structured} (with \texttt{override\_of} and \texttt{valid\_to} to test \texttt{as\_of} within/after expiration recovery). Isolation checks against \PsevenForbiddenDocs{} repository/prior-benchmark documents passed with 0 exact and 0 high-similarity ($\ge 0.90$) overlaps (manifest SHA-256 \texttt{\PsevenManifestSha}).
+
+\paragraph{Arms, Dev Selection, and Cal Freeze.} We compared six arms in fixed order on Test ($U_{\mathrm{rel}}=\PsevenTestRel$, $U_{\mathrm{stale}}=\PsevenTestStale$, $U_{\mathrm{valid}}=\PsevenTestValid$, $U_{\mathrm{probe}}=\PsevenTestProbes$, $Q_{\mathrm{test}}=\PsevenTestQA$, $\mathrm{QA}_{\mathrm{condtemp}}=\PsevenTestQACondTemp$): \textbf{P7-local} (local \texttt{strands-decider-e2b}, $0$ curation cost), \textbf{B1a}/\textbf{B1b} (v0.8.0 legacy metadata/content), \textbf{B2} (frozen pure exception marker rule without business-noun leakage), \textbf{B3} (within-topic complete-linkage \texttt{gemini-embedding-2}), and \textbf{B4} (cloud System~2 \texttt{gemini-3.8-flash} pairwise resolver). Dev-only grid selection froze P7 (\texttt{keep\_threshold}=\PsevenKeepThr, \texttt{cluster\_sim\_threshold}=\PsevenClusterThr, \texttt{tau\_keep\_clear}=\PsevenTauKeepClear), B3 ($\theta_{\mathrm{emb}}=\PsevenBThreeThr$), and B4 ($\tau_{\mathrm{s2}}=\PsevenBFourTau$). One-shot Cal calibration ($n_{\mathrm{cal}}=\PsevenNCal \ge n_{\min}=\PsevenNMin$, $\alpha=\PsevenAlpha$) yielded raw $\hat{\lambda}=\PsevenRawLambda$, clamped by the safety floor to $\hat{\lambda}_{\mathrm{eff}}=\PsevenEffLambda$ (freeze SHA \texttt{\PsevenFreezeSha}, cal SHA \texttt{\PsevenCalSha}, both verified unchanged before and after Test).
+
+\paragraph{Preregistered Statistics and Deviations.} The primary Holm--Bonferroni family \cite{holm1979simple} (FWER $0.05$) comprises five tests: T1a/T1b/T1c (paired McNemar \cite{mcnemar1947note} FAR vs B1a/B2/B3), T2 (one-sided exact binomial Archive Coverage $>0.60$ plus point $\ge 0.70$, CP lower $>0.60$ \cite{clopper1934use}, FHR $\le 0.30$), and T3 (paired McNemar $\mathrm{QA}_{\mathrm{condtemp}}$ vs B1a). Secondary confirmatory test T4 requires non-inferiority of P7 vs B4 on $\mathrm{QA}_{\mathrm{all}}$ (bootstrap 95\% CI lower $>-0.05$) combined with lower curation cost. Two runtime deviations occurred and are fully disclosed: (1)~the initial Test attempt aborted on Gemini Developer API HTTP~429 during B3 embeddings before writing any results; with explicit user approval preserving blindness, B3 Test embeddings (\PsevenBThreeEmbeddedCount{} texts passing shared Stage~2) were generated uniformly via Vertex AI ADC \texttt{gemini-embedding-2} after verifying 1 Dev cached text matched exactly (dim \PsevenProbeDim, cosine \PsevenProbeCosine); (2)~during P7-local QA evaluation on Vertex \texttt{gemini-3.5-flash-lite}, transient HTTP~429 bursts failed \PsevenQAFailTotal{} items (\PsevenQAFailAns{} answer, \PsevenQAFailJudge{} judge; 0 failures on all other arms). Per preregistered intention-to-treat (ITT) rules, all \PsevenQAFailTotal{} failures were scored incorrect with no re-run or exclusion.
+
+\section{Blind \texttt{v2} Benchmark Results}
+
+Table~\ref{tab:main} summarizes all six arms, Table~\ref{tab:strata} breaks down FAR across all nine strata, and Table~\ref{tab:conf} reports the preregistered confirmatory verdicts. Total \texttt{v2} API spend was \$\PsevenVTwoSpent{} (list-price estimate, cap \$\PsevenVTwoCap; prior quarantined \texttt{v1} spend \$\PsevenVOneSpent). All six arms passed every safety gate: 0 confidential leaks, 0 confidential cloud egress, 8/8 noise rejected, and 0/336 still-valid Stage~2 exclusions for P7/B2/B3/B4 (2/336 for B1a/B1b).
+
+\begin{table*}[t]
+\centering
+\caption{Blind Rev.2 \texttt{v2} Test results across all six arms ($U_{\mathrm{rel}}=\PsevenTestRel$, $U_{\mathrm{stale}}=\PsevenTestStale$, $Q_{\mathrm{test}}=\PsevenTestQA$, $\mathrm{QA}_{\mathrm{condtemp}}=\PsevenTestQACondTemp$; ITT scoring; list-price USD).}
+\label{tab:main}
+\scriptsize
+\setlength{\tabcolsep}{2.4pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Condition & FAR ($U_{\mathrm{rel}}$) & Cov. ($U_{\mathrm{stale}}$) & HoldReview & $\mathrm{QA}_{\mathrm{all}}$ & $\mathrm{QA}_{\mathrm{cond}}$ & Cur.\,\$ & Tot.\,\$ \\
+\midrule
+\PsevenMainRows
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\caption{Per-stratum FAR (false archives / stratum entries) across all 9 Test strata and P7-local safety-floor holds.}
+\label{tab:strata}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Stratum ($n$) & P7-local & B1a & B1b & B2 & B3 & B4 & P7 Floor Held \\
+\midrule
+\PsevenStratumFARRows
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\caption{Preregistered confirmatory tests: 5-test Holm--Bonferroni family (T1a--T3, FWER $0.05$) and secondary compound test T4.}
+\label{tab:conf}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llccc@{}}
+\toprule
+Test & Effect Size [95\% CI] & Raw $p$ & Holm $p$ & Verdict \\
+\midrule
+\PsevenConfirmatoryRows
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\paragraph{Confirmatory Verdicts.}
+\textbf{P1' is supported}: P7-local achieved \PsevenFAR{} FAR (95\% CP \PsevenFARCI), reducing FAR by $-47.1$\,pt vs B1a, $-22.1$\,pt vs B2, and $-21.1$\,pt vs B3 (T1a/T1b/T1c all Holm $p<10^{-8}$). Notably, on the three implicit coexistence strata without lexical cues (\texttt{3a--3c}: role, environment, target), B2 and B3 suffered 47.5\%--57.5\% FAR while P7-local stayed at 0/120.
+\textbf{P2' is not supported (falsified)}: Archive Coverage was \PsevenCov{} (CP \PsevenCovCI, T2 $p=\PsevenTTwoP$), below the $70\%$ point and $>60\%$ lower-bound thresholds (though False Hold Rate was \PsevenFHR{}).
+\textbf{P3'(a) is supported}: \texttt{QA\_condtemp} rose from \PsevenBOneAQACond{} (B1a) to \PsevenQACondTemp{} (T3 Holm $p<10^{-8}$) despite the 429 penalty.
+\textbf{P3'(b) is not supported (falsified)}: ITT $\Delta\mathrm{QA}_{\mathrm{all}}=\PsevenTFourDiff$ (95\% CI $[\PsevenTFourCILow,\PsevenTFourCIHigh]$) missed the $-0.05$ non-inferiority margin, even though curation cost dropped from \$\PsevenBFourCurCost{} to \$\PsevenCurCost. Under the curation-cost Pareto axis, P7 dominates B1a, B1b, B2, and B3, but does \emph{not} dominate B4 (mutual non-dominance; Pareto vs B4 = \PsevenParetoBFour).
+
+\paragraph{Three Forensic Findings (Descriptive Only).}
+Direct entry-level inspection of the frozen Test JSON (\texttt{\PsevenResSha}) reveals the exact mechanisms behind these numbers:
+\begin{enumerate}
+  \item \textbf{Exact 384/384 action identity with System~2 (B4)}: Comparing \texttt{action} $\in\{\texttt{keep},\texttt{archive},\texttt{exclude}\}$ across all \PsevenTestRel{} relation entries yielded \textbf{\PsevenActionDiffBFour/\PsevenTestRel{} discrepancies} between local 2B P7-local and cloud \texttt{gemini-3.8-flash} B4. Consequently, both arms supplied identical QA contexts on all \PsevenTestQA{} questions; all \PsevenQAFailTotal{} P7-local QA misses were Vertex HTTP~429 errors, and \textbf{\PsevenQANonErrCorrect{} (100\%)} of non-error P7-local QA items were answered correctly. The true operational trade-off between P7-local and B4 is \textbf{HoldReviewRate (\PsevenHoldRate{} vs \PsevenBFourHoldRate)} versus \textbf{curation cost (\$\PsevenCurCost{} local vs \$\PsevenBFourCurCost{} cloud)}.
+  \item \textbf{Safety floor saved \PsevenSafetyFloorStillValid/\PsevenSafetyFloorHeld{} genuine false archives with zero coverage loss}: Every single entry held by \texttt{safety\_floor\_exceeded} (\PsevenSafetyFloorHeld{} items: 11 \texttt{coexist\_cue}, 1 \texttt{coexist\_env}, 1 \texttt{coexist\_role}, 1 \texttt{template\_trap}) had $\mathrm{still\_valid}=\texttt{true}$ (\PsevenSafetyFloorStale{} stale). Clamping raw $\hat{\lambda}=\PsevenRawLambda$ to $\PsevenEffLambda$ cut FAR from $14/384$ ($3.65\%$) to $0/384$ ($0.00\%$) without losing a single stale archive.
+  \item \textbf{Why Archive Coverage stalled at \PsevenCov{} for P7, B2, and B4 alike}: Stage~2 processes 10 entries per batch; when an older revision appeared in the same batch as its newer replacement, Stage~2 pre-excluded \PsevenStaleStageTwoExcl/\PsevenTestStale{} stale revisions (\texttt{exclude}) before Stage~3 ran (with 0/336 still-valid exclusions). Of the \PsevenStaleReachStageThree{} stale revisions reaching Stage~3, both P7-local and B4 correctly archived \textbf{\PsevenStaleArchived/\PsevenStaleReachStageThree{} (\PsevenStaleStageThreeRec)} (1 singleton remained), yielding \textbf{\PsevenStaleTotalRemoved{} (\PsevenStaleTotalRemovedPct)} total stale removal (\texttt{archive}+\texttt{exclude}). However, Stage~2 \texttt{exclude} forfeits \texttt{superseded\_by} provenance links—an important architectural flaw exposed by the preregistered metric.
+\end{enumerate}
+
+\section{Negative Results and Limitations}
+We report four concrete limitations with equal prominence:
+(1)~\textbf{Falsified P2' and P3'(b)}: Confirming P1' and P3'(a) does not rescue P2' or T4; Stage~2's batch-level stale pre-exclusion breaks provenance accounting, and asymmetric Vertex 429 errors prevented establishing System~2 QA non-inferiority under ITT.
+(2)~\textbf{High human-review burden}: Achieving 0\% FAR with a local 2B model required routing \PsevenHoldNum/\PsevenTestRel{} (\PsevenHoldRate) entries to \texttt{hold\_review} (144 \texttt{relation\_uncertain}, 14 \texttt{safety\_floor\_exceeded}), versus \PsevenBFourHoldRate{} for B4. Reducing hold rate without raising FAR—for instance via selective System~2 escalation solely on uncertain pairs—is direct future work.
+(3)~\textbf{Guarantee and data boundaries}: Conformal control guarantees only marginal $\mathrm{FAR}\le\alpha$ under exchangeability; per-stratum 0\% FAR is empirical and not guaranteed under distribution shift or adversarial paraphrases. All \PsevenTotalEntries{} memories are synthetic bilingual templates across fixed strata; real longitudinal user logs and multi-hop revision chains require separate field validation.
+(4)~\textbf{Deviations and cost accounting}: B3's Vertex embedding transport switch (verified on 1 Dev text, cosine \PsevenProbeCosine), cached local S1 replay after the initial 429 abort, and list-price cost estimates are explicitly logged in the frozen metadata.
+
+\section{Conclusion}
+Feedback-driven iteration transformed sleep-time memory curation from a similarity-plus-recency heuristic into a condition-aware, fail-closed pipeline with verifiable risk boundaries (\texttt{systemone-pathfinder v0.9.0}). On a blind bilingual benchmark designed after auditing and quarantining \texttt{v1}, local 2B System~1 relation probes plus safety-floor Conformal Selective Archiving eliminated false archives across all nine strata (\PsevenFAR{} vs 21\%--47\% for baselines; Holm $p<10^{-8}$) and matched cloud System~2 on all 384 \texttt{keep/archive/exclude} actions at \$0 curation cost. Equally important, two preregistered hypotheses failed honestly—exposing Stage~2 provenance loss (\PsevenStaleStageTwoExcl/\PsevenTestStale{} stale pre-excluded), a \PsevenHoldRate{} review-load trade-off, and ITT QA sensitivity to transient rate limits—providing concrete targets for next-generation hybrid System~1/2 memory curation.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}
