@@ -491,7 +491,7 @@ class TestAll20McpToolsContractAndVersions(unittest.TestCase):
 
     def test_all_20_tools_have_tdqs_and_annotations(self) -> None:
         tools = get_unified_tools_schema(parse_profiles("all"))
-        self.assertEqual(len(tools), 20)
+        self.assertEqual(len(tools), 21)
         for tool in tools:
             name = tool["name"]
             self.assertIn("annotations", tool, f"{name} missing annotations")
@@ -535,9 +535,9 @@ class TestAll20McpToolsContractAndVersions(unittest.TestCase):
             self.assertIn("ux_summary", rep)
 
     def test_all_packages_version_080_and_articles_fixed(self) -> None:
-        self.assertEqual(systemone_pathfinder.__version__, "0.9.0")
-        self.assertEqual(systemone_memory.__version__, "0.9.0")
-        self.assertEqual(systemone_gate.__version__, "0.9.0")
+        self.assertEqual(systemone_pathfinder.__version__, "0.9.1")
+        self.assertEqual(systemone_memory.__version__, "0.9.1")
+        self.assertEqual(systemone_gate.__version__, "0.9.1")
         for rel in (
             "articles/multimodal-sleep-memory-computer-use.md",
             "articles-en/multimodal-sleep-memory-computer-use-en.md",

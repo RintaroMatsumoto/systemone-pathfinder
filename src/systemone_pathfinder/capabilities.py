@@ -452,26 +452,39 @@ def build_capability_report(
         "routing": quadrant.to_dict(),
         "tool_boundaries": {
             "search_and_bisect": (
-                "ragless-tree-search (text files & git/changelog; v0.6.0 native visual leaf search via "
-                "include_media='auto' when the decider is multimodal, otherwise text-only + skipped_media)"
+                "ragless-tree-search (v0.9.1: unindexed text & native visual PNG/PDF leaf search via "
+                "include_media='auto' with automatic leaf-only visual SPRT; natural-language git/log bisect)"
             ),
             "sort_triage_prerag": (
-                "decision-organizer (text files by default; v0.6.0 native PNG/PDF triage & visual revision "
-                "curation via include_media='auto' on a multimodal decider, otherwise safe text-only fallback)"
+                "decision-organizer (v0.9.1: content-based sort + A-vs-B wizard, Open-Set visual/text triage "
+                "with Plan-Bound Single-Use Token + TOCTOU checks via triage_files(apply=false) -> "
+                "apply_triage_moves(plan_token=...), apply=true disabled by default, 1-command Undo, and Pre-RAG curation)"
             ),
             "agent_memory": (
-                "memory-hygiene (bitemporal memory store; use temporal_mode='metadata_only' for "
-                "append-only logs; v0.7.0 adds multimodal include_media=auto|true|false and "
-                "purge_memory for irreversible derived_from DAG physical deletion, dry_run by default)"
+                "memory-hygiene (v0.9.1: condition-aware sleep-time memory curation via conditional_v090, "
+                "asymmetric Conformal Selective Archiving with max_archive_risk=0.50 safety floor & L0 fail-closed, "
+                "memory_calibrate onboarding, multimodal include_media=auto|true|false, dry_run default, and "
+                "irreversible derived_from DAG purge_memory)"
             ),
             "multimodal_approval_gate": (
-                "decision-gatekeeper (PNG/JPG/PDF/audio/video approval gate: ad-hoc L0 criteria preview via "
+                "decision-gatekeeper (v0.9.1: PNG/JPG/PDF/audio/video approval gate with ad-hoc L0 criteria preview via "
                 "gate_evaluate(criteria=...), natural-language bundle init via gate_init_bundle, Conformal "
                 "calibration & L2 promotion via gate_calibrate, Trust Certificates, and reversible gate_teach/gate_undo)"
             ),
         },
+        "triage_safety": {
+            "version": "0.9.1",
+            "plan_bound_single_use_token": True,
+            "toctou_checks": True,
+            "unpreviewed_apply_disabled_default": True,
+            "default_token_ttl_sec": 900,
+        },
         "memory_hygiene": {
-            "version": "0.9.0",
+            "version": "0.9.1",
+            "conditional_curation": True,
+            "default_policy_mode": "conditional_v090",
+            "default_max_archive_risk": 0.50,
+            "memory_calibrate": True,
             "multimodal_memory": bool(decider_caps.is_multimodal),
             "include_media_modes": {
                 "auto": "attach media only when the decider is multimodal; text-only deciders fall back and report skipped_media",
@@ -483,13 +496,14 @@ def build_capability_report(
             "dry_run_default": True,
             "image_min_long_edge_px": 512,
             "summary": (
-                "Multimodal sleep-time memory hygiene: Stage 0 byte/media dedupe + continuous frame "
-                "compression, optional visual Stage 2/3 gates, dry-run default on curate_memory(store_dir=...), "
-                "and irreversible purge_memory DAG cascade (dry_run=true by default; CLI --apply / MCP dry_run=false)."
+                "Condition-aware multimodal sleep-time memory hygiene: conditional_v090 relation probes + "
+                "asymmetric Conformal Selective Archiving (max_archive_risk=0.50 safety floor, L0 fail-closed, "
+                "memory_calibrate builder), Stage 0 dedupe/frame compression, dry-run default on curate_memory, "
+                "and irreversible purge_memory DAG cascade."
             ),
         },
         "visual_search": {
-            "version": "0.9.0",
+            "version": "0.9.1",
             "decider_native_vision": decider_caps.supports("image") and decider_caps.supports("pdf"),
             "image_min_long_edge_px": decider_caps.min_image_long_edge_px,
             "visual_triage_thresholds": {"tau_accept": 0.95, "tau_reject": 0.05},

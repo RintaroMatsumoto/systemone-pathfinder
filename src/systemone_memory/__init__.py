@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+from .calibrate import calibrate_memory_gate, extract_review_template
 from .curate import MemoryCurationResult, curate_memory
 from .loaders import entries_from_texts, load_directory_entries
 from .store import (
@@ -25,10 +26,12 @@ from .store import (
     purge,
 )
 
-__version__ = "0.9.0"
+__version__ = "0.9.1"
 
 __all__ = [
     "curate_memory",
+    "calibrate_memory_gate",
+    "extract_review_template",
     "MemoryCurationResult",
     "entries_from_texts",
     "load_directory_entries",

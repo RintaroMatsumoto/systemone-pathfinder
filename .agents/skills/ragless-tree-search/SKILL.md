@@ -6,13 +6,13 @@ description: >-
   System 1 decision models via `sys1-find` CLI or the unified MCP server (`sys1 mcp` / `sys1-find mcp`).
 ---
 
-# RAG-less Tree Search & Bisect（`sys1-find`・v0.8.0）
+# RAG-less Tree Search & Bisect（`sys1 find` / `sys1-find`・v0.9.1）
 
-インデックスや Vector DB を事前構築せず、ローカル／クラウドのネイティブ System 1 デシジョンモデル（`Strands Decider v2` / `Laya` / `Jev` / `gemini-decision-1` / `gemini-decision-2` / `gpt-6-luna-decision`）と統一尺度 $-\log(p)$ 経路探索・Burnashev-Zigangirov 二分探索・Beta SPRT を利用するためのスキルです。
+インデックスや Vector DB を事前構築せず、ローカル／クラウドのネイティブ System 1 デシジョンモデル（`Strands Decider v2` / `Laya` / `Jev` / `gemini-decision-1` / `gemini-decision-2` / `gpt-6-luna-decision`）と統一尺度 `-log(p)` 経路探索・Burnashev-Zigangirov 二分探索・Beta SPRT を利用するためのスキルです。
 
 ## 対応モダリティと他スキルとの境界
 
-- **本スキルの対象**: テキスト／Markdown／ソースコードの未索引ディレクトリ探索、Git 履歴・CHANGELOG の変化点特定、および **v0.6.1+（現行 v0.8.0）のネイティブ視覚探索**（マルチモーダル Decider 利用時の PNG/PDF 図表・UI スクショ・スキャン文書の Modality-First 探索）。
+- **本スキルの対象**: テキスト／Markdown／ソースコードの未索引ディレクトリ探索、Git 履歴・CHANGELOG の変化点特定、および **v0.6.1+（現行 v0.9.1）のネイティブ視覚探索**（マルチモーダル Decider 利用時の PNG/PDF 図表・UI スクショ・スキャン文書の Modality-First 探索）。
 - **最初に環境確認**: 現在のモデル能力や 4 象限（テキスト専用 vs マルチモーダル）が不明な場合は、先に **`sys1_capabilities`**（または `sys1 doctor`）を呼び出す。ライブ疎通確認が必要なときだけ `health_check`（または `sys1_capabilities(check_health=true)`）を使う。
 - **スキル境界**:
   - フォルダの並び替え・自動仕訳・RAG 構築前のお掃除 → `decision-organizer`
@@ -53,7 +53,7 @@ description: >-
 - `sys1_capabilities` の `decider.recommended_query_language == "en_or_bilingual"`（`strands-decider-e2b` 等）のときは、日本語単体だと `search_tree` が 0 件になりやすい。
 - 親エージェント側で **英語または日英併記クエリ** へ変換して渡す（例: `探索の打ち切り early stopping SPRT`）。ユーザーへの最終回答は日本語で行う。
 
-## 1. 統合 MCP サーバー（推奨・1 登録で全 20 ツール利用可能）
+## 1. 統合 MCP サーバー（推奨・1 登録で全 21 ツール利用可能）
 
 ```json
 {
@@ -73,14 +73,14 @@ description: >-
 
 > ツール数を絞りたい場合は `--profiles core` を指定する。後方互換の `sys1-find mcp` も利用可能。
 
-## 2. CLI からの利用（外部依存ゼロ）
+## 2. CLI からの利用（外部依存ゼロ・`sys1 find` / `sys1-find` 両対応）
 
 ```bash
 # 現在のモデル能力・4 象限・疎通を一括診断
 sys1 doctor --caller-modalities text,image,pdf --check-health
 
 # 階層ディレクトリ・ドキュメント木の RAG レス探索（視覚込み＋安全 SPRT）
-sys1-find tree --root . --query "Where is Beta-density SPRT implemented?" --include-media auto --sprt --json
+sys1 find tree --root . --query "Where is Beta-density SPRT implemented?" --include-media auto --sprt --json
 
 # 自然言語版 git bisect（境界探索時は --mode transition、ノイズ対策時は --reprobe-votes 3 --symmetric-confirm）
 sys1-find bisect --git-log --repo . --max-commits 50 --mode transition --query "Added Beta-density SPRT" --json

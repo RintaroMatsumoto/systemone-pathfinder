@@ -771,11 +771,11 @@ class TestStoreAsOf(unittest.TestCase):
 
 class TestUxMcpCli(unittest.TestCase):
     def test_version_sync_and_mcp_schema(self) -> None:
-        self.assertEqual(systemone_memory.__version__, "0.9.0")
-        self.assertEqual(systemone_pathfinder.__version__, "0.9.0")
-        self.assertEqual(systemone_gate.__version__, "0.9.0")
-        self.assertEqual(SERVER_INFO["version"], "0.9.0")
-        self.assertIn('version = "0.9.0"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        self.assertEqual(systemone_memory.__version__, "0.9.1")
+        self.assertEqual(systemone_pathfinder.__version__, "0.9.1")
+        self.assertEqual(systemone_gate.__version__, "0.9.1")
+        self.assertEqual(SERVER_INFO["version"], "0.9.1")
+        self.assertIn('version = "0.9.1"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
         tools = {t["name"]: t for t in TOOLS_SCHEMA}
         props = tools["curate_memory"]["inputSchema"]["properties"]
         for key in (

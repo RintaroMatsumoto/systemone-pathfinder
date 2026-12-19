@@ -31,7 +31,7 @@ from .ops import (
 )
 
 MCP_PROTOCOL_VERSION = "2024-11-05"
-SERVER_INFO = {"name": "systemone-gate", "version": "0.9.0"}
+SERVER_INFO = {"name": "systemone-gate", "version": "0.9.1"}
 
 TOOLS_SCHEMA: List[Dict[str, Any]] = [
     {
@@ -281,10 +281,19 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
                 "text": {"type": "string", "description": "Rule or fact text to store."},
                 "rationale": {"type": "string", "description": "One-line human rationale (RART)."},
                 "source": {"type": "string", "description": "Reviewer or session identifier."},
-                "topic": {"type": "string", "default": ""},
-                "sensitivity": {"type": "string", "default": "internal"},
+                "topic": {"type": "string", "description": "Optional topic tag to group related gate rules.", "default": ""},
+                "sensitivity": {
+                    "type": "string",
+                    "description": "Sensitivity level (public, internal, confidential, or personal; default internal).",
+                    "default": "internal",
+                },
                 "valid_from": {"type": "string", "description": "ISO8601 valid-from timestamp (optional)."},
-                "supersedes": {"type": "array", "items": {"type": "string"}, "default": []},
+                "supersedes": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": "Optional list of older memory entry IDs superseded by this teaching.",
+                    "default": [],
+                },
                 "dry_run": {"type": "boolean", "description": "Default true (preview only). Set false to apply.", "default": True},
             },
             "required": ["store_dir", "text", "rationale", "source"],

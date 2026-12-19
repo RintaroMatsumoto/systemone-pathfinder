@@ -3,7 +3,9 @@
 
 使い方:
     sys1-memory curate --dir ./memory --out-manifest ./manifest.json
-    sys1-memory curate --dir ./memory --store ./memory_store [--apply] --json
+    sys1-memory calibrate --manifest ./manifest.json --template-out ./review_labels.json
+    sys1-memory calibrate --manifest ./manifest.json --labels ./review_labels.json --out ./calibration.json [--apply]
+    sys1-memory curate --dir ./memory --calibration ./calibration.json --store ./memory_store [--apply] --json
     sys1-memory manifest --path ./manifest.json
     sys1-memory undo --store ./memory_store
     sys1-memory purge --store ./memory_store --entry-id <id> [--dry-run|--apply] [--json]
@@ -18,11 +20,13 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, Optional, Sequence
 
+from .calibrate import calibrate_memory_gate, extract_review_template
 from .conditional import (
     CLUSTER_LINKAGES,
     CURATION_POLICY_MODES,
     DEFAULT_MAX_ARCHIVE_RISK,
     DEFAULT_POLICY_V090,
+    client_model_name,
 )
 from .curate import (
     DEFAULT_POLICY,
@@ -174,6 +178,49 @@ def _undo(args: argparse.Namespace) -> int:
     return 0 if res.get("restored", 0) > 0 else 1
 
 
+def _calibrate(args: argparse.Namespace) -> int:
+    if args.template_out is not None:
+        if args.manifest is None:
+            print("error: --template-out には --manifest の指定が必要です。", file=sys.stderr)
+            return 2
+        payload = json.loads(Path(args.manifest).read_text(encoding="utf-8"))
+        tpl = extract_review_template(payload)
+        args.template_out.parent.mkdir(parents=True, exist_ok=True)
+        args.template_out.write_text(json.dumps(tpl, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        if args.json:
+            print(json.dumps(tpl, ensure_ascii=False, indent=2))
+        else:
+            print(
+                f"📝 確認用ラベル記入シートを {args.template_out} へ出力しました（候補 {len(tpl['records'])} 件 / "
+                f"校正に最低 {tpl['n_min_required']} 件必要）。"
+            )
+            print("各レコードの still_valid に true（残すべき）または false（古い版）を記入してから --labels / --records で校正してください。")
+        return 0
+
+    decider_model = ""
+    try:
+        decider_model = client_model_name(_client())
+    except Exception:  # noqa: BLE001
+        decider_model = ""
+
+    result = calibrate_memory_gate(
+        manifest_path=args.manifest,
+        labels_path=args.labels,
+        records_path=args.records,
+        alpha=args.alpha,
+        max_archive_risk=args.max_archive_risk,
+        decider_model=decider_model,
+        out_path=args.out,
+        apply=bool(args.apply),
+    )
+    if args.json:
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+    else:
+        print(result["ux_summary"])
+        print(f"次の一手: {result['next_step_hint']}")
+    return 0 if result.get("calibrated") else 1
+
+
 def _purge(args: argparse.Namespace) -> int:
     store = FileMemoryStore(args.store)
     res = purge(store, args.entry_id, dry_run=not bool(args.apply))
@@ -240,6 +287,26 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     )
     p_curate.add_argument("--json", action="store_true")
     p_curate.set_defaults(func=_curate)
+
+    p_cal = sub.add_parser(
+        "calibrate",
+        help="確認済みラベルから条件付き記憶キュレーション用の校正 JSON を作成する（既定 dry-run）",
+    )
+    p_cal.add_argument("--manifest", type=Path, default=None, help="curate --out-manifest で保存したマニフェスト JSON")
+    p_cal.add_argument("--labels", type=Path, default=None, help="確認済みラベル JSON/JSONL（[{id, still_valid}]）")
+    p_cal.add_argument("--records", type=Path, default=None, help="スコア付き校正レコード JSON/JSONL（[{id, risk_score, still_valid}]）")
+    p_cal.add_argument("--template-out", type=Path, default=None, help="マニフェストから未記入の確認シート JSON を書き出す先")
+    p_cal.add_argument("--out", type=Path, default=None, help="校正 JSON の保存先（--apply 時のみ書込）")
+    p_cal.add_argument("--alpha", type=float, default=0.05, help="誤アーカイブ率の目標上限 α（既定 0.05）")
+    p_cal.add_argument(
+        "--max-archive-risk",
+        type=float,
+        default=DEFAULT_MAX_ARCHIVE_RISK,
+        help="安全床の上限リスク（既定 0.50）",
+    )
+    p_cal.add_argument("--apply", action="store_true", help="--out へ校正 JSON を書き出す（既定はプレビューのみ）")
+    p_cal.add_argument("--json", action="store_true")
+    p_cal.set_defaults(func=_calibrate)
 
     p_manifest = sub.add_parser("manifest", help="マニフェスト JSON を集計する")
     p_manifest.add_argument("--path", type=Path, required=True)

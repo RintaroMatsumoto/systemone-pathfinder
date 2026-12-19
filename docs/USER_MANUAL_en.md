@@ -1,12 +1,12 @@
-# User Manual — System 1 Pathfinder (`v0.9.0`)
+# User Manual — System 1 Pathfinder (`v0.9.1`)
 
-**System 1 Pathfinder** is a zero-dependency Python library, friendly CLI suite (`sys1`, `sys1-find`, `sys1-sort`, `sys1-triage`, `sys1-curate`, `sys1-memory`, `sys1-gate`), 4 harmonized Agent Skills, and a unified **20-tool MCP stdio gateway** (`sys1 mcp`) powered by calibrated **System 1 decision models**—with zero Vector DBs, zero external runtime dependencies, and uniform **dry-run-by-default + Undo** safety.
+**System 1 Pathfinder** is a zero-dependency Python library, unified CLI (`sys1` with `find/sort/triage/curate/undo/memory/gate/doctor/mcp`, plus backward-compatible `sys1-*` commands), 4 harmonized Agent Skills, and a unified **21-tool MCP stdio gateway** (`sys1 mcp`) powered by calibrated **System 1 decision models**—with zero Vector DBs, zero external runtime dependencies, and uniform **dry-run-by-default + Undo** safety.
 
 > [!IMPORTANT]
 > **Three Core Premises**
 > 1. **A Decision Model is called at runtime.** `--provider mock` is an offline test dummy only. If exact keyword search (`grep` / `SQLite FTS5`) or an already-built RAG index answers your question, use those first.
-> 2. **Safe by default across every mutating command.** File triage (`triage_files` / `sys1-triage`), sleep-memory curation (`curate_memory` / `sys1-memory curate`), and Gatekeeper writes (`gate_init_bundle`, `gate_calibrate`, `gate_teach`, `shadow`, `sleep`) all default to **non-destructive dry-run previews** until you explicitly pass `dry_run=false` / `apply=true` / `--apply`, and all are reversible via `undo` (only `purge_memory(dry_run=false)` / `sys1-memory purge --apply` is intentionally irreversible).
-> 3. **Start with `sys1 doctor` (MCP: `sys1_capabilities`).** It inspects your active Decider × Caller LLM quadrant (Q1–Q4), modality limits, privacy readiness, and recommended `escalation_mode` in one call.
+> 2. **Safe by default across every mutating command.** File triage (`triage_files` / `sys1 triage`), sleep-memory curation & calibration (`curate_memory` / `memory_calibrate` / `sys1 memory`), and Gatekeeper writes (`gate_init_bundle`, `gate_calibrate`, `gate_teach`, `shadow`, `sleep`) all default to **non-destructive dry-run previews**. On MCP, memory and gate writes require explicit `dry_run=false`, and file triage moves go through `apply_triage_moves(moves, plan_token=...)` (MCP `triage_files(apply=true)` is disabled by default). All writes are reversible via `undo` except `purge_memory(dry_run=false)` / `sys1 memory purge --apply`, which is intentionally irreversible.
+> 3. **Start with `sys1 doctor` (MCP: `sys1_capabilities`).** It inspects your active Decider × Caller LLM quadrant (Q1–Q4), modality limits, privacy readiness, Plan-Bound Token status, conditional memory safety floor, and recommended `escalation_mode` in one call.
 
 ---
 
@@ -14,9 +14,9 @@
 
 | Goal | CLI / MCP Tools | Highlights |
 | :--- | :--- | :--- |
-| **1. Vectorless Search & Natural-Language Git Bisect** | `sys1-find tree` / `bisect`<br>MCP: `search_tree`, `bisect_history` | $-\log(p)$ tree search (including Modality-First PNG/PDF leaves with automatic leaf-only visual SPRT) and $O(\log N)$ change-point localization (`--mode transition`, `--reprobe-votes`, `--symmetric-confirm`). |
-| **2. Content Sort, Open-Set Triage & Pre-RAG Cleaning** | `sys1-sort`, `sys1-triage`, `sys1-curate`, `sys1-find undo`<br>MCP: `sort_documents`, `suggest_criterion_questions`, `triage_files`, `apply_triage_moves`, `undo_triage`, `curate_for_rag` | Sort date-free files by body causality (with 2–3 question A-vs-B wizard), file unsorted inbox items with auto-calibrated visual thresholds (`0.95/0.05` visual vs `0.60/0.40` text) + 0-call apply + 1-command Undo, and clean noisy/stale files before RAG ingestion. MCP preview issues a plan-bound single-use `plan_token` that blocks destination substitution, TOCTOU, and replay. |
-| **3. Multimodal Sleep-Time Memory Hygiene & DAG Purge** | `sys1-memory curate` / `manifest` / `undo` / `purge`<br>MCP: `curate_memory`, `memory_manifest`, `undo_memory`, `purge_memory` | Deduplicate and clean text + screenshot/PDF agent memory (`temporal_mode="metadata_only"` for trusted append-only logs), preview before mutating `store_dir`, and irreversibly purge sensitive entries plus all `derived_from` DAG descendants. |
+| **1. Vectorless Search & Natural-Language Git Bisect** | `sys1 find tree` / `bisect` (`sys1-find`)<br>MCP: `search_tree`, `bisect_history` | `-log(p)` tree search (including Modality-First PNG/PDF leaves with automatic leaf-only visual SPRT) and O(log N) change-point localization (`--mode transition`, `--reprobe-votes`, `--symmetric-confirm`). |
+| **2. Content Sort, Open-Set Triage & Pre-RAG Cleaning** | `sys1 sort`, `sys1 triage`, `sys1 curate`, `sys1 undo`<br>MCP: `sort_documents`, `suggest_criterion_questions`, `triage_files`, `apply_triage_moves`, `undo_triage`, `curate_for_rag` | Sort date-free files by body causality (with 2–3 question A-vs-B wizard), file unsorted inbox items with auto-calibrated visual thresholds (`0.95/0.05` visual vs `0.60/0.40` text) + 0-call apply + 1-command Undo, and clean noisy/stale files before RAG ingestion. MCP preview issues a plan-bound single-use `plan_token` that blocks destination substitution, TOCTOU, and replay. |
+| **3. Condition-Aware Sleep-Time Memory Hygiene & DAG Purge** | `sys1 memory curate` / `calibrate` / `manifest` / `undo` / `purge`<br>MCP: `curate_memory`, `memory_calibrate`, `memory_manifest`, `undo_memory`, `purge_memory` | Deduplicate and clean text + screenshot/PDF agent memory while preserving conditional coexistence and temporary overrides (`conditional_v090`, `max_archive_risk=0.50` safety floor, L0 fail-closed), build calibration files with `memory_calibrate`, preview before mutating `store_dir`, and irreversibly purge sensitive entries plus all `derived_from` DAG descendants. |
 | **4. Calibrated Multimodal Approval Gatekeeper** | `sys1-gate evaluate` / `init` / `calibrate` / `teach` / `shadow` / `trust-report` / `undo`<br>MCP: `gate_init_bundle`, `gate_evaluate`, `gate_calibrate`, `gate_teach`, `gate_trust_report`, `gate_undo` | Instant L0 ad-hoc check with plain-language `criteria` + bare file paths (`["receipt.jpg"]`), natural-language SHA-256 bundle builder (`gate_init_bundle`), RART corrections (`gate_teach`), and closed-loop Conformal calibration + L2 promotion (`gate_calibrate`). |
 
 ---
@@ -59,8 +59,8 @@ Copy `.env.example` to `.env` and pick one backend:
    ```
 
 **Verified Modality Constraints**:
-- `gemini-decision-2`: text, images ($\ge 512$ px long edge), multi-page PDF (prefer PDF direct over per-page PNGs), audio, video.
-- `gpt-6-luna-decision`: text and single PNG images ($\ge 1024$ px) only—PDF returns HTTP 400.
+- `gemini-decision-2`: text, images (>= 512 px long edge), multi-page PDF (prefer PDF direct over per-page PNGs), audio, video.
+- `gpt-6-luna-decision`: text and single PNG images (>= 1024 px) only—PDF returns HTTP 400.
 - `strands-decider-e2b` / `laya` / `gemini-decision-1`: text-only; `include_media="auto"` safely falls back to text and reports `skipped_media`.
 
 Verify setup anytime:
@@ -107,21 +107,25 @@ sys1-curate --dir ./company_docs --recursive --include-media auto --out-manifest
 - **Guaranteed by the MCP contract**: Plan Integrity, anti-substitution, Open-Set rejection, replay prevention, preview-to-apply file/symlink TOCTOU detection, zero-call apply, and 1-command Undo.
 - **Not guaranteed by MCP alone**: the token is not cryptographic proof of human consent (host MCP Elicitation / approval UI must confirm with the user), and direct shell moves (`mv` / `Move-Item`) require OS permission separation or workspace snapshots to prevent.
 
-### C. Sleep-Time Memory Hygiene & DAG Purge
+### C. Condition-Aware Sleep-Time Memory Hygiene, Calibration & DAG Purge
 ```bash
-# Non-destructive preview first (even with --store, nothing is mutated without --apply)
-# v0.9.0 default is conditional mode (distinguishes conditional coexistence and temporary overrides)
-sys1-memory curate --dir ./agent_memory --policy-mode conditional_v090 --include-media auto --store ./memory_store --out-manifest ./manifest.json
-# Optional calibrated L1 gate: --calibration ./calibration.json (omitted => L0 fail-closed keep+needs_review preview)
-sys1-memory manifest --path ./manifest.json
+# 1. Non-destructive preview first (even with --store, nothing is mutated without --apply)
+#    Default is conditional_v090; uncalibrated L0 holds all candidates safely for review
+sys1 memory curate --dir ./agent_memory --include-media auto --store ./memory_store --out-manifest ./manifest.json
 
-# Apply after review (reversible with undo)
-sys1-memory curate --dir ./agent_memory --policy-mode conditional_v090 --calibration ./calibration.json --include-media auto --store ./memory_store --apply
-sys1-memory undo --store ./memory_store
+# 2. L0 -> L1 calibration: export a review sheet, fill still_valid (true=keep, false=stale) on >= 19 items, then calibrate
+sys1 memory calibrate --manifest ./manifest.json --template-out ./review_labels.json
+sys1 memory calibrate --manifest ./manifest.json --labels ./review_labels.json --out ./calibration.json
+sys1 memory calibrate --manifest ./manifest.json --labels ./review_labels.json --out ./calibration.json --apply
 
-# Irreversible physical purge of a sensitive entry + all derived_from descendants
-sys1-memory purge --store ./memory_store --entry-id screen_secret_001 --dry-run --json
-sys1-memory purge --store ./memory_store --entry-id screen_secret_001 --apply --json
+# 3. Apply with calibration (max_archive_risk=0.50 safety floor active by default; reversible with undo)
+sys1 memory manifest --path ./manifest.json
+sys1 memory curate --dir ./agent_memory --calibration ./calibration.json --include-media auto --store ./memory_store --apply
+sys1 memory undo --store ./memory_store
+
+# 4. Irreversible physical purge of a sensitive entry + all derived_from descendants
+sys1 memory purge --store ./memory_store --entry-id screen_secret_001 --dry-run --json
+sys1 memory purge --store ./memory_store --entry-id screen_secret_001 --apply --json
 ```
 
 **Plain-language conversation example (no jargon)**
@@ -173,7 +177,7 @@ sys1-gate undo --store .
 
 ---
 
-## 5. Unified 20-Tool MCP Gateway (`sys1 mcp`)
+## 5. Unified 21-Tool MCP Gateway (`sys1 mcp`)
 
 Register **one** MCP server in Claude Code, Cursor, OpenCode, or Antigravity (CLI flags like `--provider` and `--model` propagate cleanly to all `core`, `memory`, and `gate` tools):
 
@@ -195,7 +199,7 @@ Register **one** MCP server in Claude Code, Cursor, OpenCode, or Antigravity (CL
 
 - **Common (1)**: `sys1_capabilities`
 - **`core` (9)**: `search_tree`, `bisect_history`, `health_check`, `sort_documents`, `triage_files`, `apply_triage_moves`, `undo_triage`, `curate_for_rag`, `suggest_criterion_questions`
-- **`memory` (4)**: `curate_memory`, `memory_manifest`, `undo_memory`, `purge_memory`
+- **`memory` (5)**: `curate_memory`, `memory_calibrate`, `memory_manifest`, `undo_memory`, `purge_memory`
 - **`gate` (6)**: `gate_init_bundle`, `gate_evaluate`, `gate_calibrate`, `gate_teach`, `gate_trust_report`, `gate_undo`
 
 ---
@@ -203,5 +207,6 @@ Register **one** MCP server in Claude Code, Cursor, OpenCode, or Antigravity (CL
 ## 6. Troubleshooting
 
 - **`sys1` command not found**: Ensure Python's `Scripts/` (Windows) or `bin/` (macOS/Linux) is on `PATH`, or run `python -m systemone_pathfinder.sys1_cli doctor`.
-- **`gate_evaluate` always returns `DEFER`**: Inspect `ux_summary` and `reasons`—common causes are `live=false` without `answers`, uncalibrated L0/L1 bundle (`run gate_calibrate` with $\ge n_{\min}(\alpha)$ labeled samples), unsupported attachment modality, or cloud decider blocked by `strict_privacy`.
+- **`gate_evaluate` always returns `DEFER`**: Inspect `ux_summary` and `reasons`—common causes are `live=false` without `answers`, uncalibrated L0/L1 bundle (`run gate_calibrate` with >= `n_min(alpha)` labeled samples), unsupported attachment modality, or cloud decider blocked by `strict_privacy`.
+- **`curate_memory` holds every candidate for review (0 auto-archives)**: Expected fail-closed L0 behavior before calibration. Export a review sheet via `sys1 memory calibrate --manifest ./manifest.json --template-out ./review_labels.json` (or MCP `memory_calibrate(export_template=true)`), label >= 19 items (`still_valid: true|false`), and generate `calibration.json` with `memory_calibrate`.
 - **High false-rejection with `--sprt` on text search**: Remove `--sprt` when exhaustive backtracking is required on positive targets; for visual search, `sprt_leaf_only=True` is enabled automatically.

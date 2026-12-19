@@ -547,9 +547,9 @@ def evaluate_adhoc_criteria(
             if all_ok
             else "一部の項目に要確認・不備の疑いがあります。該当箇所を確認してください。"
         )
-        decision["ux_badge"] = "🔍 お試しチェック結果（L0・参考判定）"
+        decision["ux_badge"] = "🔍 お試しチェック結果（L0）"
         decision["ux_summary"] = (
-            f"🔍 お試しチェック結果（L0・参考判定）: {verdict_hint}\n"
+            f"{verdict_hint}\n"
             + "\n".join(lines)
             + "\n※ バンドル未校正（L0）のため自動承認は実行していません（安全側 DEFER）。"
         )

@@ -101,7 +101,7 @@ def format_memory_curation_ux(decisions: Sequence[Any], stats: Dict[str, Any]) -
         if reason in ("no_calibration", "insufficient_calibration"):
             lines.append(
                 f"  ※ 確認データが不足しているため、自動の旧版判定は行っていません"
-                f"（確認データがあと {gap} 件必要です）。"
+                f"（確認データがあと {gap} 件必要です。`sys1-memory calibrate` / `memory_calibrate` で作成できます）。"
             )
         elif reason == "scoring_spec_hash_mismatch":
             lines.append(

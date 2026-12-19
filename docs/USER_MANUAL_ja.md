@@ -1,12 +1,12 @@
-# ユーザーマニュアル — System 1 Pathfinder (`v0.9.0`)
+# ユーザーマニュアル — System 1 Pathfinder (`v0.9.1`)
 
-**System 1 Pathfinder（システムワン・パスファインダー）** は、事前のデータベース構築やインデックス作成を行わずに、手元のフォルダ・画像/PDF・履歴・長期記憶・承認審査を **System 1 デシジョンモデル** で安全に処理するための Python ライブラリ／CLI／統合 MCP サーバー（20 ツール）です。
+**System 1 Pathfinder（システムワン・パスファインダー）** は、事前のデータベース構築やインデックス作成を行わずに、手元のフォルダ・画像/PDF・履歴・長期記憶・承認審査を **System 1 デシジョンモデル** で安全に処理するための Python ライブラリ／統一 CLI（`sys1` および互換の `sys1-*` 6 コマンド）／4 スキル／統合 MCP サーバー（21 ツール）です。
 
 > [!IMPORTANT]
 > **最初に知っておいてほしい 3 つの大前提**
 > 1. **裏側で必ず AI（デシジョンモデル）を呼び出します**: `--provider mock` は AI なしで動作確認するための**テスト用ダミー**です（意味理解はできません）。完全一致の文字列検索で済む場合は `grep` や既存 RAG を使う方が高速です。
-> 2. **書き込みを伴う操作はすべて既定 Dry-run（プレビューのみ）＋ Undo 対応**: `sys1-triage`、`sys1-memory curate`、`sys1-gate init / calibrate / teach / shadow / sleep` は、明示的に `--apply`（MCP: `dry_run=false` / `apply=true`）を指定しない限りファイルやストアを書き換えません（唯一、完全削除 `sys1-memory purge --apply` のみ復元不能です）。
-> 3. **最初に `sys1 doctor`（MCP: `sys1_capabilities`）を 1 回打つと迷わない**: 現在のモデルがテキスト専用かマルチモーダルか、ローカル閉域か、4 象限のどれに当たるかを自動診断してくれます。
+> 2. **書き込みを伴う操作はすべて既定 Dry-run（プレビューのみ）＋ Undo 対応**: `sys1 triage` / `sys1 memory curate|calibrate` / `sys1 gate init|calibrate|teach|shadow|sleep` は、明示的に `--apply`（MCP では記憶・ゲートは `dry_run=false`、仕訳はプレビューで発行された単回 `plan_token` を使う `apply_triage_moves`）を指定しない限りファイルやストアを書き換えません（唯一、完全削除 `sys1 memory purge --apply` のみ復元不能です）。
+> 3. **最初に `sys1 doctor`（MCP: `sys1_capabilities`）を 1 回打つと迷わない**: 現在のモデルがテキスト専用かマルチモーダルか、ローカル閉域か、4 象限・安全床・単回トークンの状態を自動診断してくれます。
 
 ---
 
@@ -16,7 +16,7 @@
 | :--- | :--- | :--- |
 | **① 未索引フォルダ探索・履歴の変化点特定** | `sys1-find tree` / `bisect`<br>MCP: `search_tree`, `bisect_history` | 「どこに書いたっけ？」「どのコミットから変わった？」を DB なしで探す（PNG/PDF 視覚探索対応） |
 | **② メモ並び替え・フォルダ仕訳・RAG 前掃除** | `sys1-sort` / `sys1-triage` / `sys1-curate`<br>MCP: `sort_documents`, `triage_files`, `apply_triage_moves`, `undo_triage`, `curate_for_rag`, `suggest_criterion_questions` | 日付なしメモの本文ソート、ゴミを混ぜない自動仕訳（Undo 付、MCP はプレビューの `plan_token` で差し替え・TOCTOU・リプレイを防止）、RAG DB 投入前の旧版・ゴミ掃除 |
-| **③ エージェント長期記憶の整理・完全削除** | `sys1-memory curate` / `manifest` / `undo` / `purge`<br>MCP: `curate_memory`, `memory_manifest`, `undo_memory`, `purge_memory` | 会話ログやスクショ記憶の重複・旧版・機密を整理。機密スクショと派生要約を DAG ごと消去する `purge` 搭載 |
+| **③ エージェント長期記憶の条件付き整理・校正・完全削除** | `sys1 memory curate` / `calibrate` / `manifest` / `undo` / `purge`（互換 `sys1-memory`）<br>MCP: `curate_memory`, `memory_calibrate`, `memory_manifest`, `undo_memory`, `purge_memory` | 会話ログやスクショ記憶の重複・旧版・機密を整理し、条件併存・期間限定例外を保持。確認シートから校正 JSON を自動生成する `calibrate` と DAG ごと消去する `purge` 搭載 |
 | **④ 申請・領収書・添付 PDF の承認ゲート** | `sys1-gate evaluate` / `init` / `calibrate` / `teach` / `undo`<br>MCP: `gate_init_bundle`, `gate_evaluate`, `gate_calibrate`, `gate_teach`, `gate_trust_report`, `gate_undo` | 自然文のチェック項目だけで即お試し（L0）→ 設定ファイル作成（L1）→ 実績校正して限定自動承認（L2）へ育成 |
 
 ### 既存の RAG がある環境との使い分け
@@ -25,7 +25,7 @@
 | :--- | :--- | :--- |
 | **すでに RAG に登録済みの文書・会話ログ** | **既存の RAG を優先** | 構築済みの RAG の方が圧倒的に速く（数十〜数百 ms）、フォルダ名から中身が読めない会話ログにも強いため。 |
 | **RAG に未登録の初見フォルダ・コードベース** | **`sys1-find tree`** | インデックス作成の待ち時間なしで、今ある階層構造をそのまま探索できるため。 |
-| **Git のコミット履歴・CHANGELOG の変化点** | **`sys1-find bisect --mode transition`** | 通常の RAG が苦手な「いつから挙動が変わったか」を $O(\log N)$ で特定できるため。 |
+| **Git のコミット履歴・CHANGELOG の変化点** | **`sys1 find bisect --mode transition`** | 通常の RAG が苦手な「いつから挙動が変わったか」を O(log N) で特定できるため。 |
 | **これから RAG DB に投入する社内資料フォルダ** | **`sys1-curate` で事前お掃除** | 旧版・ゴミ・機密を投入前に弾き、旧版汚染（古い規程を AI が答える事故）を防ぐため。 |
 
 ---
@@ -132,21 +132,25 @@ sys1-curate --dir ./company_docs --recursive --include-media auto --out-manifest
 - **保証できる範囲**: プレビュー済み計画との一致（Plan Integrity）、移動先・候補外への差し替え防止、Open-Set 除外ファイルの混入防止、リプレイ防止、プレビュー〜適用直前のファイル内容・symlink TOCTOU 検知、0 回モデル呼び出し適用と 1 コマンド Undo。
 - **MCP 単体では保証できない範囲**: トークンは「人間が承認した証明」ではありません（エージェントの自己承認はホスト側 MCP Elicitation / 承認 UI で防ぎます）。またシェル（`mv` / `Move-Item`）による迂回の物理的阻止は OS 権限分離またはワークスペースのスナップショットが必要です。
 
-### レシピ C：エージェント長期記憶の整理と DAG 完全削除（`sys1-memory`）
+### レシピ C：エージェント長期記憶の条件付き整理・L1 校正・DAG 完全削除（`sys1 memory` / `sys1-memory`）
 ```bash
 # 1. まず非破壊プレビュー（--store を付けても --apply 無しなら書き換えません）
-#    v0.9.0 既定は条件対応モード（条件併存・期間限定例外を区別）。旧 v0.8.0 は --policy-mode legacy_v080 で再現用
-sys1-memory curate --dir ./agent_memory --policy-mode conditional_v090 --include-media auto --store ./memory_store --out-manifest ./mem_manifest.json
-#    校正済みゲート（L1）を使う場合のみ --calibration ./calibration.json を指定（未指定 L0 は自動アーカイブせず要確認保留）
+#    既定は条件対応モード（conditional_v090）。未校正 L0 は自動アーカイブせず安全側で保留します
+sys1 memory curate --dir ./agent_memory --include-media auto --store ./memory_store --out-manifest ./mem_manifest.json
 
-# 2. マニフェスト集計を確認し、問題なければ --apply で適用（undo で元に戻せます）
-sys1-memory manifest --path ./mem_manifest.json
-sys1-memory curate --dir ./agent_memory --policy-mode conditional_v090 --calibration ./calibration.json --include-media auto --store ./memory_store --apply
-sys1-memory undo --store ./memory_store
+# 2. 【L0 → L1 育成】確認シートを出力 → still_valid に true（残す）/ false（旧版）を 19 件以上記入 → 校正 JSON を自動生成
+sys1 memory calibrate --manifest ./mem_manifest.json --template-out ./review_labels.json
+sys1 memory calibrate --manifest ./mem_manifest.json --labels ./review_labels.json --out ./calibration.json
+sys1 memory calibrate --manifest ./mem_manifest.json --labels ./review_labels.json --out ./calibration.json --apply
 
-# 3. 機密スクショと派生要約を DAG ごと物理削除（必ず --dry-run 確認後に --apply、復元不能！）
-sys1-memory purge --store ./memory_store --entry-id screen_secret_001 --dry-run --json
-sys1-memory purge --store ./memory_store --entry-id screen_secret_001 --apply --json
+# 3. 校正済みゲートで適用（--max-archive-risk 0.50 安全床が既定有効。undo で元に戻せます）
+sys1 memory manifest --path ./mem_manifest.json
+sys1 memory curate --dir ./agent_memory --calibration ./calibration.json --include-media auto --store ./memory_store --apply
+sys1 memory undo --store ./memory_store
+
+# 4. 機密スクショと派生要約を DAG ごと物理削除（必ず --dry-run 確認後に --apply、復元不能！）
+sys1 memory purge --store ./memory_store --entry-id screen_secret_001 --dry-run --json
+sys1 memory purge --store ./memory_store --entry-id screen_secret_001 --apply --json
 ```
 
 **会話例（専門用語を出さない平易な案内）**
@@ -210,9 +214,9 @@ sys1-gate trust-report --bundle ./expense_bundle.json
 
 ---
 
-## 5. AI コーディングエージェント連携（統合 MCP サーバー `sys1 mcp`・全 20 ツール）
+## 5. AI コーディングエージェント連携（統合 MCP サーバー `sys1 mcp`・全 21 ツール）
 
-Claude Code、Cursor、OpenCode、Antigravity などの MCP 設定に **1 つだけ** 登録すれば、全ドメインの **20 ツール** が使えます（ツール数を絞りたい場合は `--profiles core,gate` のように指定してください）：
+Claude Code、Cursor、OpenCode、Antigravity などの MCP 設定に **1 つだけ** 登録すれば、全ドメインの **21 ツール** が使えます（ツール数を絞りたい場合は `--profiles core,gate` のように指定してください）：
 
 ```json
 {
@@ -236,7 +240,7 @@ Claude Code、Cursor、OpenCode、Antigravity などの MCP 設定に **1 つだ
 | :--- | :--- |
 | 共通（1） | `sys1_capabilities`（まず最初に呼ぶ 4 象限・能力診断） |
 | `core`（9） | `search_tree`, `bisect_history`, `health_check`, `sort_documents`, `triage_files`, `apply_triage_moves`, `undo_triage`, `curate_for_rag`, `suggest_criterion_questions` |
-| `memory`（4） | `curate_memory`, `memory_manifest`, `undo_memory`, `purge_memory` |
+| `memory`（5） | `curate_memory`, `memory_calibrate`, `memory_manifest`, `undo_memory`, `purge_memory` |
 | `gate`（6） | `gate_init_bundle`, `gate_evaluate`, `gate_calibrate`, `gate_teach`, `gate_trust_report`, `gate_undo` |
 
 ---
@@ -298,8 +302,11 @@ print(preview["ux_summary"])
 | **Beta 密度比** | ベータみつどひ | 0〜1 の連続確率を統計的に正しく積み上げる計算式。SPRT の誤打ち切り保証を保つために使います。 |
 | **HodgeRank** | ホッジランク | 「A は B より前、B は C より前…」というペア比較から、全体の総合順位を数学的に計算する手法です。 |
 | **Open-Set** | オープンセット | 「既存フォルダのどれにも当てはまらない異物（ゴミ・個人メモ・機密）」が混ざってくる前提。無理に押し込まず専用ゲートで弾きます。 |
-| **Conformal 校正** | コンフォーマルこうせい | 過去の正解ラベル付き実績から「誤承認（ダメな案件をうっかり通す確率）が $\alpha$ 以下になる安全な閾値」を数学的に逆算する手法です（$\alpha=0.05$ なら最低 19 件必要）。 |
-| **fail-closed** | フェイルクローズド | 根拠不足・校正不足・モデル非対応・機密検出など少しでも不安があれば「自動で通さず安全側に止める（DEFER）」設計原則です。 |
+| **Conformal 校正** | コンフォーマルこうせい | 過去の正解ラベル付き実績から「誤承認や誤アーカイブの確率が α 以下になる安全な閾値」を数学的に逆算する手法です（α = 0.05 なら最低 19 件必要）。 |
+| **安全床（`max_archive_risk`）** | あんぜんしょう | 記憶整理の校正しきい値が緩みすぎたときでも、「古い版である確信が 50% 未満の記憶は絶対に自動アーカイブしない（既定 `0.50`）」ための上限ガードです。 |
+| **Plan-Bound 単回トークン** | プランバウンドたんかいトークン | MCP の仕訳プレビューで発行される 1 回限りの署名付きチケット（`plan_token`）。承認済みファイルと移動先の指紋を束ね、差し替えや再利用を防止します。 |
+| **TOCTOU** | トクトゥー | *Time-of-Check to Time-of-Use*。プレビュー（確認時点）と実際の移動（実行時点）のあいだにファイル中身やリンク先が書き換わってしまう事故のことです。 |
+| **fail-closed** | フェイルクローズド | 根拠不足・校正不足・モデル非対応・機密検出など少しでも不安があれば「自動で通さず安全側に止める（DEFER / 保留）」設計原則です。 |
 | **Trust Certificate** | トラスト・サーティフィケート | 承認ゲートが「なぜその判断をしたか・どの規程と校正閾値を使ったか」を記録した監査用 JSON 証明書です。 |
 | **Dry-run / Undo** | ドライラン / アンドゥ | 最初は変更せずプレビューだけ見るのが Dry-run、適用後に 1 コマンドで元へ戻すのが Undo です。 |
 | **derived_from DAG** | デライブド・フロム・ダグ | 元のスクショや記録から作られた要約・抽出事実の親子関係グラフ。`purge` はこの子孫を漏れなく物理削除します。 |
@@ -313,6 +320,9 @@ print(preview["ux_summary"])
 - **「`API request failed`」などのエラーが出ます**
   `.env` ファイルが作業ディレクトリにあるか確認し、`sys1 doctor --check-health` で接続先とモデル名を確認してください。
 - **`gate_evaluate` がいつも `DEFER` になります**
-  次のいずれかです（`ux_summary` と `reasons` に理由が出ます）：① `live=true` を付けていない、② アドホック L0 または L1 Shadow 状態（未校正）、③ 校正サンプルが $n_{\min}(\alpha)$ 未満、④ `strict_privacy` でクラウドモデルへ接続しようとした。`sys1-gate trust-report --bundle <file>` で不足条件を確認できます。
+  次のいずれかです（`ux_summary` と `reasons` に理由が出ます）：① `live=true` を付けていない、② アドホック L0 または L1 Shadow 状態（未校正）、③ 校正サンプルが `n_min(α)` 未満、④ `strict_privacy` でクラウドモデルへ接続しようとした。`sys1 gate trust-report --bundle <file>` で不足条件を確認できます。
+- **`curate_memory` がいつも「安全側で保留（要確認）」になり自動アーカイブされません**
+  未校正（L0）の安全動作です。`sys1 memory calibrate --manifest ./manifest.json --template-out ./review_labels.json`（MCP は `memory_calibrate(manifest_path=..., export_template=true)`）で確認シートを出し、`still_valid` を 19 件以上記入して `memory_calibrate` で校正 JSON を作成してください。
 - **フォルダ探索で存在するはずのファイルが見つかりません（`--sprt` 使用時）**
+  `--sprt` は「存在しない探し物を早く見切る」ための統計ブレーキです。確実に存在するターゲットを網羅的に探したい場合は `--sprt` を外して実行してください（視覚探索では誤打ち切りを防ぐ葉限定モード `sprt_leaf_only=True` が自動で有効になります）。
   SPRT はハズレが続くと早期打ち切りするブレーキです。確実に引き返したい場合は `--sprt` を外して実行してみてください。

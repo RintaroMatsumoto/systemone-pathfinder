@@ -1,4 +1,4 @@
-# System 1 Pathfinder (`v0.9.0`)
+# System 1 Pathfinder (`v0.9.1`)
 
 <!-- mcp-name: io.github.RintaroMatsumoto/systemone-pathfinder -->
 
@@ -13,7 +13,7 @@
 [![Glama MCP Server](https://glama.ai/mcp/servers/RintaroMatsumoto/systemone-pathfinder/badges/score.svg)](https://glama.ai/mcp/servers/RintaroMatsumoto/systemone-pathfinder)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-**Zero-dependency Python library, friendly CLI (`sys1`, `sys1-find`, `sys1-sort`, `sys1-triage`, `sys1-curate`, `sys1-memory`, `sys1-gate`), 4 harmonized Agent Skills, and a unified 20-tool MCP stdio gateway (`sys1 mcp`) for local & cloud native System 1 decision models (`Strands Decider v2`, `Jev`, `Laya`, Google `gemini-decision-1` / `gemini-decision-2`, `gpt-6-luna-decision`).**
+**Zero-dependency Python library, unified CLI (`sys1 find|sort|triage|curate|undo|memory|gate|doctor|mcp` plus backward-compatible `sys1-*` commands), 4 harmonized Agent Skills, and a unified 21-tool MCP stdio gateway (`sys1 mcp`) for local & cloud native System 1 decision models (`Strands Decider v2`, `Jev`, `Laya`, Google `gemini-decision-1` / `gemini-decision-2`, `gpt-6-luna-decision`).**
 
 > [日本語 README](README_ja.md) | [日本語マニュアル・用語解説](docs/USER_MANUAL_ja.md) | [User Manual (EN)](docs/USER_MANUAL_en.md) | [Paper 1 (LaTeX)](paper/main.tex) | [Paper 2 (LaTeX)](paper/paper2_sort_filing_prerag.tex) | [Paper 3 (LaTeX)](paper/paper3_sleep_memory.tex) | [Paper 4 (LaTeX)](paper/paper4_multimodal_gatekeeper.tex) | [Paper 5 (LaTeX)](paper/paper5_visual_search_prerag.tex) | [Paper 6 (LaTeX)](paper/paper6_multimodal_sleep_memory.tex) | [Paper 7 (LaTeX)](paper/paper7_conditional_memory.tex) | [Blog Articles (EN)](articles-en/)
 
@@ -21,27 +21,19 @@
 
 ## What It Does — Zero Indexes, Zero Rules, Zero External Dependencies
 
-Instead of asking a slow generative LLM (System 2) to write text, System 1 decision models return **calibrated probabilities with 0 output tokens**. `systemone-pathfinder v0.9.0` embeds those probabilities inside classical algorithms across the full document, multimodal sleep-time memory, multimodal approval (with natural-language onboarding & closed-loop calibration), and visual document search/filing/Pre-RAG lifecycle—with 4-quadrant (Decider × Caller LLM) capability routing, uniform dry-run-by-default + Undo safety across all 20 MCP tools, and a **plan-bound single-use token contract** (`triage_files` preview → `apply_triage_moves`) for safe file triage:
+Instead of asking a slow generative LLM (System 2) to write prose, System 1 decision models return **calibrated probabilities with 0 output tokens**. `systemone-pathfinder v0.9.1` embeds those probabilities inside classical algorithms—with 4-quadrant (Decider × Caller LLM) capability routing, uniform dry-run-by-default + Undo safety across all **21 MCP tools**, a **plan-bound single-use token contract** for file triage, and **condition-aware Conformal sleep-time memory curation** with built-in calibration (`memory_calibrate`).
 
-```mermaid
-flowchart LR
-    A["Document pile"] --> B["Stage 0: blank & exact duplicates"]
-    B --> C["Stage 2: confidential / noise gate (local System 1)"]
-    C --> D["Unsupervised revision clustering"]
-    D --> E["Stage 3: canonical latest version (HodgeRank + SPRT)"]
-    E --> F["Clean RAG manifest"]
-    E -. "only when needed" .-> G["Upper-tier model (optional)"]
-```
-
-| Capability | CLI / MCP Tools | Highlights (Revalidated Live Benchmarks) |
+| Capability | Unified CLI / MCP Tools | Highlights |
 | :--- | :--- | :--- |
-| **1. Vectorless Tree Search & Git Bisect** | `sys1-find tree` / `bisect`<br>MCP: `search_tree`, `bisect_history` | **97.1% R@1** (100% semantic) on 505 files with 0\,ms index build; Beta-SPRT cuts negative API calls by **90.8%**; `transition` bisect hits **100%** exact match. |
-| **2. Content-Based Decision Sorting** | `sys1-sort` (`--wizard`)<br>MCP: `sort_documents`, `suggest_criterion_questions` | Sorts date-free, messy-titled documents by body causality via Multi-Pivot + HodgeRank ($\tau = \mathbf{0.589}$ across 10 seeds vs `Extract-then-Sort` $0.229$ and LLM pairwise $0.447$, $p = 0.0059$, 0 output tokens). Interactive A-vs-B wizard identifies implicit criteria in $\le 3$ questions (**20/20 = 100%**). |
-| **3. Safe Open-Set File Triage + Undo** | `sys1-triage` / `sys1-find undo`<br>MCP: `triage_files`, `apply_triage_moves`, `undo_triage` | Two-layer routing + absolute `noul`/SPRT achieves **95.0% ID accuracy** with **0.0% OOD misfiling** (vs 55% TF-IDF / 90% Embedding, $p = 7.63\times 10^{-6}$). **Dry-run preview by default** + 1-command rollback via `.sys1_undo_log.json`. **v0.8.1 plan-bound token**: `triage_files(apply=false)` returns `plan_token` / `plan_hash` / `plan_expires_at_utc`; `apply_triage_moves(moves, plan_token=...)` enforces subset-only apply, ambiguous candidates restricted to previewed folders, single-use replay protection, and pre-apply `realpath`/SHA-256/`mtime_ns`/symlink TOCTOU checks. `triage_files(apply=true)` is disabled by default (`UNPREVIEWED_APPLY_DISABLED`; opt-in only via `SYS1_ALLOW_UNPREVIEWED_APPLY=1`). The contract guarantees **Plan Integrity / anti-substitution / anti-replay / file-TOCTOU / 0-call apply + Undo**, NOT cryptographic human consent (host MCP Elicitation/approval UI) and NOT physical blocking of shell bypasses (OS permissions or workspace snapshots). |
-| **4. Zero-Manifest Pre-RAG Curation** | `sys1-curate`<br>MCP: `curate_for_rag` | Non-destructive pre-ingestion cleaning: filters junk/confidential files, clusters revisions without metadata, and isolates the canonical latest version. Cuts stale RAG poisoning **65% $\to$ 5%**, boosts latest R@1 **35% $\to$ 95%** ($p = 2.84\times 10^{-10}$), shrinks DB size by **71.4%**, and cuts net embedding time by **74.8%**. |
-| **5. Conditional Sleep-Time Memory Curation (v0.9.0)** | `sys1-memory`<br>MCP: `curate_memory`, `memory_manifest`, `undo_memory`, `purge_memory` | Offline, reversible agent-memory hygiene with v0.9.0 conditional coexistence / temporary-override relation probes, calibrated asymmetric Conformal Selective Archiving (L0 fail-closed hold-review; 4-category plain-language UX), and explicit deletion semantics (`derived_from` DAG). Preserves **0.882** latest evidence on LongMemEval (vs **0.412** cloud-only) and up to **0.980** on MemoryAgentBench (`sh_6k`), with **0 confidential cloud leaks** via local 2B screening. Includes multimodal screenshot/PDF memory (`include_media="auto"\|"true"\|"false"`), uniform `dry_run=true` preview safety even when `store_dir`/`--store` is passed, robust `transition` bisect (`reprobe_votes`, `symmetric_confirm`), and irreversible DAG `purge_memory` (dry-run default). |
-| **6. Calibrated Multimodal Gatekeeper (v0.8.0)** | `sys1-gate`<br>MCP: `gate_init_bundle`, `gate_evaluate`, `gate_calibrate`, `gate_teach`, `gate_trust_report`, `gate_undo` | Four-layer multimodal approval gatekeeper (PNG/JPG/WEBP/PDF/audio/video with auto extension inference) featuring instant L0 ad-hoc checks (`criteria=[...]`), natural-language bundle init (`gate_init_bundle`), closed-loop Conformal calibration & L2 promotion (`gate_calibrate`), Trust Certificates, three-layer privacy boundary (fail-closed), and Beta-SPRT automatic demotion cutting post-drift false approvals **80 $\to$ 28** (Holm $p = 1.8\times 10^{-15}$). |
-| **7. Native Visual Document Search, Filing & Pre-RAG (v0.8.0)** | CLI (`--include-media auto`) & MCP (`include_media="auto"`): `search_tree`, `sort_documents`, `triage_files`, `curate_for_rag` | Modality-First visual leaf search (auto leaf-only visual SPRT), Open-Set visual filing (auto Paper 5 v1.1 calibrated `0.95/0.05` visual thresholds), and visual revision curation (PNG ≥512 px / PDF direct) on `gemini-decision-2`; text-only deciders safely fall back with `skipped_media` / `skipped_low_resolution` reports (see `docs/30b_paper5_v11_benchmark_report.md`). |
+| **1. Vectorless Search & Git Bisect** | `sys1 find tree` / `bisect`<br>MCP: `search_tree`, `bisect_history` | **97.1% R@1** with 0 ms index build (native PNG/PDF leaves + leaf-only visual SPRT); Beta-SPRT cuts negative calls **90.8%**; `transition` bisect hits **100%**. |
+| **2. Content-Based Sorting** | `sys1 sort` (`--wizard`)<br>MCP: `sort_documents`, `suggest_criterion_questions` | Multi-Pivot + HodgeRank sorts date-free files by body causality ($\tau = \mathbf{0.589}$ vs $0.229$ Extract-then-Sort, $p = 0.0059$). 2–3 question A-vs-B wizard identifies implicit rules (**20/20**). |
+| **3. Safe Open-Set Triage + Undo** | `sys1 triage` / `sys1 undo`<br>MCP: `triage_files`, `apply_triage_moves`, `undo_triage` | **95.0% ID / 0.0% OOD misfiling** (auto `0.95/0.05` visual thresholds), Dry-run default + 1-command Undo. MCP issues a single-use HMAC `plan_token` with SHA-256/symlink TOCTOU checks (`apply=true` disabled by default; honest host/OS boundaries in [User Manual](docs/USER_MANUAL_en.md)). |
+| **4. Pre-RAG Curation** | `sys1 curate`<br>MCP: `curate_for_rag` | Non-destructive pre-ingestion cleaning: cuts stale RAG poisoning **65% → 5%**, boosts latest R@1 **35% → 95%**, shrinks DB size **71.4%**. |
+| **5. Condition-Aware Sleep Memory** | `sys1 memory curate` / `calibrate` / `undo` / `purge`<br>MCP: `curate_memory`, `memory_calibrate`, `memory_manifest`, `undo_memory`, `purge_memory` | Separates true revisions from conditional coexistence & temporary overrides (`0/384` blind v2 FAR at $0 local 2B curation; `max_archive_risk=0.50` safety floor; L0 fail-closed + `memory_calibrate` onboarding; multimodal `include_media` + `derived_from` DAG `purge_memory`). |
+| **6. Calibrated Multimodal Gatekeeper** | `sys1 gate evaluate` / `init` / `calibrate` / `teach` / `undo`<br>MCP: `gate_*` (6 tools) | Instant L0 ad-hoc checks (`criteria` + bare image/PDF paths), signed bundle init, closed-loop Conformal calibration & L2 promotion, Trust Certificates, fail-closed `strict_privacy`, and SPRT drift demotion (**80 → 28** false approvals). |
+| **7. Capability Doctor** | `sys1 doctor`<br>MCP: `sys1_capabilities` | One-call Q1–Q4 quadrant, modality, privacy, safety-floor, and Plan-Bound Token diagnostics. |
+
+> All legacy individual CLIs (`sys1-find`, `sys1-sort`, `sys1-triage`, `sys1-curate`, `sys1-memory`, `sys1-gate`) remain 100% backward compatible.
 
 ---
 
@@ -78,12 +70,12 @@ sys1-find undo
 # 5. Pre-RAG Curation (non-destructive manifest for clean Vector DB ingestion)
 sys1-curate --dir ./docs --recursive --out-manifest ./rag_manifest.json --provider mock
 
-# 6. Sleep-Time Memory Curation & Calibrated Multimodal Gatekeeper (Dry-run by default + Undo)
-sys1-memory curate --dir ./memory --policy-mode conditional_v090 --out-manifest ./manifest.json
-# Optional calibrated L1 archive gate (omit calibration for fail-closed L0 preview):
-sys1-memory curate --dir ./memory --calibration ./calibration.json --out-manifest ./manifest.json
-sys1-gate evaluate --criteria "Receipt shows date and amount" --attach ./receipt.jpg --text "Expense claim" --live
-sys1-gate init --id expense_v1 --criteria "Receipt shows date and amount" --out ./bundle.json --apply
+# 6. Condition-Aware Sleep-Time Memory Curation, Calibration & Gatekeeper (Dry-run default + Undo)
+sys1 memory curate --dir ./memory --out-manifest ./manifest.json
+sys1 memory calibrate --manifest ./manifest.json --template-out ./review_labels.json
+sys1 memory calibrate --manifest ./manifest.json --labels ./review_labels.json --out ./calibration.json --apply
+sys1 memory curate --dir ./memory --calibration ./calibration.json --store ./memory_store --apply
+sys1 gate evaluate --criteria "Receipt shows date and amount" --attach ./receipt.jpg --text "Expense claim" --live
 sys1 mcp --profiles all
 ```
 
@@ -95,9 +87,9 @@ sys1 mcp --profiles all
 | `gemini` | Google Gemini Decisions API (`v1beta/decisions`, `gemini-decision-1/2`) | `text` (v1) / `text,image,pdf,audio` (v2) | stdlib only |
 | `mock` | Offline deterministic mock for CI & testing | `text,image,pdf,audio` | stdlib only |
 
-### Unified MCP Gateway (20 Tools via `sys1 mcp`)
+### Unified MCP Gateway (21 Tools via `sys1 mcp`)
 
-Register **one** MCP server (`sys1 mcp`) in Claude Code, Cursor, OpenCode, or Antigravity to unlock `sys1_capabilities` (4-quadrant discovery) plus all `core` (9), `memory` (4), and `gate` (6) tools—every tool carries full TDQS 6-dimension descriptions, `annotations`, and friendly `ux_summary` output, and startup `--provider`/`--model` flags propagate cleanly across all domains. Pass `--profiles core,gate` to keep your tool budget lean. Legacy individual servers (`sys1-find mcp`, `sys1-memory mcp`, `sys1-gate mcp`) remain 100% supported:
+Register **one** MCP server (`sys1 mcp`) in Claude Code, Cursor, OpenCode, or Antigravity to unlock `sys1_capabilities` (4-quadrant discovery) plus all `core` (9), `memory` (5, including `memory_calibrate`), and `gate` (6) tools—every tool carries full TDQS 6-dimension descriptions, `annotations`, and friendly `ux_summary` output, and startup `--provider`/`--model` flags propagate cleanly across all domains. Pass `--profiles core,gate` to keep your tool budget lean. Legacy individual servers (`sys1-find mcp`, `sys1-memory mcp`, `sys1-gate mcp`) remain 100% supported:
 
 ```json
 {

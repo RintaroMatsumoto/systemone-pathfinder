@@ -1,8 +1,11 @@
-"""統合 CLI エントリポイント ``sys1``（``sys1 mcp`` / ``sys1 doctor`` / ``sys1 capabilities``）。
+"""統合 CLI エントリポイント ``sys1``（v0.9.1）。
 
-単一コマンドで 4 象限能力診断と統合 MCP サーバー起動を提供する。
-既存の 6 コマンド（``sys1-find`` / ``sys1-sort`` / ``sys1-triage`` / ``sys1-curate`` /
-``sys1-memory`` / ``sys1-gate``）は後方互換のためそのまま維持する。
+単一コマンド ``sys1`` から全機能へ直感的にアクセスできる:
+- ``sys1 doctor`` / ``sys1 capabilities``: 4 象限・能力・安全契約の診断
+- ``sys1 mcp``: 全ドメイン統合 21 ツール MCP stdio サーバー起動
+- ``sys1 find`` / ``sort`` / ``triage`` / ``curate`` / ``undo`` / ``memory`` / ``gate``:
+  既存の 6 コマンド（``sys1-find`` / ``sys1-sort`` / ``sys1-triage`` / ``sys1-curate`` /
+  ``sys1-memory`` / ``sys1-gate``）への統一エイリアス（後方互換 100% 維持）
 """
 
 from __future__ import annotations
@@ -71,12 +74,22 @@ def _format_doctor_text(report: dict) -> str:
     mh = report.get("memory_hygiene") or {}
     if mh:
         lines.append(
-            f"Memory Hygiene v{mh.get('version', '0.9.0')}: "
+            f"Memory Hygiene v{mh.get('version', '0.9.1')}: "
+            f"policy={mh.get('default_policy_mode', 'conditional_v090')} "
+            f"safety_floor={mh.get('default_max_archive_risk', 0.50)} "
+            f"calibrate={mh.get('memory_calibrate', True)} "
             f"multimodal_memory={mh.get('multimodal_memory')} "
-            f"include_media=auto|true|false "
             f"purge_memory={mh.get('purge_memory')} "
             f"(dry_run_default={mh.get('dry_run_default')}, "
             f"derived_from_dag_cascade={mh.get('derived_from_dag_cascade')})"
+        )
+    ts = report.get("triage_safety") or {}
+    if ts:
+        lines.append(
+            f"Triage Safety  v{ts.get('version', '0.9.1')}: "
+            f"plan_token={ts.get('plan_bound_single_use_token')} "
+            f"toctou={ts.get('toctou_checks')} "
+            f"unpreviewed_apply_disabled={ts.get('unpreviewed_apply_disabled_default')}"
         )
     lines.append("")
     lines.append(rt["summary_ja"])
@@ -155,7 +168,7 @@ def build_parser() -> argparse.ArgumentParser:
         p_doc.add_argument("--json", action="store_true", help="JSON 形式で出力する")
         p_doc.set_defaults(func=_cmd_doctor)
 
-    p_mcp = sub.add_parser("mcp", help="全ドメイン統合 MCP stdio サーバーを起動（既定: all = 20 ツール）")
+    p_mcp = sub.add_parser("mcp", help="全ドメイン統合 MCP stdio サーバーを起動（既定: all = 21 ツール）")
     p_mcp.add_argument("--provider", choices=("systemone", "gemini", "mock"), default=None)
     p_mcp.add_argument("--endpoint", type=str, default=None)
     p_mcp.add_argument("--model", type=str, default=None)
@@ -172,14 +185,61 @@ def build_parser() -> argparse.ArgumentParser:
         help="親エージェントの既定モダリティ（例: text または text,image,pdf）",
     )
     p_mcp.set_defaults(func=_cmd_mcp)
+
+    # 既存 6 コマンドへの直感的な統一サブコマンド（全フラグをそのまま透過転送）
+    sub.add_parser("find", help="未索引フォルダ探索・Git 変化点特定（sys1-find へ転送）", add_help=False)
+    sub.add_parser("sort", help="日付なし文書の本文ソート（sys1-sort へ転送）", add_help=False)
+    sub.add_parser("triage", help="安全なフォルダ自動仕訳（sys1-triage へ転送）", add_help=False)
+    sub.add_parser("curate", help="RAG DB 構築前のお掃除（sys1-curate へ転送）", add_help=False)
+    sub.add_parser("undo", help="直前のファイル仕訳を 1 発復元（sys1-find undo へ転送）", add_help=False)
+    sub.add_parser("memory", help="条件付き睡眠記憶キュレーション・校正・DAG パージ（sys1-memory へ転送）", add_help=False)
+    sub.add_parser("gate", help="校正済みマルチモーダル承認ゲート（sys1-gate へ転送）", add_help=False)
     return parser
+
+
+def _dispatch_passthrough(command: str, rest: Sequence[str]) -> Optional[int]:
+    """統一 CLI エイリアスを既存の専用 CLI エントリーポイントへ透過転送する。"""
+    args = list(rest)
+    if command == "find":
+        from .cli import main as find_main
+
+        return int(find_main(args))
+    if command == "sort":
+        from .cli import main_sort
+
+        return int(main_sort(args))
+    if command == "triage":
+        from .cli import main_triage
+
+        return int(main_triage(args))
+    if command == "curate":
+        from .cli import main_curate
+
+        return int(main_curate(args))
+    if command == "undo":
+        from .cli import main as find_main
+
+        return int(find_main(["undo", *args]))
+    if command == "memory":
+        from systemone_memory.cli import main as memory_main
+
+        return int(memory_main(args))
+    if command == "gate":
+        from systemone_gate.cli import main as gate_main
+
+        return int(gate_main(args))
+    return None
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     """``sys1`` CLI エントリポイント。"""
     _force_utf8_console()
+    raw_argv = list(sys.argv[1:] if argv is None else argv)
+    if raw_argv and raw_argv[0] in ("find", "sort", "triage", "curate", "undo", "memory", "gate"):
+        rc = _dispatch_passthrough(raw_argv[0], raw_argv[1:])
+        return 0 if rc is None else rc
     parser = build_parser()
-    args = parser.parse_args(argv)
+    args = parser.parse_args(raw_argv)
     try:
         return int(args.func(args))
     except ValueError as exc:

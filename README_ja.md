@@ -1,4 +1,4 @@
-# System 1 Pathfinder v0.9.0（日本語ガイド）
+# System 1 Pathfinder v0.9.1（日本語ガイド）
 
 [English README](README.md) | [論文1 (DOI: 10.5281/zenodo.24972909)](https://doi.org/10.5281/zenodo.24972909) | [論文2 (DOI: 10.5281/zenodo.25001970)](https://doi.org/10.5281/zenodo.25001970) | [論文3 (DOI: 10.5281/zenodo.25267409)](https://doi.org/10.5281/zenodo.25267409) | [論文4 (DOI: 10.5281/zenodo.25314795)](https://doi.org/10.5281/zenodo.25314795) | [論文5 (DOI: 10.5281/zenodo.25317402)](https://doi.org/10.5281/zenodo.25317402) | [論文6 (DOI: 10.5281/zenodo.25331938)](https://doi.org/10.5281/zenodo.25331938) | [論文7 (DOI: 10.5281/zenodo.25409766)](https://doi.org/10.5281/zenodo.25409766) | [マニュアル＆用語解説](docs/USER_MANUAL_ja.md)
 
@@ -8,27 +8,28 @@
 
 ---
 
-## できること（v0.9.0・統合 20 ツール MCP `sys1 mcp` / 条件付き睡眠記憶キュレーション / 全書込み Dry-run＋Undo 統一 / Plan-Bound 単回トークン）
+## できること（v0.9.1・統一 CLI `sys1` / 統合 21 ツール MCP `sys1 mcp` / 条件付き記憶＋校正 / Plan-Bound 単回トークン）
 
 ```mermaid
 flowchart LR
-    A["社内文書群"] --> B["Stage 0: 空・完全重複を除外"]
+    A["社内文書・記憶群"] --> B["Stage 0: 空・完全重複を除外"]
     B --> C["Stage 2: 機密・ノイズ判定（ローカル System 1）"]
-    C --> D["教師なし改訂クラスタリング"]
-    D --> E["Stage 3: 最新版判定（HodgeRank + SPRT）"]
-    E --> F["クリーンな RAG マニフェスト"]
-    E -. "必要なときだけ" .-> G["上位モデル（任意）"]
+    C --> D["アンカーガード付き完全連結クラスタリング"]
+    D --> E["Stage 3: 関係判定＋安全床付き Conformal ゲート"]
+    E --> F["クリーンなマニフェスト（Dry-run＋Undo）"]
 ```
 
-| やりたいこと | コマンド / MCP ツール | ポイント |
+| やりたいこと | 統一 CLI / MCP ツール | ひとこと要点 |
 | :--- | :--- | :--- |
-| 初見のフォルダや履歴から探す | `sys1-find tree` / `bisect`<br>MCP: `search_tree`, `bisect_history` | Vector DB を作らずに探索。見つからない探し物は統計ブレーキ（SPRT）で 90.8% 早く見切れる。 |
-| 日付なしメモを本文で並べる | `sys1-sort`（`--wizard` 付き）<br>MCP: `sort_documents`, `suggest_criterion_questions` | タイトルや更新日時が不揃いでも、本文の前後関係で整列。2 択に 2〜3 回答えるだけで方針も特定。 |
-| ゴミを混ぜずにフォルダ仕訳 | `sys1-triage` / `sys1-find undo`<br>MCP: `triage_files`, `apply_triage_moves`, `undo_triage` | 個人メモや機密文書は既存フォルダへ押し込まない（誤配置 0%）。最初は動かさないプレビュー＋ワンコマンド復元。v0.8.1 の MCP プレビューは `plan_token` / `plan_hash` を発行し、承認後の `apply_triage_moves(moves, plan_token=...)` は指紋照合（差し替え・TOCTOU・リプレイ防止）と部分集合適用に対応。`apply=true` の一括適用は既定で拒否（`SYS1_ALLOW_UNPREVIEWED_APPLY=1` の明示オプトイン時のみ）。 |
-| RAG DB 構築前のお掃除 | `sys1-curate`<br>MCP: `curate_for_rag` | `企画書_最終.docx` と `企画書_最終_修正.docx` だらけの資料から真の最新版だけを厳選。旧版汚染は 65%→5%、DB サイズは 71% 削減（元ファイルは削除しません）。 |
-| エージェント記憶の条件付き睡眠整理（v0.9.0） | `sys1-memory`<br>MCP: `curate_memory`, `memory_manifest`, `undo_memory`, `purge_memory` | 長期運用で溜まった記憶の重複・ノイズ・機密をローカル除外し、条件併存・期間限定例外を System 1 関係 probe＋校正済み非対称 Conformal Selective Archiving で区別して非破壊マニフェスト＋Undo で整理（未校正 L0 は安全側保留・4 区分 UX）。`store_dir` / `--store` 指定時も既定 Dry-run プレビューに統一し、マルチモーダル記憶（`include_media="auto"\|"true"\|"false"`）や `derived_from` DAG 完全削除 `purge_memory` を安全に運用可能。 |
-| 添付画像・PDF の承認ゲート（v0.8.0） | `sys1-gate`<br>MCP: `gate_init_bundle`, `gate_evaluate`, `gate_calibrate`, `gate_teach`, `gate_trust_report`, `gate_undo` | バンドル不要の **L0 お試しチェック**（`--criteria`＋`--attach receipt.jpg`）、自然文からの署名済みバンドル生成（`gate_init_bundle`）、実績ラベル＋赤入れ根拠からの Conformal 校正・L2 自動承認昇格（`gate_calibrate`）、Trust Certificate、fail-closed 機密境界、SPRT 自動降格（規程改定後の誤承認 80→28）を一気通貫で提供。 |
-| 画像・PDF も含めた探索・仕訳・Pre-RAG（v0.8.0） | CLI (`--include-media auto`) / MCP (`include_media="auto"`): `search_tree`, `sort_documents`, `triage_files`, `curate_for_rag` | マルチモーダル Decider（`gemini-decision-2` 等）なら PNG（長辺 512 px 以上）/PDF をネイティブ処理。視覚仕訳は Paper 5 v1.1 校正閾値（`0.95/0.05`）、視覚 SPRT は葉限定モードへ自動適用。テキスト専用 Decider では `skipped_media` を明示して安全にフォールバック（[docs/30b_paper5_v11_benchmark_report.md](docs/30b_paper5_v11_benchmark_report.md)）。 |
+| **初見フォルダ・履歴から探す** | `sys1 find tree` / `bisect`<br>MCP: `search_tree`, `bisect_history` | Vector DB なしで直接探索（PNG/PDF 視覚葉対応）。見つからない探し物は SPRT で 90.8% 高速見切り。 |
+| **日付なしメモを本文で並べる** | `sys1 sort`（`--wizard` 付き）<br>MCP: `sort_documents`, `suggest_criterion_questions` | タイトルや更新日時が不揃いでも本文の前後関係で整列。2 択 2〜3 問で方針特定。 |
+| **ゴミを混ぜず安全にフォルダ仕訳** | `sys1 triage` / `sys1 undo`<br>MCP: `triage_files`, `apply_triage_moves`, `undo_triage` | Open-Set 誤配置 0%＋既定 Dry-run＋1 発 Undo。MCP は単回 `plan_token`＋TOCTOU 検証で差し替え・再利用を防止（`apply=true` 既定無効）。 |
+| **RAG DB 構築前のお掃除** | `sys1 curate`<br>MCP: `curate_for_rag` | 旧版・ゴミ・機密を非破壊で分離。旧版汚染 65%→5%、DB サイズ 71% 削減。 |
+| **エージェント長期記憶の条件付き整理** | `sys1 memory curate` / `calibrate` / `undo` / `purge`<br>MCP: `curate_memory`, `memory_calibrate`, `memory_manifest`, `undo_memory`, `purge_memory` | 「金曜だけ在宅」「来週だけ木曜」を誤アーカイブせず保持（v2 盲検 FAR 0/384）。`memory_calibrate` で確認シートから L1 校正可能、安全床 `0.50`・DAG 完全削除 `purge` 搭載。 |
+| **添付画像・PDF の承認ゲート** | `sys1 gate evaluate` / `init` / `calibrate` / `teach` / `undo`<br>MCP: `gate_*`（6 ツール） | 自然文だけで L0 お試し → SHA-256 バンドル化 → 実績校正で L2 昇格。Trust Certificate・fail-closed 機密境界付き。 |
+| **能力・4 象限・安全状態の一括診断** | `sys1 doctor`<br>MCP: `sys1_capabilities` | テキスト専用／マルチモーダル、ローカル閉域、安全床・単回トークン状態を 1 コマンドで診断。 |
+
+> 既存の個別コマンド（`sys1-find` / `sys1-sort` / `sys1-triage` / `sys1-curate` / `sys1-memory` / `sys1-gate`）も 100% 後方互換でそのまま使えます。
 
 ---
 
@@ -45,26 +46,20 @@ cp .env.example .env
 uvx --from systemone-pathfinder sys1-find health --provider mock
 pipx run --spec systemone-pathfinder sys1-find health --provider mock
 
-# 1. 能力診断・4 象限チェック・接続確認
+# 1. 能力診断・4 象限・安全契約チェック
 sys1 doctor --provider mock --caller-modalities text,image,pdf
-sys1-find health --provider mock
 
-# 2. フォルダの中身を自然文で探索（デシジョン検索）
-sys1-find tree --provider mock --root "." --query "Beta-density SPRT"
+# 2. フォルダ探索・本文ソート・安全なフォルダ仕訳（既定 Dry-run → --apply → 1 発 undo）
+sys1 find tree --provider mock --root "." --query "Beta-density SPRT"
+sys1 sort --dir ./docs --criterion "入門から応用へ" --provider mock
+sys1 triage --inbox ./downloads --target ./workspace --provider mock
+sys1 undo
 
-# 3. タイトルが不揃いなメモ群を本文で並び替え（デシジョンソート）
-sys1-sort --dir ./docs --criterion "入門から応用へ" --provider mock
-
-# 4. 未整理フォルダの仕訳プレビュー（既定は Dry-run：まだ 1 ファイルも動かしません）
-sys1-triage --inbox ./downloads --target ./workspace --provider mock
-# 納得したら --apply で移動、やり直したくなったら一発で元通り
-sys1-find undo
-
-# MCP では triage_files(apply=false) の plan_token を確認後に apply_triage_moves へ渡す
-# （apply_triage_moves は単回トークン・指紋・TOCTOU 検証付き。triage_files(apply=true) は既定拒否）
-
-# 5. RAG DB を作る前のお掃除（最新版厳選＋旧版・ゴミ除外のマニフェスト出力）
-sys1-curate --dir ./docs --recursive --out-manifest ./rag_manifest.json --provider mock
+# 3. RAG 前のお掃除 & 条件付き記憶整理（L0 プレビュー → 確認シート校正 → 適用）
+sys1 curate --dir ./docs --recursive --out-manifest ./rag_manifest.json --provider mock
+sys1 memory curate --dir ./memory --out-manifest ./mem_manifest.json
+sys1 memory calibrate --manifest ./mem_manifest.json --template-out ./review_labels.json
+sys1 mcp --profiles all
 ```
 
 > 実際のモデル（`gemini-decision-1` やローカルの `Strands Decider v2`）の接続方法、MCP の登録手順、略語の解説は、[ユーザーマニュアル](docs/USER_MANUAL_ja.md) にまとめてあります。

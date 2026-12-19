@@ -1,10 +1,11 @@
 # -*- coding: utf-8 -*-
-"""systemone-memory の MCP stdio サーバー（4 ツール、TDQS 6 次元準拠、v0.9.0）。
+"""systemone-memory の MCP stdio サーバー（5 ツール、TDQS 6 次元準拠、v0.9.1）。
 
-- curate_memory   : 記憶ディレクトリを整理し、監査可能なマニフェストを返す（dry_run 既定、dry_run=false でストア適用）
-- memory_manifest : 保存済みマニフェスト JSON を検証・集計する
-- undo_memory     : 直近のマニフェスト適用を巻き戻す（物理削除は対象外）
-- purge_memory    : derived_from DAG ごと物理削除する（既定 dry_run=true、実行は復元不能）
+- curate_memory    : 記憶ディレクトリを条件対応で整理し、監査可能なマニフェストを返す（dry_run 既定）
+- memory_calibrate : 確認済みラベルから校正 JSON を生成・検証（または確認シート出力、dry_run 既定）
+- memory_manifest  : 保存済みマニフェスト JSON を検証・集計する
+- undo_memory      : 直近のマニフェスト適用を巻き戻す（物理削除は対象外）
+- purge_memory     : derived_from DAG ごと物理削除する（既定 dry_run=true、実行は復元不能）
 
 起動: sys1 mcp --profiles all（推奨）または sys1-memory mcp
 """
@@ -16,11 +17,13 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from .calibrate import calibrate_memory_gate, extract_review_template
 from .conditional import (
     CLUSTER_LINKAGES,
     CURATION_POLICY_MODES,
     DEFAULT_MAX_ARCHIVE_RISK,
     DEFAULT_POLICY_V090,
+    client_model_name,
 )
 from .curate import (
     DEFAULT_POLICY,
@@ -34,47 +37,43 @@ from .loaders import load_directory_entries
 from .store import FileMemoryStore, purge
 
 MCP_PROTOCOL_VERSION = "2024-11-05"
-SERVER_INFO = {"name": "systemone-memory", "version": "0.9.0"}
+SERVER_INFO = {"name": "systemone-memory", "version": "0.9.1"}
 
 TOOLS_SCHEMA: List[Dict[str, Any]] = [
     {
         "name": "curate_memory",
         "description": (
-            "Purpose: curate an agent memory directory (text logs and optional multimodal screenshot/PDF "
-            "frames) before retrieval by deduplicating, filtering noise and confidential records locally, "
-            "distinguishing true revisions from conditional coexistence and temporary overrides, and returning "
-            "an auditable manifest. In v0.9.0 conditional_v090 mode the Stage 3 gate uses System 1 pair-relation "
-            "probes plus asymmetric Conformal Selective Archiving (L0 fail-closed hold_review when calibration "
-            "is absent/insufficient; calibrated archive only when risk <= conformal threshold). "
-            "Use curate_for_rag for corporate document folders instead. "
-            "Inputs: directory (memory folder), optional policy, recursive (default true), max_files (default 200), "
-            "store_dir (optional FileMemoryStore target), dry_run (default true; set false explicitly to apply), "
-            "temporal_mode ('metadata_only', 'prompt' default, 'prompt_prior', or 'content_only'), "
-            "temporal_prior_weight, include_media ('auto', 'true', or 'false' default), curation_policy_mode "
-            "('legacy_v080' or 'conditional_v090' default), conformal_alpha (default 0.05; target false-archive "
-            "risk), calibration_path (optional local calibration JSON; omit => L0 fail-closed), cluster_linkage "
-            "('complete' default, 'average', or 'legacy_single'), and relation_probe_symmetric (default true). "
-            "Outputs: JSON with ux_summary (plain-language 4 categories: latest adopted / archived old version / "
-            "conditional coexistence kept / held for review), dry_run, stats (including hold_review, relation_counts, "
-            "conformal diagnostics), manifest, reasons, and applied (only when store_dir is given and dry_run=false). "
-            "Constraints: safe dry-run preview by default—never modifies source files and never mutates store_dir "
-            "unless dry_run=false is explicitly set; applied manifest changes are reversible with undo_memory; "
-            "keep a local-only decider for zero confidential egress; in conditional_v090 an uncalibrated or "
-            "insufficiently calibrated run cannot auto-archive (all candidates become keep + needs_review=true). "
-            "Errors: missing directory, invalid temporal_mode/include_media/policy/linkage/alpha, or malformed/"
-            "mismatched calibration file (missing file, invalid JSON/schema, alpha mismatch, invalid scores) raises "
-            "ValueError; stale store revision raises StaleRevisionError; calibration hash mismatch or insufficient "
-            "samples returns a fail-closed manifest with stats.conformal.calibrated=false rather than crashing. "
+            "Purpose: curate an agent memory directory (text logs and optional PNG/PDF frames) by deduplicating, "
+            "filtering noise/confidential items locally, and distinguishing true revisions from conditional coexistence "
+            "and temporary overrides via System 1 relation probes plus asymmetric Conformal Selective Archiving "
+            "(with monotone safety floor max_archive_risk=0.50; L0 fails closed to hold_review when uncalibrated). "
+            "Use memory_calibrate to build a calibration JSON from reviewed labels, and curate_for_rag for corporate docs. "
+            "Inputs: directory, optional policy (auto-selects mode-appropriate default when omitted), recursive, max_files, "
+            "store_dir, dry_run (default true), temporal_mode, temporal_prior_weight, include_media ('auto'|'true'|'false'), "
+            "curation_policy_mode ('conditional_v090' default | 'legacy_v080'), conformal_alpha (default 0.05), "
+            "max_archive_risk (default 0.50 safety floor), calibration_path, cluster_linkage ('complete' default), "
+            "and relation_probe_symmetric (default true). "
+            "Outputs: JSON with plain-language 4-category ux_summary, dry_run, stats (conformal/relation_counts/hold_review), "
+            "manifest, reasons, next_step_hint, and applied (only when store_dir is set and dry_run=false). "
+            "Constraints: dry_run=true by default; never mutates source files; reversible with undo_memory; "
+            "uncalibrated L0 or mismatched fingerprint produces zero auto-archives (keep + needs_review=true). "
+            "Errors: missing directory, invalid parameters, or malformed/mismatched-alpha calibration file raises ValueError; "
+            "stale store revision raises StaleRevisionError. "
             "Example: {\"directory\":\"./memory\",\"curation_policy_mode\":\"conditional_v090\","
-            "\"conformal_alpha\":0.05,\"calibration_path\":\"./calibration.json\","
-            "\"temporal_mode\":\"metadata_only\",\"store_dir\":\"./memory_store\",\"dry_run\":true}."
+            "\"conformal_alpha\":0.05,\"max_archive_risk\":0.5,\"dry_run\":true}."
         ),
         "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": False, "openWorldHint": False},
         "inputSchema": {
             "type": "object",
             "properties": {
                 "directory": {"type": "string", "description": "Directory containing memory files."},
-                "policy": {"type": "string", "description": "Optional keep/reject policy.", "default": DEFAULT_POLICY},
+                "policy": {
+                    "type": "string",
+                    "description": (
+                        "Optional custom keep/reject policy. Omit to auto-select DEFAULT_POLICY_V090 in "
+                        "conditional_v090 mode (keeps temporary business exceptions) or legacy policy in legacy_v080."
+                    ),
+                },
                 "recursive": {"type": "boolean", "description": "Include subdirectories.", "default": True},
                 "max_files": {"type": "integer", "description": "Maximum files to curate.", "default": 200},
                 "store_dir": {
@@ -164,6 +163,61 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
                 },
             },
             "required": ["directory"],
+        },
+    },
+    {
+        "name": "memory_calibrate",
+        "description": (
+            "Purpose: build and validate a local Conformal calibration JSON (schema_version='1' with auto-stamped "
+            "scoring_spec_hash) for curate_memory from human-reviewed labels, or export a blank review-label sheet "
+            "from an L0 curate_memory manifest. Use gate_calibrate for approval gate bundles instead. "
+            "Inputs: optional manifest_path (saved curate_memory output), labels/labels_path ([{id, still_valid}]), "
+            "records/records_path ([{id, risk_score, still_valid}]), alpha (default 0.05; requires >= 19 labeled items), "
+            "max_archive_risk (default 0.50 safety floor), export_template (true to return/save a blank review sheet), "
+            "out_path (file path to write when dry_run=false), and dry_run (default true). "
+            "Outputs: JSON with dry_run, written, calibrated, n_cal, n_min_required, samples_needed, "
+            "effective_threshold_lambda, scoring_spec_hash, ux_summary, and next_step_hint. "
+            "Constraints: fail-closed when n_cal < n_min(alpha) or threshold is inadmissible (writes nothing); "
+            "dry_run=true by default; no network calls. "
+            "Errors: missing input files, out-of-range alpha/scores, or missing out_path when dry_run=false raises ValueError. "
+            "Example: {\"manifest_path\":\"./manifest.json\",\"labels_path\":\"./review_labels.json\","
+            "\"out_path\":\"./memory_calibration.json\",\"dry_run\":true}."
+        ),
+        "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": False, "openWorldHint": False},
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "manifest_path": {"type": "string", "description": "Path to a saved curate_memory manifest JSON."},
+                "labels": {
+                    "type": "array",
+                    "items": {"type": "object"},
+                    "description": "Reviewed labels [{id, still_valid}] matched against manifest_path supersession_score.",
+                },
+                "labels_path": {"type": "string", "description": "Path to JSON/JSONL file of reviewed labels [{id, still_valid}]."},
+                "records": {
+                    "type": "array",
+                    "items": {"type": "object"},
+                    "description": "Direct scored calibration records [{id, risk_score, still_valid}].",
+                },
+                "records_path": {"type": "string", "description": "Path to JSON/JSONL file of scored calibration records."},
+                "alpha": {"type": "number", "description": "Target marginal FAR upper bound alpha in (0,1); default 0.05.", "default": 0.05},
+                "max_archive_risk": {
+                    "type": "number",
+                    "description": "Monotone safety floor ceiling min(lambda, max_archive_risk) in [0,1]; default 0.50.",
+                    "default": DEFAULT_MAX_ARCHIVE_RISK,
+                },
+                "export_template": {
+                    "type": "boolean",
+                    "description": "If true, extract an unlabeled review sheet from manifest_path instead of fitting.",
+                    "default": False,
+                },
+                "out_path": {"type": "string", "description": "Output JSON path written only when dry_run=false."},
+                "dry_run": {
+                    "type": "boolean",
+                    "description": "If true (default), preview calibration without writing out_path.",
+                    "default": True,
+                },
+            },
         },
     },
     {
@@ -353,10 +407,65 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: Optional[Any] = None
                 payload["undo_hint"] = f"undo_memory(store_dir='{store_path}') で直前の適用を戻せます。"
         else:
             payload["ux_summary"] = ux_core
-            payload["next_step_hint"] = (
-                "ストアへ反映したい場合は store_dir と dry_run=false を指定して再実行してください。"
-            )
+            conf_st = res.stats.get("conformal") or {}
+            if isinstance(conf_st, dict) and conf_st and not conf_st.get("calibrated"):
+                gap = max(0, int(conf_st.get("n_min", 19) or 19) - int(conf_st.get("n_cal", 0) or 0))
+                payload["next_step_hint"] = (
+                    f"自動の旧版判定を有効にするには確認データがあと {gap} 件必要です。"
+                    "memory_calibrate(manifest_path=..., export_template=true) で確認シートを作成し、"
+                    "ラベル付け後に memory_calibrate で校正 JSON を生成できます。このまま L0 でストア保存する場合は store_dir と dry_run=false を指定してください。"
+                )
+            else:
+                payload["next_step_hint"] = (
+                    "ストアへ反映したい場合は store_dir と dry_run=false を指定して再実行してください。"
+                )
         return payload
+
+    if name == "memory_calibrate":
+        is_dry = bool(arguments.get("dry_run", True))
+        out_path = arguments.get("out_path")
+        if bool(arguments.get("export_template", False)):
+            mpath = arguments.get("manifest_path")
+            if not mpath:
+                raise ValueError("manifest_path is required when export_template=true")
+            raw_manifest = json.loads(Path(str(mpath)).read_text(encoding="utf-8"))
+            tpl = extract_review_template(raw_manifest)
+            written_tpl = False
+            if not is_dry:
+                if not out_path:
+                    raise ValueError("out_path is required when export_template=true and dry_run=false")
+                target = Path(str(out_path)).resolve()
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(json.dumps(tpl, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                written_tpl = True
+            return {
+                "dry_run": is_dry,
+                "written": written_tpl,
+                "out_path": Path(str(out_path)).name if out_path else None,
+                "template": tpl,
+                "ux_summary": (
+                    f"📝 確認用ラベル記入シートを作成しました（候補 {len(tpl['records'])} 件 / 必要 {tpl['n_min_required']} 件）。"
+                    "各レコードの still_valid に true（残すべき）または false（古い版）を記入して memory_calibrate へ渡してください。"
+                ),
+                "next_step_hint": "記入したファイル（または records 配列）を memory_calibrate へ渡して校正プレビューを実行してください。",
+            }
+        decider_model = ""
+        try:
+            decider_model = client_model_name(_client(cfg))
+        except Exception:  # noqa: BLE001
+            decider_model = ""
+        return calibrate_memory_gate(
+            manifest_path=arguments.get("manifest_path"),
+            labels=arguments.get("labels"),
+            labels_path=arguments.get("labels_path"),
+            records=arguments.get("records"),
+            records_path=arguments.get("records_path"),
+            alpha=float(arguments.get("alpha", 0.05)),
+            max_archive_risk=float(arguments.get("max_archive_risk", DEFAULT_MAX_ARCHIVE_RISK)),
+            decider_model=decider_model,
+            out_path=out_path,
+            apply=not is_dry,
+        )
 
     if name == "memory_manifest":
         raw = json.loads(Path(str(arguments["path"])).read_text(encoding="utf-8"))

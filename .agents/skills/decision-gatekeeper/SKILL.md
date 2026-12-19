@@ -1,14 +1,15 @@
 ---
 name: decision-gatekeeper
 description: >-
-  Run the Calibrated Multimodal Decision Gatekeeper (Paper 4, v0.8.0): onboard approval rules from
+  Run the Calibrated Multimodal Decision Gatekeeper (Paper 4, v0.9.1): onboard approval rules from
   plain Japanese/English via `gate_init_bundle` or instant L0 `gate_evaluate(criteria=...)`, evaluate
   multimodal requests (PNG/JPG/WEBP/PDF/WAV/MP3/MP4) with conformal FAR control, Trust Certificates,
   privacy boundaries, 4-quadrant VLM/caller handoff, closed-loop `gate_calibrate` (L1->L2 promotion),
-  and reversible `gate_teach`/`gate_undo` via `sys1-gate` CLI or the unified MCP server (`sys1 mcp`).
+  and reversible `gate_teach`/`gate_undo` via `sys1 gate` / `sys1-gate` CLI or the unified 21-tool
+  MCP server (`sys1 mcp`).
 ---
 
-# Decision Gatekeeper — 校正済みマルチモーダル承認ゲートスキル（v0.8.0）
+# Decision Gatekeeper — 校正済みマルチモーダル承認ゲートスキル（v0.9.1）
 
 添付画像（PNG/JPG/WEBP）・PDF・音声（WAV/MP3）・動画を含む申請書・領収書・見積・設計変更を、決定論ガード → 校正済み System 1 → 必要時の上位精査 → 非対称誤承認率ガードの 4 層で判定し、平易な判定要約（`ux_summary`）と監査用 Trust Certificate を返すスキルです。
 
@@ -28,7 +29,7 @@ description: >-
    - 聞き取った内容で **`gate_init_bundle(bundle_id=..., criteria=..., prohibitions=..., dry_run=true)`** を呼び、プレビュー確認後に `dry_run=false` + `out_path` で SHA-256 署名済み `bundle.json` を保存する。
 3. **実績が貯まったら自動承認へ育てる（L1 → L2 昇格）**
    - 誤判定や社内独自ルールが見つかったら **`gate_teach`** で一言理由付き赤入れを記録する（既定 `dry_run=true`）。
-   - 人間の正解ラベル付き実績が $n \ge n_{\min}(\alpha)$ 件（$\alpha=0.05$ なら **最低 19 件**）集まったら、**`gate_calibrate(bundle_path=..., samples_path=..., store_dir=..., promote_to_l2=true, dry_run=true)`** で安全閾値を算出し、承認後に `dry_run=false` で反映する。不足時は fail-closed で不足件数を自動案内する。
+   - 人間の正解ラベル付き実績が `n >= n_min(α)` 件（α = 0.05 なら **最低 19 件**）集まったら、**`gate_calibrate(bundle_path=..., samples_path=..., store_dir=..., promote_to_l2=true, dry_run=true)`** で安全閾値を算出し、承認後に `dry_run=false` で反映する。不足時は fail-closed で不足件数を自動案内する。
 
 ## 具体的な会話例（そのまま真似できるフロー）
 
@@ -90,12 +91,12 @@ description: >-
 | 現在の能力・4 象限を確認 | `sys1_capabilities` | 実行前に Decider 能力と推奨 `escalation_mode` を取得 |
 | 自然文からバンドルを作成 | `gate_init_bundle` | 既定 `dry_run=true`。チェック項目と禁止語から SHA-256 署名済み JSON を生成 |
 | 1 案件を審査（L0 / 本番） | `gate_evaluate` | `bundle_path` またはアドホック `criteria` を指定。`live=true`＋`attachments: ["file.jpg"]` 対応 |
-| 校正して L2 自動承認へ昇格 | `gate_calibrate` | 既定 `dry_run=true`。ラベル付き実績＋赤入れ根拠から Conformal 校正（$n \ge n_{\min}$ 必須） |
+| 校正して L2 自動承認へ昇格 | `gate_calibrate` | 既定 `dry_run=true`。ラベル付き実績＋赤入れ根拠から Conformal 校正（`n >= n_min` 必須） |
 | 赤入れ（一言理由）を記録 | `gate_teach` | 既定 `dry_run=true`。`dry_run=false` で記憶ストアへ記録・Undo 可能 |
 | 信頼状態を確認 | `gate_trust_report` | 校正・成熟度・ルール/根拠サマリ（読み取り専用） |
 | 直近書込みを巻き戻す | `gate_undo` | shadow 追記・bundle 作成/更新・記憶マニフェスト適用を原状回復 |
 
-## 2. CLI（`sys1` / `sys1-gate`）
+## 2. CLI（`sys1 gate` / `sys1-gate` 両対応）
 
 ```powershell
 # 現在の能力・4 象限を診断

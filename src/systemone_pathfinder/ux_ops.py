@@ -821,6 +821,8 @@ def format_filing_plan_friendly(
     items: Sequence[SortItem],
     target_root: Path,
     applied: Optional[ApplySummary | ExplicitMoveSummary] = None,
+    *,
+    channel: str = "cli",
 ) -> str:
     """専門用語を使わずにデシジョン仕訳のプレビュー（または適用結果）をわかりやすく表示する。"""
     id_to_title = {it.item_id: it.title for it in items}
@@ -828,8 +830,9 @@ def format_filing_plan_friendly(
     n_review = sum(1 for a in plan.actions if a.decision == "ambiguous")
     n_ood = sum(1 for a in plan.actions if a.decision == "reject_open_set")
 
+    undo_label = "undo_triage" if channel == "mcp" else "sys1-find undo"
     mode_banner = (
-        f"🚚 仕訳を適用しました（移動: {applied.moved_count} 件 / 復元コマンド: sys1-find undo）"
+        f"🚚 仕訳を適用しました（移動: {applied.moved_count} 件 / 復元: {undo_label}）"
         if applied
         else "🔍 仕訳プレビュー（Dry-run：まだファイルは 1 つも動かしていません）"
     )
@@ -853,7 +856,13 @@ def format_filing_plan_friendly(
 
     if not applied:
         lines.append("-" * 64)
-        lines.append("💡 問題なければ `--apply` を付けて実行すると移動できます（いつでも `sys1-find undo` で元に戻せます）。")
+        if channel == "mcp":
+            lines.append(
+                "💡 問題なければ、承認済みの移動リストと `plan_token` を `apply_triage_moves` へ渡して移動できます"
+                "（API 0 回・いつでも `undo_triage` で元に戻せます）。"
+            )
+        else:
+            lines.append("💡 問題なければ `--apply` を付けて実行すると移動できます（いつでも `sys1-find undo` で元に戻せます）。")
     return "\n".join(lines)
 
 

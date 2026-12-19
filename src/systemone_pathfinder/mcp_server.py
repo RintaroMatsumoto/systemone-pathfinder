@@ -57,7 +57,7 @@ from .ux_ops import (
 )
 
 MCP_PROTOCOL_VERSION = "2024-11-05"
-SERVER_INFO = {"name": "systemone-pathfinder", "version": "0.9.0"}
+SERVER_INFO = {"name": "systemone-pathfinder", "version": "0.9.1"}
 
 DEFAULT_TEXT_TAU_ACCEPT = 0.60
 DEFAULT_TEXT_TAU_REJECT = 0.40
@@ -301,7 +301,12 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
                 },
                 "apply": {
                     "type": "boolean",
-                    "description": "If false (default), returns a non-destructive preview only. Set true ONLY after user confirms.",
+                    "description": (
+                        "Must stay false (default) for non-destructive preview + plan_token issuance. "
+                        "MCP apply=true is disabled by default (UNPREVIEWED_APPLY_DISABLED); after user confirmation, "
+                        "call apply_triage_moves(moves, plan_token=...) instead (apply=true works only when "
+                        "SYS1_ALLOW_UNPREVIEWED_APPLY=1 is explicitly set)."
+                    ),
                     "default": False,
                 },
                 "journal_path": {
@@ -919,7 +924,13 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
                 "plan_hash": applied.plan_hash,
                 "plan_id": applied.plan_id,
             }
-        ux_text = format_filing_plan_friendly(filing_plan, triage_items, target_root=target_root, applied=applied)
+        ux_text = format_filing_plan_friendly(
+            filing_plan,
+            triage_items,
+            target_root=target_root,
+            applied=applied,
+            channel="mcp",
+        )
         if skipped_note:
             ux_text = f"{ux_text}\n{skipped_note}"
         out["ux_summary"] = ux_text
