@@ -58,6 +58,7 @@ CALIBRATION_SCOPE_COMPAT = {
     "hybrid_alpha_split": ("full_archive_alpha_split",),
 }
 SPEC_VERSION = "paper8-v1"
+DEFAULT_ROUTING_RULE_VERSION = "paper8-routing-v2"
 KEEP_ONLY_PROMPT_VERSION = "paper8-keep-only-v1"
 S2_ESCALATION_PROMPT_VERSION = "paper8-s2-escalation-v1"
 DEFAULT_TAU_ROUTE = 0.50
@@ -682,9 +683,9 @@ def compute_scoring_spec_hash(
         prompt_ver = s2_prompt_version or S2_ESCALATION_PROMPT_VERSION
         spec.update(
             {
-                "routing_rule_version": routing_rule_version or "paper8-routing-v1",
+                "routing_rule_version": routing_rule_version or DEFAULT_ROUTING_RULE_VERSION,
                 "tau_route": float(tau_route),
-                "clear_keep_rule": "keep-relation>=tau_keep_clear or supersedes-winner>=tau_keep_clear",
+                "clear_keep_rule": "S1_SCORE(r_1<=tau_route) before clear_keep(keep-relation>=tau_keep_clear or supersedes-winner>=tau_keep_clear)",
                 "eligible_rule": "S1_SCORE or valid S2 archive_candidate",
                 "s2_model": s2_model,
                 "s2_prompt_version": prompt_ver,
@@ -1155,7 +1156,6 @@ def _build_full_cluster_decisions(
     escalation_errors = 0
     blocked_count = 0
     budget_exhausted = False
-    budget_exhausted = False
     reasons: Dict[str, str] = {}
     info: Dict[str, Dict[str, Any]] = {}
     escalate_ids: List[str] = []
@@ -1166,17 +1166,20 @@ def _build_full_cluster_decisions(
         ck = _s1_clear_keep(rec, tau_keep_clear)
         best = rec.get("best_superseder")
         if scope == "hybrid_e2e_single":
-            if ck:
-                kind = "clear_keep"
-            elif score <= DEFAULT_TAU_ROUTE and best is not None:
+            # S1_SCORE（r_1 <= tau_route）を clear_keep より先に評価する（paper8-routing-v2）。
+            # 3 要素以上のクラスタで別項目との unrelated_or_additive >= tau_keep_clear が
+            # 真の置換証拠（低リスク r_1）を押し潰して取りこぼす事象を防ぐ。
+            if score <= DEFAULT_TAU_ROUTE and best is not None:
                 kind = "s1_score"
+            elif ck:
+                kind = "clear_keep"
             else:
                 kind = "escalate"
         else:
-            if ck:
-                kind = "clear_keep"
-            elif s1_branch_available and lam1_eff is not None and score <= lam1_eff and best is not None:
+            if s1_branch_available and lam1_eff is not None and score <= lam1_eff and best is not None:
                 kind = "s1_archive"
+            elif ck:
+                kind = "clear_keep"
             else:
                 kind = "held"
         info[e.id] = {"kind": kind, "score": score, "ck": ck, "rec": rec}
@@ -1835,7 +1838,7 @@ def curate_conditional_stage3(
             s2_temperature=0.0,
             s2_max_output_tokens=256,
             s2_schema_version="1",
-            routing_rule_version="paper8-routing-v1",
+            routing_rule_version=DEFAULT_ROUTING_RULE_VERSION,
             tau_route=DEFAULT_TAU_ROUTE,
             routing_floor=float(max_archive_risk) if expected_scope == "hybrid_alpha_split" else None,
         )

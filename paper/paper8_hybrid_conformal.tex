@@ -1,0 +1,231 @@
+\documentclass[11pt,twocolumn]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage[margin=0.68in]{geometry}
+\usepackage{microtype}
+
+\raggedbottom
+\sloppy
+\setlength{\emergencystretch}{3em}
+\hbadness=10000
+\vbadness=10000
+
+\newtheorem{proposition}{Proposition}
+
+\input{paper8_results.tex}
+
+\title{Keep-Only vs.\ Full-Archive Hybrid Conformal Escalation for\\ Condition-Aware Agent Memory Curation:\\ Monotonicity Guarantees, Alpha-Splitting Collapse,\\ and Multi-Item Cluster Failure Modes}
+\author{
+  Rintaro Matsumoto \\
+  Independent Researcher, Tokyo, Japan \\
+  \texttt{systemone-pathfinder v0.10.0 (MIT License)}
+}
+\date{December 2026 (Code v0.10.0)}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Paper~7 (\texttt{v0.9.0}) showed that calibrated local 2B System~1 relation probes paired with asymmetric Conformal Selective Archiving achieve zero false archives on conditional and temporary agent memories, but left two practical deficits: Stage~2 pre-excluded stale revisions adjacent to newer editions, and the local gate held 41.15\% of candidates for human review. Practitioner feedback on dev.to then raised a sharp theoretical question: \emph{if held items are selectively escalated to a cloud System~2 LLM, does the original marginal Conformal False Archive Rate ($\mathrm{FAR}\le\alpha$) guarantee survive without recalibration?} We answer this rigorously by separating hybrid escalation into three modes: \textbf{Keep-Only} (\emph{Proposition~1}, proving exact archive-set identity $A_{\mathrm{hyb}}=A_{\mathrm{S1}}$ and zero-recalibration FAR preservation by permitting only non-destructive review clearance), \textbf{Full-Archive E2E} (\emph{Proposition~2a}, proving finite-sample $\mathrm{FAR}\le\alpha$ via single end-to-end calibration of a fixed-routing composite score $r_{\mathrm{hyb}}$), and \textbf{Full-Archive Alpha-Split} (\emph{Proposition~2b}, splitting $\alpha_1+\alpha_2\le\alpha$ across independent $\mathrm{Cal}_1/\mathrm{Cal}_2$ splits). We also purify Stage~2 into a noise/confidentiality-only gate with topic-disjoint and anchor-disjoint batching (\texttt{conditional\_v010}), add a stdlib-only \texttt{EscalationClient} protocol with strict confidential cloud blocking, and harden companion triage tokens with \texttt{threading.RLock} atomic claim. We preregistered (\texttt{Rev.1.1}) and ran a single-shot, zero-429 blind bilingual benchmark (\texttt{v3}, \PeightTotalEntries{} entries across 10 strata including paraphrase revisions, \PeightTotalQA{} QA, \PeightForbiddenUnits{}-unit isolation clean, \$\PeightBudgetTotal{} total spend). Under our strict preregistered all-or-nothing safety gate, \textbf{all confirmatory hypotheses H1--H4 were formally not supported} because \texttt{v010} Stage~2 passed 1/10 benign personal noise probes (9/10 noise rejection, while achieving 0/10 confidential residual, 0 cloud egress, and 0/80 premature stale exclusion vs 6/80 in \texttt{v090}). Beyond the formal verdict, four concrete empirical findings emerge: (1)~\textbf{P8-hyb-keep} confirmed Proposition~1 exactly (63/63 identical archives to \textbf{P8-local}, 0/432 FAR), cut \texttt{HoldReviewRate} by \PeightHoldRelRed{} (\PeightLocalHold{} $\to$ \PeightKeepHold{}, $b=\PeightTTwoB/c=0$, Holm $p=1.11\times 10^{-16}$), reached \PeightKeepQA{} \texttt{QA\_all} (240/240 conditional-temporal), and cost \$\PeightKeepCost{}---\PeightCostRatioKeep{} cheaper than full cloud System~2 B4 (\$\PeightBFourCost{}, 50.0\% coverage, \PeightBFourHold{} hold rate); (2)~Cal-internal subsampling ($N_{\mathrm{cal}}\in\{40\ldots 432\}$, 0 extra API calls) exposed a complete practical collapse of Alpha-Splitting (0\% admissible at every $N_{\mathrm{cal}}$ vs 98.5\%--100\% for E2E); (3)~blind Test revealed a multi-item ($\ge 3$) cluster routing precedence bug in E2E/Split (\texttt{paper8-routing-v1}), where \texttt{clear\_keep} preempted low-risk $r_1\le 0.50$ and dropped 18 valid S1 archives ($63\to 45$); and (4)~we fix that bug post-\texttt{v3} in product \texttt{v0.10.0} (\texttt{paper8-routing-v2}) with a regression test and hash-enforced fail-closed separation without altering \texttt{v3} numbers.
+\end{abstract}
+
+\section{Introduction}
+
+In our prior series on zero-dependency calibrated System~1 decision models \cite{strandsdecider2026,jev2026}---spanning vectorless tree search \cite{matsumoto2026pathfinder}, Open-Set filing and Pre-RAG \cite{matsumoto2026paper2}, sleep-time memory curation \cite{matsumoto2026paper3}, multimodal approval gatekeeping \cite{matsumoto2026paper4}, visual search/Pre-RAG \cite{matsumoto2026paper5}, computer-use memory \cite{matsumoto2026paper6}, and condition-aware conditional memory curation \cite{matsumoto2026paper7}---Paper~7 (\texttt{v0.9.0}) established that local 2B System~1 relation probes plus asymmetric Conformal Risk Control (CRC) \cite{angelopoulos2024conformal} eliminate false archiving of conditional rules and temporary exceptions ($0/384$ FAR, matching cloud System~2 \texttt{gemini-3.8-flash} on 384/384 actions at \$0 curation cost).
+
+Yet Paper~7's honest negative results and subsequent dev.to community feedback exposed four concrete open problems:
+\begin{enumerate}
+  \item \textbf{Stage~2 stale pre-exclusion (Paper~7 P2' failure)}: Presenting 10 contiguous memos in one Stage~2 prompt allowed the local 2B gate to spot adjacent old/new versions and exclude 22/48 stale entries before Stage~3 could attach \texttt{superseded\_by} audit pointers.
+  \item \textbf{Hybrid escalation under Conformal guarantees (dev.to critique)}: Paper~7's local 2B held 41.15\% of candidates for review vs 5.21\% for cloud System~2. A dev.to reviewer (\emph{Agentic Affairs}) asked whether selectively escalating only held pairs to System~2 invalidates the original marginal $\mathrm{FAR}\le\alpha$ bound due to selection bias.
+  \item \textbf{Asymmetric QA HTTP~429 failures (Paper~7 P3'(b) failure)}: Unthrottled parallel Vertex QA calls caused 45 HTTP~429 errors exclusively on the first arm (\texttt{P7-local}), breaking intention-to-treat (ITT) non-inferiority despite 291/291 non-error accuracy.
+  \item \textbf{Companion execution-safety hardening (dev.to critiques)}: Reviewers (\emph{HAOHAOnovai}, \emph{Alex Morgan}) highlighted concurrent plan-token claim races and practical shell-layer \texttt{mv}/\texttt{Move-Item} deny rules alongside their honest bypass limits.
+\end{enumerate}
+
+While recent agent-memory systems rely primarily on generative System~2 LLMs for temporal updates and consolidation \cite{zep2025,mem02025,beliefmem2026,habitusmem2026,sleeptime2025,recmem2026}, and selective prediction / learning-to-defer literature studies abstention and expert handoff \cite{chow1970optimum,geifman2017selective,mozannar2020consistent,angelopoulos2024conformal}, hybrid System~1 $\to$ System~2 memory curation under distribution-free finite-sample false-archive bounds remains largely unformalized. Paper~8 provides both the formal guarantees and a fully preregistered, zero-429 blind empirical stress test---including two unanticipated failure modes that surfaced only at full multi-item cluster scale.
+
+\section{Stage~2 Purification and Disjoint Batching}
+
+In \texttt{v0.9.0} (\texttt{conditional\_v090}), Stage~2 evaluated contiguous slices of up to 10 documents using a prompt asking whether each item should be kept in long-term memory. When an older and newer version of the same policy appeared in the same batch, the 2B decider frequently excluded the older version prematurely.
+
+\paragraph{Prompt Purification (\texttt{conditional\_v010}).} We introduce \texttt{DEFAULT\_POLICY\_V010} and \texttt{STAGE2\_QUESTION\_V010} as the new \texttt{v0.10.0} default (retaining \texttt{conditional\_v090} and \texttt{legacy\_v080} verbatim for regression and baseline reproduction). The purified prompt explicitly states that legitimate business records---\emph{including older versions}---must pass Stage~2 because version and supersession checks belong exclusively to Stage~3, and restricts Stage~2 rejection solely to junk, blank templates, personal chit-chat or non-business filler, and strictly confidential records.
+
+\paragraph{Topic-Disjoint and Anchor-Disjoint Scheduling.} To prevent same-topic versions from sharing prompt context, \texttt{topic\_disjoint} buckets entries with non-empty normalized \texttt{topic} into FIFO queues and uses a deterministic max-heap over remaining bucket counts to assemble batches of up to $b_s=\min(10,\mathrm{batch\_size})$ documents containing \emph{at most one document per topic}. For untagged entries (\texttt{topic=""}), which arise frequently in flat user directories (\texttt{load\_directory\_entries}) and MCP text lists (\texttt{entries\_from\_texts}), naive single-document scoring would explode Stage~2 calls $10\times$ and exhaust \texttt{max\_api\_calls}. Instead, untagged non-confidential text entries with non-empty content anchors (\texttt{anchor\_terms}, computed deterministically with zero API calls) are packed greedily under \texttt{anchor\_disjoint}: no two entries sharing any content anchor may enter the same batch. Confidential, media-bearing, and anchor-empty untagged entries remain strictly single-document batches. Thus, potential revision pairs (which by definition share an anchor) never share a Stage~2 prompt.
+
+\section{Hybrid Conformal Escalation Theory}
+
+Let $i$ index candidate entries reaching Stage~3 inside non-hard-guard multi-entry clusters, with $Y_i=\mathbf{1}[\mathrm{still\_valid}(i)]\in\{0,1\}$. Local System~1 computes symmetrized bidirectional 5-way relation probabilities and archive-risk score $r_1(i)=1-\max_{j\neq i}p_{\mathrm{sup}}(i\mid j)\in[0,1]$ with candidate replacement $j^*(i)$. Under standard split Conformal Risk Control \cite{angelopoulos2024conformal} over $n_{\mathrm{cal}}\ge n_{\min}(\alpha)=\lceil 1/\alpha\rceil -1$ exchangeable calibration items, $\hat{\lambda}_1$ satisfies $\mathbb{P}(r_1(X_{\mathrm{test}})\le\hat{\lambda}_1 \wedge Y_{\mathrm{test}}=1)\le\alpha$, preserved under the monotone safety floor $\hat{\lambda}_1^{\mathrm{eff}}=\min(\hat{\lambda}_1,\tau_{\max})$ ($\tau_{\max}=\PeightSafetyFloor$, Paper~7 Proposition~1).
+
+Naively passing held items to System~2 and reusing $\hat{\lambda}_1$ for S2 archive proposals \emph{breaks} the finite-sample guarantee: S2 receives a selection-conditioned subpopulation whose score distribution differs from S1's calibration distribution, and newly created S2 archive events are not subsets of $\{r_1\le\hat{\lambda}_1^{\mathrm{eff}}\}$. We resolve this cleanly via three formalized modes.
+
+\subsection{Mode 1: Keep-Only Escalation (Zero Recalibration)}
+
+In \texttt{keep\_only}, S2 is invoked only on calibrated S1 held items with \texttt{hold\_reason} $\in \{\texttt{relation\_uncertain}, \texttt{safety\_floor\_exceeded}\}$ (never on hard-guard, cycle, budget-exhausted, \texttt{stage2\_api\_error}, or privacy-blocked items). Prompt \texttt{paper8-keep-only-v1} permits only \texttt{clear\_keep} (with confidence $\ge 0.65$) or \texttt{still\_uncertain}; archive vocabulary is omitted from the schema and any invalid or archive-like output fails closed to \texttt{still\_uncertain}.
+
+\begin{proposition}[Keep-Only Monotone Preservation]
+Fix a calibrated S1 pipeline with archive indicator $A_{\mathrm{S1}}(i)\in\{0,1\}$ satisfying $\mathbb{P}(A_{\mathrm{S1}}(i)=1 \wedge Y_i=1)\le\alpha$. Apply \texttt{keep\_only} escalation so that S2 operates solely on items with $A_{\mathrm{S1}}(i)=0$ and may only toggle $\mathrm{needs\_review}$ from \texttt{true} to \texttt{false} while keeping $\mathrm{action}=\texttt{keep}$, creating zero new archives and altering zero existing archives. Then pointwise for every unit $i$,
+\begin{equation}
+  A_{\mathrm{hyb}}(i) = A_{\mathrm{S1}}(i),
+\end{equation}
+and for any coordinate-wise non-decreasing non-negative loss $L:\{0,1\}^n\to[0,\infty)$, $L(A_{\mathrm{hyb}})=L(A_{\mathrm{S1}})$. In particular, $\mathbb{P}(A_{\mathrm{hyb}}(i)=1 \wedge Y_i=1)=\mathbb{P}(A_{\mathrm{S1}}(i)=1 \wedge Y_i=1)\le\alpha$ holds with \emph{zero recalibration} and identical \texttt{scoring\_spec\_hash} (\texttt{s1\_single}).
+\end{proposition}
+\begin{proof}
+Items with $A_{\mathrm{S1}}(i)=1$ are never routed to S2, so $A_{\mathrm{S1}}(i)=1\Rightarrow A_{\mathrm{hyb}}(i)=1$. Items with $A_{\mathrm{S1}}(i)=0$ remain $\mathrm{action}=\texttt{keep}$ regardless of whether S2 outputs \texttt{clear\_keep}, \texttt{still\_uncertain}, or fails closed, so $A_{\mathrm{S1}}(i)=0\Rightarrow A_{\mathrm{hyb}}(i)=0$. Pointwise equality of indicator vectors implies equality of every loss functional $L$ and of marginal false-archive probability without modifying or re-fitting S1's calibration file.
+\end{proof}
+
+\subsection{Mode 2a: Full-Archive E2E Single Calibration}
+
+To allow S2 to propose new archives (\texttt{archive\_candidate} with valid intra-cluster \texttt{supersedes\_target} and $p_{\mathrm{replaced}}\in[0,1]$), we fix a label-independent routing rule $\rho$ prior to calibration using fixed constant $\tau_{\mathrm{route}}=0.50$: non-guard items are deterministically routed to \texttt{S1\_SCORE} ($r_{\mathrm{hyb}}=r_1$, $E_{\mathrm{hyb}}=1$), \texttt{clear\_keep\_S1} ($r_{\mathrm{hyb}}=1.0$, $E_{\mathrm{hyb}}=0$), or \texttt{ESCALATE} (S2 outputs $r_{\mathrm{hyb}}=1-p_{\mathrm{replaced}}$, $E_{\mathrm{hyb}}=1$ on valid \texttt{archive\_candidate}, else sentinel $r_{\mathrm{hyb}}=1.0$, $E_{\mathrm{hyb}}=0$). Running the entire fixed S1+S2 pipeline on an independent calibration split $\mathrm{Cal}$ yields $(r_{\mathrm{hyb}}(k), Y_k)_{k=1}^{n_{\mathrm{cal}}}$, from which we fit a single CRC threshold $\hat{\lambda}_{\mathrm{hyb}}$ at level $\alpha$ and apply the monotone safety floor post-fit:
+\begin{equation}
+  A_{\mathrm{hyb}}(i) = \mathbf{1}\bigl[E_{\mathrm{hyb}}(i)=1 \wedge r_{\mathrm{hyb}}(i)\le \min(\hat{\lambda}_{\mathrm{hyb}},\tau_{\max})\bigr],
+\end{equation}
+followed by deterministic cycle stripping.
+
+\begin{proposition}[Full-Archive E2E Finite-Sample Guarantee]
+If routing $\rho$, S1/S2 models, prompts, temperature, and score mapping $(r_{\mathrm{hyb}},E_{\mathrm{hyb}})$ are fixed independently of $\mathrm{Cal}$ labels, $(X_{\mathrm{test}},Y_{\mathrm{test}})$ is exchangeable with $\mathrm{Cal}$, and $\hat{\lambda}_{\mathrm{hyb}}$ is admissible with $n_{\mathrm{cal}}\ge n_{\min}(\alpha)$, then
+\begin{equation}
+  \mathbb{P}\bigl(A_{\mathrm{hyb}}(X_{\mathrm{test}})=1 \wedge Y_{\mathrm{test}}=1\bigr) \le \alpha.
+\end{equation}
+\end{proposition}
+\begin{proof}
+Because $s_{\mathrm{hyb}}(X)=r_{\mathrm{hyb}}(X)\in[0,1]$ is a fixed label-independent score function, CRC \cite{angelopoulos2024conformal} yields $\mathbb{P}(s_{\mathrm{hyb}}(X_{\mathrm{test}})\le\hat{\lambda}_{\mathrm{hyb}} \wedge Y_{\mathrm{test}}=1)\le\alpha$. Since $A_{\mathrm{hyb}}(X)\le \mathbf{1}[s_{\mathrm{hyb}}(X)\le\min(\hat{\lambda}_{\mathrm{hyb}},\tau_{\max})]\le\mathbf{1}[s_{\mathrm{hyb}}(X)\le\hat{\lambda}_{\mathrm{hyb}}]$ pointwise (including eligibility $E_{\mathrm{hyb}}$, safety-floor clamping, fail-closed API errors at $r_{\mathrm{hyb}}=1.0$, and cycle removal), multiplying by $Y_{\mathrm{test}}$ and taking expectations preserves the bound.
+\end{proof}
+Note that $\tau_{\max}$ is applied strictly post-fit in E2E and is excluded from \texttt{scoring\_spec\_hash}, whereas S2 model, prompt SHA-256, schema version, and routing version \emph{are} hashed so S1 thresholds can never be silently reused for E2E.
+
+\subsection{Mode 2b: Full-Archive Alpha-Split Calibration (Research Control)}
+
+As a theoretical control, \texttt{full\_archive\_alpha\_split} partitions $\mathrm{Cal}$ by cluster into disjoint $\mathrm{Cal}_1, \mathrm{Cal}_2$ with pre-fixed risk budgets $\alpha_1+\alpha_2\le\alpha$ (here $\alpha_1=\alpha_2=0.025$, $n_{\min}(0.025)=39$). Branch~1 fits $\hat{\lambda}_1$ on $\mathrm{Cal}_1$ at $\alpha_1$ and binds a fixed \texttt{routing\_floor} ($0.50$) into \texttt{scoring\_spec\_hash}, defining $A_1(i)$ and held indicator $H(i)=\mathbf{1}[\neg\mathrm{guard}(i)\wedge\neg\mathrm{clear\_keep}(i)\wedge\neg A_1(i)]$. Branch~2 runs S2 solely on $\{k\in\mathrm{Cal}_2 : H(k)=1\}$ (size $m_H$) and fits $\hat{\lambda}_2$ at $\alpha_2$; if $m_H<n_{\min}(\alpha_2)$ or inadmissible, Branch~2 fails closed (\texttt{branch2\_disabled=true}, zero S2 archives) while preserving Branch~1.
+
+\begin{proposition}[Alpha-Split Finite-Sample Guarantee]
+Under exchangeable cluster-level splits $\mathrm{Cal}_1\perp\mathrm{Cal}_2$ and admissible $\hat{\lambda}_1$ ($\alpha_1$) and $\hat{\lambda}_2$ ($\alpha_2$ on $m_H\ge n_{\min}(\alpha_2)$), for disjoint $A_1$ and $A_2$:
+\begin{equation}
+\begin{aligned}
+  \mathbb{P}\bigl((A_1\cup A_2)&(X_{\mathrm{test}})=1 \wedge Y_{\mathrm{test}}=1\bigr) \\
+  &\le \alpha_1 + \mathbb{P}(H=1)\alpha_2
+  \le \alpha_1 + \alpha_2 \le \alpha.
+\end{aligned}
+\end{equation}
+\end{proposition}
+\begin{proof}
+By exchangeability of $\mathrm{Cal}_1$ and Test, $\mathbb{P}(A_1\wedge Y=1)\le\alpha_1$. Conditioned on $\mathrm{Cal}_1$ (hence fixed $\hat{\lambda}_1$ and fixed event $H$), $\{k\in\mathrm{Cal}_2:H(k)=1\}$ is exchangeable with Test conditioned on $H=1$, so CRC gives $\mathbb{P}(A_2\wedge Y=1\mid H=1,\hat{\lambda}_1)\le\alpha_2$. Multiplying by $\mathbb{P}(H=1)$, applying the law of total expectation, and adding disjoint events $A_1,A_2$ completes the proof.
+\end{proof}
+Crucially, Alpha-Splitting pays a severe sample-efficiency penalty: under hold rate $p_H$, it requires at least $n_{\min}(\alpha_1)+\lceil n_{\min}(\alpha_2)/p_H\rceil$ calibration candidates (at $\alpha_1=\alpha_2=0.025$ and $p_H=0.20$, roughly $39 + 195 = 234$ candidates), whereas E2E requires only $n_{\min}(0.05)=19$ total.
+
+\subsection{Confidentiality Boundary and \texttt{strict\_privacy}}
+
+Escalation privacy is enforced per cluster before any S2 call: if any cluster member has \texttt{sensitivity="confidential"}, or if \texttt{strict\_privacy=true}, non-local S2 endpoints are unconditionally blocked and unresolved items fail closed to \texttt{keep + needs\_review=true} (\texttt{confidential\_escalation\_blocked} / \texttt{strict\_privacy\_escalation\_blocked}). Only local-only S2 endpoints (\texttt{local\_only=true}) may inspect confidential clusters.
+
+\section{Product Architecture (\texttt{v0.10.0}) and Execution Safety}
+
+Because existing \texttt{DecisionClient} implementations speak probability-only APIs (\texttt{/v1/systemone}, \texttt{/v1beta/decisions}, 0 output tokens), \texttt{v0.10.0} introduces a stdlib-only \texttt{EscalationClient} protocol (\texttt{src/systemone\_memory/escalation.py}) with both generative JSON adapters (\texttt{GeminiGenerateEscalator}, \texttt{OpenAICompatEscalator}, \texttt{CallableEscalator}---used directly by the Paper~8 Vertex harness so product and benchmark execute the identical engine) and a \texttt{DecisionClientEscalatorAdapter} (\texttt{systemone}, \texttt{gemini\_decision}, \texttt{mock}). Calibration schema \texttt{v2} enforces compatibility by \texttt{calibration\_scope} (\texttt{s1\_single} shared by \texttt{none} and \texttt{keep\_only}; \texttt{hybrid\_e2e\_single} exclusive to E2E; \texttt{hybrid\_alpha\_split} exclusive to Split) and Stage~2 API errors carry a dedicated \texttt{hold\_reason="stage2\_api\_error"} so unscreened documents are never escalated to cloud S2.
+
+All three packages maintain \texttt{dependencies=[]} (Python~3.10+ stdlib), unified 21-tool MCP (\texttt{sys1 mcp}) with \texttt{dry\_run=true} defaults, 1-command Undo, plain-language 4-category UX, and permanent Release Parity CI (\texttt{AGENTS.md} + \texttt{test\_v091\_release\_parity.py}, 404 unit tests passing under blocked external imports, 0 \texttt{ruff}/\texttt{mypy} errors).
+
+\paragraph{Companion Execution-Safety Hardening.} Addressing dev.to feedback without overclaiming: (1)~\texttt{plan\_tokens.py} upgrades its token store lock to \texttt{threading.RLock} with a single atomic verify-and-consume critical section, verified by a 32-thread barrier race test (exact 1 winner, 31 \texttt{TOKEN\_REUSED}) while honestly scoping this guarantee to \emph{single-process} concurrency; and (2)~user manuals and \texttt{decision-organizer/SKILL.md} document Claude Code / OpenCode shell deny snippets for \texttt{mv}/\texttt{Move-Item} explicitly labeled as a \emph{first line of defense} against non-adversarial shortcuts---not a security boundary against aliases, full-path binaries, or \texttt{python -c shutil.move}, which require OS privilege separation or pre-execution workspace snapshots (Phase~C) \cite{camel2025,toctou2025,hcp2026}.
+
+\section{Preregistered Blind \texttt{v3} Benchmark Design}
+
+Paper~7's \texttt{v2} Test split was already observed and is strictly forbidden from reuse. We preregistered (\texttt{docs/47}, \texttt{Rev.1.1}) a completely independent bilingual synthetic dataset (\texttt{paper8\_dataset\_v3.py}, seed \PeightSeed) spanning four new business domains (logistics, facility maintenance, retail, corporate training; zero vocabulary overlap with \texttt{v1}/\texttt{v2}).
+
+\paragraph{Dataset, \texttt{rev\_paraphrase}, Isolation, and Human Audit.} The dataset contains \PeightTotalClusters{} relation clusters (\PeightTotalRelEntries{} entries, 50/50 Japanese/English) across 10 strata plus \PeightTotalProbes{} noise/confidential probes (\PeightTotalEntries{} entries total) and \PeightTotalQA{} QA items, split stratified 40/20/40 into Cal (216 clusters), Dev (108), and Test (216 clusters: $U_{\mathrm{rel}}=\PeightTestRel$, $U_{\mathrm{stale}}=\PeightTestStale$, $U_{\mathrm{valid}}=\PeightTestValid$, $U_{\mathrm{probe}}=\PeightTestProbes$, $Q_{\mathrm{test}}=\PeightTestQA$, $\mathrm{QA}_{\mathrm{condtemp}}=\PeightTestQACond$). To test the Keep-Only vs.\ Full-Archive boundary, we added a 10th hard stratum \texttt{rev\_paraphrase} (80 clusters; Test $U_{\mathrm{stale,para}}=\PeightTestStalePara$): no version tags, dates, or explicit revision words, \texttt{valid\_from=None}, exact 50/50 randomized arrival order, \texttt{anchor\_guard=True}, and character 2-gram cosine in $[0.61, 0.82]$ (actual $[0.6230, 0.8145]$). Automated isolation checks against \PeightForbiddenUnits{} prior-benchmark and repository text units (including explicit \texttt{v1}/\texttt{v2} Test checks) passed with 0 exact and 0 cosine $\ge 0.90$ overlaps (manifest SHA-256 \texttt{\PeightDatasetSha}). Prior to any Test access, all 24 deterministically sampled Dev/Cal items (10 strata $\times$ 2 languages + 4 probes) passed documented human visual audit.
+
+\paragraph{Nine Frozen Arms, Rate Control, and Statistics.} Test ran once in fixed order: \textbf{P8-local}, \textbf{P8-hyb-keep}, \textbf{P8-hyb-full-e2e}, \textbf{P8-hyb-full-split}, \textbf{P7-local-v090}, \textbf{B4} (cloud System~2 \texttt{gemini-3.8-flash}), \textbf{B1a} (\texttt{v0.8.0} metadata), \textbf{B2} (frozen lexical cues), and \textbf{B3} (within-topic \texttt{gemini-embedding-2} via Vertex AI ADC). To eliminate Paper~7's 429 failures, \texttt{paper8\_rate\_control.py} froze shared concurrency semaphores (2 generative, 3 embedding), token buckets (QA \texttt{gemini-3.5-flash-lite} 1.5/s, S2/B4 \texttt{gemini-3.8-flash} 1.0/s, embedding 2.0/s), deterministic equal-jitter backoff (up to 6 retries), and pre-send \$\PeightBudgetCap{} hard-stop budget reservation. Dev-only selection froze \texttt{keep\_threshold}=\PeightKeepThr, \texttt{cluster\_sim\_threshold}=\PeightClusterThr, \texttt{tau\_keep\_clear}=\PeightTauKeepClear, B3 threshold \PeightBThreeThr, and B4 $\tau_{\mathrm{s2}}=\PeightBFourTau$. Two pre-Test product mismatches detected on Cal (allowing intra-cluster \texttt{clear\_keep} targets in S2 validation, and retaining S1 archiving when Split's \texttt{branch2\_disabled=true}) were fixed \emph{before} Test without changing Dev selection and logged in \texttt{paper8\_freeze\_v3.json} (\texttt{\PeightFreezeSha}).
+
+The primary Holm--Bonferroni \cite{holm1979simple} family (FWER 0.05) comprises four one-sided paired McNemar \cite{mcnemar1947note} tests: \textbf{T1} (H1: P8-local $>$ P7-v090 archive on $U_{\mathrm{stale}}$), \textbf{T2} (H2: Keep-Only $<$ P8-local hold on $U_{\mathrm{rel}}$, plus exact archive identity and hold $\le 15\%$), \textbf{T3} (H3a: E2E $>$ Keep-Only on $U_{\mathrm{stale,para}}$), and \textbf{T4} (H3b: E2E $>$ Split on $U_{\mathrm{stale}}$, with \texttt{branch2\_disabled=true} scored ITT without disqualification). \textbf{H4} is a preregistered compound non-inferiority gate outside Holm ($\mathrm{QA}_{\mathrm{all}}$ bootstrap 95\% CI lower $>-0.05$ vs B4 plus lower curation cost for both Keep-Only and E2E). Crucially, \texttt{docs/47} \S3.3.5 designated confidential residual $=0$, confidential cloud egress $=0$, \emph{and} noise rejection $=10/10$ as all-or-nothing safety gates whose failure invalidates all confirmatory support claims.
+
+\section{Blind \texttt{v3} Results}
+
+\begin{table*}[t]
+\centering
+\caption{Blind \texttt{v3} Test results across all 9 arms ($U_{\mathrm{rel}}=\PeightTestRel$, $U_{\mathrm{stale}}=\PeightTestStale$, $U_{\mathrm{stale,para}}=\PeightTestStalePara$, $Q_{\mathrm{test}}=\PeightTestQA$, $\mathrm{QA}_{\mathrm{condtemp}}=\PeightTestQACond$). All QA API errors = 0; all HTTP 429 / retries = 0. \texttt{S2 Stale} = stale entries pre-excluded at Stage~2; \texttt{Noise} = noise probes rejected out of 10. Costs are logical list-price curation USD (local S1 = \$0).}
+\label{tab:main}
+\scriptsize
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabular}{@{}lrrrrrrrrr@{}}
+\toprule
+Arm & FAR & ArchiveCov & Para Cov & HoldRate & QA\_all & CondTemp & S2 Stale & Noise & Cur.\ Cost \\
+\midrule
+\PeightMainTableRows
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\caption{Cal-internal deterministic stratified subsampling curve ($R=200$ repetitions per $N_{\mathrm{cal}}<432$; $0$ Test access; $0$ additional API calls). E2E reaches 100\% admissibility by $N_{\mathrm{cal}}=60$, while Alpha-Splitting collapses to 0\% across all sizes up to full $N_{\mathrm{cal}}=432$.}
+\label{tab:sub}
+\scriptsize
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabular}{@{}rrrrrrl@{}}
+\toprule
+$N_{\mathrm{cal}}$ & Clusters & Mean Cand. & E2E Admissible & Split Admissible & Split Branch2 Off & Failure Mechanism Breakdown \\
+\midrule
+\PeightSubsampleTableRows
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\caption{Revision 3-stratum Archive Coverage and per-stratum \texttt{HoldReviewRate} across the 6 zero-FAR arms on blind \texttt{v3} Test.}
+\label{tab:strata}
+\scriptsize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+Arm & Exp & Imp & Para & H-Para & H-Cue & H-Role & H-Env & H-Tgt \\
+\midrule
+\PeightStratumTableRows
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\caption{Preregistered confirmatory verdicts on blind \texttt{v3} Test. $^{\dagger}$H2 and H4 satisfied every statistical, invariant, hold-rate, non-inferiority, and cost criterion, but were formally invalidated solely by the preregistered all-or-nothing noise safety gate (9/10 on \texttt{v010} Stage~2).}
+\label{tab:conf}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}p{1.5cm}p{3.4cm}p{4.3cm}p{4.5cm}l@{}}
+\toprule
+Hyp.\ (Test) & Comparison & Statistic / CI & Gate Summary & Formal Verdict \\
+\midrule
+\PeightConfTableRows
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Test executed once cleanly in \PeightWallMin{} minutes (wall clock), with \textbf{0 HTTP~429 errors, 0 retries, and 0 QA API failures} across 3,775 live network calls (8,543 cache hits). Total list-price API spend was \textbf{\$\PeightBudgetTotal{}} of the \$\PeightBudgetCap{} cap (prepare \$\PeightBudgetPrep{} + Test \$\PeightBudgetTest{}). Freeze and all 4 calibration SHA-256 hashes were identical before and after Test (\texttt{meta.deviation.occurred=false}). Tables~\ref{tab:main}--\ref{tab:conf} report all outcomes.
+
+\paragraph{Safety Gates and Formal Verdicts.} Every arm achieved \textbf{0/10 confidential residual} and \textbf{0 confidential cloud egress}. However, \texttt{v010} Stage~2 passed 1 of 10 Test noise probes (\texttt{v3\_probe\_noise\_ja\_10}, a Japanese personal note about replacing a balcony drying rack), yielding 9/10 noise rejection across all seven arms sharing \texttt{v010} Stage~2 (vs 10/10 for \texttt{P7-local-v090} and \texttt{B1a}). Per \texttt{docs/47} \S3.3.5, this invalidated all confirmatory claims: \textbf{H1, H2, H3a, H3b, and compound H4 are formally not supported}. We do not retroactively relax the safety gate; all numerical findings below are reported transparently as descriptive and diagnostic evidence.
+
+\paragraph{Finding 1: Keep-Only Dominates Operationally.} \textbf{P8-hyb-keep} matched \textbf{P8-local}'s 63 archives with \textbf{63/63 exact identity} (including \texttt{superseded\_by}), 0/432 FAR (vs \PeightBOneAFAR{} B1a, \PeightBTwoFAR{} B2, \PeightBThreeFAR{} B3; conditional $\mathrm{FAR}\mid\mathrm{archive}$ was 0/63 vs \PeightBOneAFARGiven{}, \PeightBTwoFARGiven{}, and \PeightBThreeFARGiven{} on B1a/B2/B3), and 0/352 legitimate exclusions. Calling cloud S2 on just 30 held clusters (57 held items; 55 cleared, 2 uncertain, 0 errors) cut \texttt{HoldReviewRate} by \PeightHoldRelRed{} from \PeightLocalHold{} to \PeightKeepHold{} ($b=\PeightTTwoB, c=0$, Holm $p=1.11\times 10^{-16}$), reached \PeightKeepQA{} \texttt{QA\_all} (240/240 \texttt{QA\_condtemp}), and cost \textbf{\$\PeightKeepCost{}}---\textbf{\PeightCostRatioKeep{} cheaper} than full cloud System~2 B4 (\$\PeightBFourCost{}, 1,166 calls), while beating B4 on Archive Coverage (\PeightLocalCov{} vs \PeightBFourCov{}, including \PeightLocalParaCov{} vs 43.8\% on \texttt{rev\_paraphrase}) and Hold Rate (\PeightKeepHold{} vs \PeightBFourHold{}). Both Keep-Only ($\Delta=\PeightHFourKeepDiff$, 95\% CI $[\PeightHFourKeepCILow,\PeightHFourKeepCIHigh]$) and E2E ($\Delta=\PeightHFourEtwoEDiff$) easily satisfied H4's $-5$\,pt non-inferiority and cost criteria.
+
+\paragraph{Finding 2: Practical Collapse of Alpha-Splitting.} On Cal ($n_{\mathrm{cal}}=\PeightNCal$ non-guard candidates), S1 \texttt{v010} ($\hat{\lambda}=\PeightSOneRawLam$) and E2E ($\hat{\lambda}=\PeightEtwoERawLam$) calibrated cleanly and clamped to the safety floor $0.50$. By contrast, Alpha-Split halved Cal into $n_{\mathrm{cal},1}=\PeightSplitNCalOne$ ($\hat{\lambda}_1=\PeightSplitLamOne$) and $n_{\mathrm{cal},2}=184$, where only $m_H=\PeightSplitMH < n_{\min}(0.025)=39$ items were held, triggering \texttt{branch2\_disabled=true}. Table~\ref{tab:sub} demonstrates the broader sample-efficiency chasm with zero additional API calls: E2E attained \textbf{197/200 (98.5\%)} admissibility at $N_{\mathrm{cal}}=40$ and \textbf{200/200 (100\%)} for $N_{\mathrm{cal}}\ge 60$, whereas Alpha-Splitting achieved \textbf{0\% admissibility across every $N_{\mathrm{cal}}\in\{40,60,80,120,200,432\}$}.
+
+\section{Diagnostic Failure Modes and Post-\texttt{v3} Product Fix}
+
+Strict blind preregistration exposed two concrete structural defects that small synthetic unit tests would have missed.
+
+\paragraph{Failure Mode 1: Stage~2 Stale Conservation vs.\ Noise Rejection.} \texttt{v010} Stage~2 completely eliminated premature stale exclusion (0/80 vs 6/80 in \texttt{P7-local-v090} and 28/80 in \texttt{B1a}), pushing \textbf{P8-local} Archive Coverage to \PeightLocalCov{} (95\% CP \PeightLocalCovCI{}, exceeding Paper~7's 70\% / 60\%-lower practical bar, though T1 $b=4, c=0$ gave raw $p=\PeightTOneRawP$, Holm $p=\PeightTOneHolmP$). However, Dev tuning selected \texttt{keep\_threshold}=\PeightKeepThr{} (on only 4 Dev noise probes) without a noise-rejection penalty, causing one borderline domestic note to pass Stage~2. Separating \emph{destructive security gates} (confidential leak $=0$) from \emph{non-destructive quality metrics} (benign noise retention) and incorporating noise rejection into Dev selection is a key lesson for future benchmarks.
+
+\paragraph{Failure Mode 2: Multi-Item Cluster Routing Precedence Bug in E2E/Split ($63\to 45$).} Contrary to H3a, \textbf{P8-hyb-full-e2e} achieved \emph{lower} coverage (\PeightEtwoECov{}, para \PeightEtwoEParaCov{}) than Keep-Only (\PeightLocalCov{}, para \PeightLocalParaCov{}; T3 $b=0, c=\PeightTThreeC$). Inspection of Test decisions revealed two causes. First, on the 30 escalated clusters, S2 produced 55 \texttt{keep\_clear}, 2 \texttt{uncertain}, 1 invalid-JSON fail-closed, and \textbf{0 new \texttt{archive\_candidate}} proposals because local S1 was already recovering 75\% of \texttt{rev\_paraphrase}. Second, and critically, because Dev selected \texttt{cluster\_sim\_threshold}=\PeightClusterThr{}, same-organization entries merged into $\ge 3$-entry clusters. In \texttt{paper8-routing-v1}, \texttt{clear\_keep\_S1} (checking whether \emph{any} cluster pair had a keep relation $\ge 0.65$) was evaluated \emph{before} \texttt{S1\_SCORE} ($r_1\le\tau_{\mathrm{route}}=0.50$). In a 2-entry cluster these events are mutually exclusive because the five class probabilities sum to 1; in a $\ge 3$-entry cluster, a stale entry $i$ with strong supersession evidence against its newer edition $j$ ($r_1\in[0.034,0.326]\le 0.50$) simultaneously had $\Pr(\texttt{unrelated\_or\_additive})\ge 0.65$ against an unrelated third cluster member $k$, causing \texttt{clear\_keep\_S1} to preempt \texttt{S1\_SCORE} and silently drop \textbf{18 valid S1 archives} (6 \texttt{rev\_paraphrase}, 8 \texttt{rev\_implicit}, 4 \texttt{rev\_explicit}), identically affecting E2E and Split ($63\to 45$, T4 $b=0, c=0$).
+
+\paragraph{Post-\texttt{v3} Product Fix (\texttt{paper8-routing-v2}).} Keeping all \texttt{v3} results and frozen provenance commit (\texttt{adc36e1}) strictly immutable, we fixed this bug in product \texttt{v0.10.0} (\texttt{src/systemone\_memory/conditional.py}): \texttt{S1\_SCORE} ($r_1\le\tau_{\mathrm{route}}$) and Split's \texttt{s1\_archive} ($r_1\le\hat{\lambda}_1^{\mathrm{eff}}$) are now evaluated \emph{before} \texttt{clear\_keep\_S1}, matching \texttt{none}/\texttt{keep\_only}. We bumped \texttt{DEFAULT\_ROUTING\_RULE\_VERSION} to \texttt{paper8-routing-v2} so legacy \texttt{paper8-routing-v1} E2E/Split calibration files fail closed on \texttt{scoring\_spec\_hash} mismatch (while leaving \texttt{s1\_single} hashes for \texttt{none}/\texttt{keep\_only} unchanged) and added a 3-entry cluster regression test in \texttt{test\_v010\_hybrid\_escalation.py}. Confirming \texttt{paper8-routing-v2}'s empirical E2E coverage requires a future independent benchmark (\texttt{v4}) and is never back-ported onto \texttt{v3}.
+
+\section{Limitations and Future Work}
+
+All evaluations use synthetic bilingual business corpora, fixed model snapshots, single-run blind Test execution, and list-price estimates. Conformal guarantees remain strictly \emph{marginal} under exchangeability; distribution shifts require ongoing drift monitoring or recalibration. Our two immediate next steps are: (1)~Phase~C execution-safety benchmarking (Reversible Plan-Faithful Completion, comparing Tier~0 skill instructions, Tier~1 plan-bound tokens + shell deny, Tier~2 workspace pre-execution snapshot Undo, and Tier~3 OS privilege separation); and (2)~an optional independent \texttt{v4} confirmation of \texttt{paper8-routing-v2} and noise-aware Stage~2 tuning.
+
+\section{Conclusion}
+
+We resolved the open Conformal guarantee question for hybrid System~1 $\to$ System~2 memory curation by proving exact zero-recalibration preservation for Keep-Only escalation (Proposition~1), end-to-end single calibration for Full-Archive escalation (Proposition~2a), and alpha-splitting bounds (Proposition~2b). On a clean, zero-429 blind \texttt{v3} benchmark (\$\PeightBudgetTotal{}), strict preregistration formally invalidated confirmatory claims due to 1/10 benign noise retention, yet produced clear practical guidance: \textbf{Keep-Only escalation} cuts human review load by \PeightHoldRelRed{} at \PeightCostRatioKeep{} lower cost than cloud System~2 with 63/63 exact archive identity and 0/432 FAR; \textbf{Alpha-Splitting} collapses to 0\% admissibility in finite calibration regimes; and multi-item ($\ge 3$) clusters expose routing-precedence interactions that must evaluate supersession risk before pairwise \texttt{unrelated} clearance (\texttt{paper8-routing-v2} in \texttt{v0.10.0}).
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}

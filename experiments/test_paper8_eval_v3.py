@@ -559,10 +559,29 @@ class TestEscalatorIntegration(unittest.TestCase):
                     "s2_risk_score": 0.1, "s1_clear_keep": False, "s1_guard": False,
                     "s2_archive_candidate": True,
                 })
-            hsh = h._hash_split(
-                policy=DEFAULT_POLICY_V010, decider_model="mock-v010",
-                cluster_sim_threshold=0.50, tau_keep_clear=0.65,
-                routing_floor=0.50, s2_model="fake-s2",
+            from systemone_memory.conditional import (
+                S2_ESCALATION_PROMPT_VERSION,
+                compute_scoring_spec_hash,
+            )
+
+            hsh = compute_scoring_spec_hash(
+                curation_policy_mode="conditional_v010",
+                policy=DEFAULT_POLICY_V010,
+                decider_model="mock-v010",
+                cluster_linkage="complete",
+                cluster_sim_threshold=0.50,
+                max_cluster_size=12,
+                tau_keep_clear=0.65,
+                relation_probe_symmetric=True,
+                relation_probe_temporal_mode="with_metadata",
+                stage2_batch_policy="topic_disjoint",
+                calibration_scope="hybrid_alpha_split",
+                s2_model="fake-s2",
+                s2_prompt_version=S2_ESCALATION_PROMPT_VERSION,
+                s2_temperature=0.0,
+                s2_max_output_tokens=256,
+                s2_schema_version="1",
+                routing_floor=0.50,
             )
             cal.write_text(json.dumps({
                 "schema_version": "2", "calibration_scope": "hybrid_alpha_split",

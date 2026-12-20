@@ -592,6 +592,151 @@ class TestPlanTokenAtomicClaimAndMetadata(unittest.TestCase):
             st2 = json.loads((Path(td) / "manifest.json").read_text(encoding="utf-8"))["status"]
             self.assertNotIn("x", st2)
 
+    def test_multi_entry_cluster_s1_score_precedes_clear_keep_in_full_modes(self) -> None:
+        """≥3 要素クラスタで別項目との unrelated_or_additive>=0.65 が低リスク r_1 を押し潰さないこと。"""
+        entries = [
+            MemoryEntry(id="m_old", text="東港配送センターの規定: 梱包の確認時間は10分とする。", topic="東港配送センター"),
+            MemoryEntry(id="m_new", text="東港配送センターの規定: 梱包の確認時間は15分に改める。", topic="東港配送センター"),
+            MemoryEntry(id="m_other", text="東港配送センターの規定: 梱包の待機場所は第2区画とする。", topic="東港配送センター"),
+        ]
+
+        class _TriClusterClient:
+            model = "tri-mock-s1"
+
+            def decide(self, state: Any, questions: Dict[str, Dict[str, Any]]) -> SystemOneResponse:
+                answers: Dict[str, Dict[str, Any]] = {}
+                text = str(state)
+                for qid, qspec in questions.items():
+                    if qspec.get("type") == "noul":
+                        answers[qid] = {"noul": 0.95, "probability": 0.95}
+                    else:
+                        # (m_old=10分, m_new=15分) は強い supersedes (0.85)、m_other=第2区画 とのペアは強い unrelated (0.92)
+                        has_old = "10分" in text
+                        has_new = "15分" in text
+                        has_other = "第2区画" in text
+                        if has_other:
+                            probs = {
+                                "A_supersedes_B": 0.02,
+                                "B_supersedes_A": 0.02,
+                                "coexists_conditional": 0.02,
+                                "temporary_override": 0.02,
+                                "unrelated_or_additive": 0.92,
+                            }
+                            answers[qid] = {"choice": "unrelated_or_additive", "confidence": 0.92, "probabilities": probs}
+                        elif has_old and has_new:
+                            old_first = text.find("10分") < text.find("15分")
+                            if old_first:
+                                probs = {
+                                    "A_supersedes_B": 0.03,
+                                    "B_supersedes_A": 0.85,
+                                    "coexists_conditional": 0.04,
+                                    "temporary_override": 0.04,
+                                    "unrelated_or_additive": 0.04,
+                                }
+                                answers[qid] = {"choice": "B_supersedes_A", "confidence": 0.85, "probabilities": probs}
+                            else:
+                                probs = {
+                                    "A_supersedes_B": 0.85,
+                                    "B_supersedes_A": 0.03,
+                                    "coexists_conditional": 0.04,
+                                    "temporary_override": 0.04,
+                                    "unrelated_or_additive": 0.04,
+                                }
+                                answers[qid] = {"choice": "A_supersedes_B", "confidence": 0.85, "probabilities": probs}
+                        else:
+                            probs = {
+                                "A_supersedes_B": 0.2,
+                                "B_supersedes_A": 0.2,
+                                "coexists_conditional": 0.2,
+                                "temporary_override": 0.2,
+                                "unrelated_or_additive": 0.2,
+                            }
+                            answers[qid] = {"choice": "unrelated_or_additive", "confidence": 0.2, "probabilities": probs}
+                return SystemOneResponse(answers=answers, latency_ms=1.0)
+
+        s2 = CallableEscalator(
+            lambda req: {"items": [{"id": it["id"], "decision": "keep_clear", "confidence": 0.9} for it in req.items]},
+            model_name="mock-s2",
+            local_only=True,
+        )
+        client = _TriClusterClient()
+        with tempfile.TemporaryDirectory() as td:
+            # E2E 校正を作成（paper8-routing-v2）
+            e2e_hash = compute_scoring_spec_hash(
+                curation_policy_mode="conditional_v010",
+                policy=DEFAULT_POLICY_V010,
+                decider_model="tri-mock-s1",
+                cluster_linkage="complete",
+                cluster_sim_threshold=0.30,
+                max_cluster_size=12,
+                tau_keep_clear=0.65,
+                relation_probe_symmetric=True,
+                relation_probe_temporal_mode="with_metadata",
+                stage2_batch_policy="topic_disjoint",
+                calibration_scope="hybrid_e2e_single",
+                s2_model="mock-s2",
+                s2_prompt_version="paper8-s2-escalation-v1",
+            )
+            cal_path = Path(td) / "cal_e2e.json"
+            cal_doc = {
+                "schema_version": "2",
+                "calibration_scope": "hybrid_e2e_single",
+                "escalation_mode": "full_archive_calibrated",
+                "alpha": 0.05,
+                "scoring_spec_hash": e2e_hash,
+                "records": [{"id": f"c{i}", "risk_score": 0.1 if i < 10 else 0.9, "still_valid": i >= 10} for i in range(25)],
+            }
+            cal_path.write_text(json.dumps(cal_doc), encoding="utf-8")
+
+            res = curate_memory(
+                client,
+                entries,
+                curation_policy_mode="conditional_v010",
+                cluster_sim_threshold=0.30,
+                escalation_mode="full_archive_calibrated",
+                stage3_escalator=s2,
+                calibration_path=str(cal_path),
+            )
+            by_id = {d.entry_id: d for d in res.manifest.decisions}
+            self.assertEqual(by_id["m_old"].action, "archive")
+            self.assertEqual(by_id["m_old"].superseded_by, "m_new")
+            self.assertEqual(by_id["m_old"].escalation_branch, "s1")
+            self.assertEqual(by_id["m_new"].action, "keep")
+            self.assertEqual(by_id["m_other"].action, "keep")
+            self.assertEqual(s2.call_count, 0)
+
+            # 旧 routing v1 指紋の校正 JSON は L0 Fail-Closed になること
+            old_hash = compute_scoring_spec_hash(
+                curation_policy_mode="conditional_v010",
+                policy=DEFAULT_POLICY_V010,
+                decider_model="tri-mock-s1",
+                cluster_linkage="complete",
+                cluster_sim_threshold=0.30,
+                max_cluster_size=12,
+                tau_keep_clear=0.65,
+                relation_probe_symmetric=True,
+                relation_probe_temporal_mode="with_metadata",
+                stage2_batch_policy="topic_disjoint",
+                calibration_scope="hybrid_e2e_single",
+                s2_model="mock-s2",
+                s2_prompt_version="paper8-s2-escalation-v1",
+                routing_rule_version="paper8-routing-v1",
+            )
+            self.assertNotEqual(old_hash, e2e_hash)
+            old_cal_path = Path(td) / "cal_old_v1.json"
+            old_cal_path.write_text(json.dumps({**cal_doc, "scoring_spec_hash": old_hash}), encoding="utf-8")
+            res_old = curate_memory(
+                client,
+                entries,
+                curation_policy_mode="conditional_v010",
+                cluster_sim_threshold=0.30,
+                escalation_mode="full_archive_calibrated",
+                stage3_escalator=s2,
+                calibration_path=str(old_cal_path),
+            )
+            self.assertEqual(res_old.stats["conformal"]["reason"], "scoring_spec_hash_mismatch")
+            self.assertFalse(any(d.action == "archive" for d in res_old.manifest.decisions))
+
 
 if __name__ == "__main__":
     unittest.main()

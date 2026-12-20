@@ -367,3 +367,16 @@
 - **品質ゲート**: unittest / pytest 全件 PASS、ruff（src・scripts・新規 experiments）E9,F PASS、mypy（src 3 パッケージ）0、外部依存遮断 unittest PASS、秘密情報・絶対パス・実 IP スキャン CLEAN、`py -m build` + `py -m twine check dist/*` PASS（Test 前後で再確認する）。
 - **公開・git 操作**: `git commit` / `git push` / タグ / PyPI / 記事・論文公開は未実施。人間の明示承認後に別途実施する。
 - **免責**: 結果は合成データ・固定モデル ID・固定価格・固定プロンプト・単一実行に依存する。Conformal 保証は元来、交換可能性の仮定下での周辺 `FAR <= alpha` にとどまり、層別・条件付き・クラスタ単位・分布シフト後の保証ではない。本評価ではさらに v010 Stage 2 のノイズ拒否安全ゲート不合格により確認的仮説の支持的結論は無効化された。したがって本報告の数値は記述的・探索的証拠として扱い、実運用の普遍的安全を主張しない。
+
+---
+
+## 9. 事後製品修正・残された課題・次に行うべきこと（フェーズ完了計画）
+
+- **v3 後の製品修正（`v0.10.0` `paper8-routing-v2`、v3 数値は一切不変）**:
+  - 本評価（凍結来歴コミット `adc36e1`、`paper8-routing-v1`）で特定された「≥3 要素クラスタで `clear_keep_S1` が低リスク `r_1 <= tau_route` を押し潰し 18 件の旧版を取りこぼす」欠陥は、製品版 `v0.10.0` の `src/systemone_memory/conditional.py` にて `S1_SCORE` / `s1_archive` を `clear_keep_S1` より先に評価するよう修正し、`DEFAULT_ROUTING_RULE_VERSION = "paper8-routing-v2"` と回帰テストを追加した。旧 `paper8-routing-v1` 校正ファイルは `scoring_spec_hash` 不一致で安全に L0 Fail-Closed となる（`s1_single` 指紋は不変）。
+- **残された課題**:
+  1. **Stage 2 のノイズ拒否 vs 旧版保全トレードオフ**: v010 は旧版先落としを 0/80 へ解消した一方、Dev 選択 `keep_threshold=0.40` で日常メモ 1/10 件を通過させた。今後の追試（v4 候補）では、機密漏洩（ハード安全ゲート）と非破壊ノイズ残留（定量品質指標）の分離、および Dev 選択目的関数へのノイズ拒否項組み込みを検討する。
+  2. **修正後 `paper8-routing-v2` での Full-Archive 再検証**: v3 は `paper8-routing-v1` で実施・凍結済みであり、`paper8-routing-v2` の優位境界は独立新シード（v4）でのみ確認可能（v3 Test の再使用は厳禁）。
+- **次に行うべきこと・将来の拡張計画**:
+  1. **Paper 8 公開・`v0.10.0` リリース**: Paper 8 LaTeX/PDF 執筆、Zenodo 登録、日英解説記事、GitHub Release・PyPI `v0.10.0`。
+  2. **Phase C（実行安全 3 階層・RPFC 評価）**: `docs/45` §2.2 に基づくワークスペース事前スナップショット Undo（Tier 2）および OS 権限分離（Tier 3）と、スキル指示のみ（Tier 0）・Plan-Bound トークン＋deny（Tier 1）との比較ベンチマーク。
