@@ -1,4 +1,4 @@
-"""System 1 統合 MCP stdio ゲートウェイ（v0.9.1、外部依存ゼロ）。
+"""System 1 統合 MCP stdio ゲートウェイ（v0.10.1、外部依存ゼロ）。
 
 3 つに分かれていた MCP サーバー（``sys1-find mcp`` / ``sys1-memory mcp`` / ``sys1-gate mcp``）を
 単一サーバー ``sys1 mcp`` として統合し、先頭に能力診断ツール ``sys1_capabilities`` を提供する。
@@ -10,22 +10,30 @@
 
 from __future__ import annotations
 
-import json
-import sys
+import os
+from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from .capabilities import build_capability_report
 from .config import PathfinderConfig, load_stage3_config
+from .mcp_protocol import (
+    MCP_PROTOCOL_VERSION as MCP_PROTOCOL_VERSION,
+    MCPInvalidParamsError,
+    handle_mcp_jsonrpc_message,
+    run_mcp_stdio_loop,
+)
 from .mcp_server import (
     TOOLS_SCHEMA as CORE_TOOLS_SCHEMA,
-    _force_utf8_stdio,
     execute_tool as execute_core_tool,
 )
 from .providers import create_client, create_stage3_client
 
-MCP_PROTOCOL_VERSION = "2024-11-05"
-SERVER_INFO = {"name": "systemone", "version": "0.10.0"}
+SERVER_INFO = {"name": "systemone", "version": "0.10.1"}
 ALL_PROFILES: Tuple[str, ...] = ("core", "memory", "gate")
+SYSTEMONE_UI_RESOURCE_URI = "ui://systemone/app.html"
+SYSTEMONE_UI_MIME_TYPE = "text/html;profile=mcp-app"
+SYS1_UI_HTML_ENV = "SYS1_UI_HTML_PATH"
+_PROFILE_CACHE: Dict[Tuple[str, ...], Tuple[List[Dict[str, Any]], Dict[str, str]]] = {}
 
 CAPABILITIES_TOOL_SCHEMA: Dict[str, Any] = {
     "name": "sys1_capabilities",
@@ -79,7 +87,12 @@ def parse_profiles(raw: str | Sequence[str]) -> Tuple[str, ...]:
 
 
 def _load_profile_modules(profiles: Sequence[str]) -> Tuple[List[Dict[str, Any]], Dict[str, str]]:
-    """指定プロファイルのツールスキーマ一覧と tool_name -> profile 辞書を構築する。"""
+    """指定プロファイルのツールスキーマ一覧と tool_name -> profile 辞書を構築する（キャッシュ付き）。"""
+    key = tuple(profiles)
+    cached = _PROFILE_CACHE.get(key)
+    if cached is not None:
+        return cached
+
     tools: List[Dict[str, Any]] = [CAPABILITIES_TOOL_SCHEMA]
     dispatch: Dict[str, str] = {"sys1_capabilities": "common"}
 
@@ -102,13 +115,82 @@ def _load_profile_modules(profiles: Sequence[str]) -> Tuple[List[Dict[str, Any]]
             tools.append(schema)
             dispatch[str(schema["name"])] = "gate"
 
-    return tools, dispatch
+    result = (tools, dispatch)
+    _PROFILE_CACHE[key] = result
+    return result
 
 
-def get_unified_tools_schema(profiles: Sequence[str] = ALL_PROFILES) -> List[Dict[str, Any]]:
+def resolve_ui_html_path(explicit_path: Optional[str | Path] = None) -> Optional[Path]:
+    """MCP Apps UI HTML ファイルパスを解決する（未指定・不存在時は None）。"""
+    raw = str(explicit_path).strip() if explicit_path is not None else os.getenv(SYS1_UI_HTML_ENV, "").strip()
+    if not raw:
+        return None
+    candidate = Path(raw).expanduser().resolve()
+    return candidate if candidate.is_file() else None
+
+
+def get_unified_resources(ui_html_path: Optional[str | Path] = None) -> List[Dict[str, Any]]:
+    """有効な MCP Apps UI リソース一覧を返す（UI 無効時は空リスト）。"""
+    resolved = resolve_ui_html_path(ui_html_path)
+    if resolved is None:
+        return []
+    return [
+        {
+            "uri": SYSTEMONE_UI_RESOURCE_URI,
+            "name": "System 1 Interactive Console",
+            "description": (
+                "Interactive MCP App UI for System 1 4-quadrant diagnostics, file triage preview & 0-call approval/undo, "
+                "sleep-memory 4-category dashboard, and multimodal approval gatekeeper."
+            ),
+            "mimeType": SYSTEMONE_UI_MIME_TYPE,
+            "_meta": {
+                "ui": {"prefersBorder": False},
+                "com.google.antigravity/ui": {"scrollable": True},
+            },
+        }
+    ]
+
+
+def read_unified_resource(uri: str, ui_html_path: Optional[str | Path] = None) -> Optional[Dict[str, Any]]:
+    """指定 URI の MCP Apps UI HTML リソース本文を読み込んで返す。"""
+    if uri != SYSTEMONE_UI_RESOURCE_URI:
+        return None
+    resolved = resolve_ui_html_path(ui_html_path)
+    if resolved is None:
+        return None
+    return {
+        "uri": SYSTEMONE_UI_RESOURCE_URI,
+        "mimeType": SYSTEMONE_UI_MIME_TYPE,
+        "text": resolved.read_text(encoding="utf-8"),
+    }
+
+
+def _attach_ui_meta(schema: Dict[str, Any]) -> Dict[str, Any]:
+    """ツールスキーマへ MCP Apps UI メタデータを非破壊で付与する。"""
+    copied = dict(schema)
+    meta = dict(copied.get("_meta") or {})
+    meta["ui"] = {"resourceUri": SYSTEMONE_UI_RESOURCE_URI}
+    if copied.get("name") == "sys1_capabilities":
+        meta["com.google.antigravity/ui"] = {
+            "entrypoints": [
+                {"type": "aux_pane", "title": "System 1 Console"},
+                {"type": "global", "title": "System 1 Console"},
+            ]
+        }
+    copied["_meta"] = meta
+    return copied
+
+
+def get_unified_tools_schema(
+    profiles: Sequence[str] = ALL_PROFILES,
+    *,
+    ui_enabled: bool = False,
+) -> List[Dict[str, Any]]:
     """統合 MCP サーバーが公開するツールスキーマ一覧を返す。"""
     tools, _ = _load_profile_modules(profiles)
-    return tools
+    if not ui_enabled:
+        return tools
+    return [_attach_ui_meta(schema) for schema in tools]
 
 
 def execute_unified_tool(
@@ -123,7 +205,7 @@ def execute_unified_tool(
     _, dispatch = _load_profile_modules(profiles)
     target = dispatch.get(name)
     if target is None:
-        raise ValueError(f"Unknown or unloaded tool: {name} (loaded profiles: {list(profiles)})")
+        raise MCPInvalidParamsError(f"Unknown or unloaded tool: {name} (loaded profiles: {list(profiles)})")
 
     if target == "common":
         raw_mods = arguments.get("caller_modalities")
@@ -170,63 +252,30 @@ def execute_unified_tool(
 
 
 def handle_unified_jsonrpc_message(
-    msg: Dict[str, Any],
+    msg: Any,
     cfg: PathfinderConfig,
     *,
     profiles: Sequence[str] = ALL_PROFILES,
     default_caller_modalities: Sequence[str] = ("text",),
+    ui_html_path: Optional[str | Path] = None,
 ) -> Optional[Dict[str, Any]]:
     """単一の JSON-RPC 2.0 メッセージを処理する（通知時は None）。"""
-    req_id = msg.get("id")
-    method = msg.get("method", "")
-    params = msg.get("params") or {}
-
-    if method == "notifications/initialized" or req_id is None:
-        return None
-
-    try:
-        if method == "initialize":
-            result: Dict[str, Any] = {
-                "protocolVersion": MCP_PROTOCOL_VERSION,
-                "capabilities": {"tools": {}},
-                "serverInfo": SERVER_INFO,
-            }
-        elif method == "tools/list":
-            result = {"tools": get_unified_tools_schema(profiles)}
-        elif method == "tools/call":
-            tool_name = str(params.get("name", ""))
-            tool_args = params.get("arguments") or {}
-            tool_out = execute_unified_tool(
-                tool_name,
-                tool_args,
-                cfg,
-                profiles=profiles,
-                default_caller_modalities=default_caller_modalities,
-            )
-            result = {
-                "content": [
-                    {
-                        "type": "text",
-                        "text": json.dumps(tool_out, ensure_ascii=False, indent=2),
-                    }
-                ],
-                "isError": False,
-            }
-        elif method == "ping":
-            result = {}
-        else:
-            return {
-                "jsonrpc": "2.0",
-                "id": req_id,
-                "error": {"code": -32601, "message": f"Method not found: {method}"},
-            }
-        return {"jsonrpc": "2.0", "id": req_id, "result": result}
-    except Exception as exc:  # noqa: BLE001
-        return {
-            "jsonrpc": "2.0",
-            "id": req_id,
-            "error": {"code": -32000, "message": f"{type(exc).__name__}: {exc}"},
-        }
+    resolved_ui = resolve_ui_html_path(ui_html_path)
+    ui_enabled = resolved_ui is not None
+    return handle_mcp_jsonrpc_message(
+        msg,
+        server_info=SERVER_INFO,
+        get_tools=lambda: get_unified_tools_schema(profiles, ui_enabled=ui_enabled),
+        execute_tool=lambda tool_name, tool_args: execute_unified_tool(
+            tool_name,
+            tool_args,
+            cfg,
+            profiles=profiles,
+            default_caller_modalities=default_caller_modalities,
+        ),
+        get_resources=(lambda: get_unified_resources(resolved_ui)) if ui_enabled else None,
+        read_resource=(lambda uri: read_unified_resource(uri, resolved_ui)) if ui_enabled else None,
+    )
 
 
 def run_unified_stdio_server(
@@ -234,27 +283,15 @@ def run_unified_stdio_server(
     *,
     profiles: Sequence[str] = ALL_PROFILES,
     default_caller_modalities: Sequence[str] = ("text",),
+    ui_html_path: Optional[str | Path] = None,
 ) -> int:
-    """統合 MCP stdio サーバーを起動する（UTF-8 固定）。"""
-    _force_utf8_stdio()
-    for raw_line in sys.stdin:
-        line = raw_line.strip()
-        if not line:
-            continue
-        try:
-            msg = json.loads(line)
-        except json.JSONDecodeError:
-            err = {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "Parse error"}}
-            sys.stdout.write(json.dumps(err, ensure_ascii=False) + "\n")
-            sys.stdout.flush()
-            continue
-        resp = handle_unified_jsonrpc_message(
+    """統合 MCP stdio サーバーを起動する（UTF-8 固定・異常入力でも無停止）。"""
+    return run_mcp_stdio_loop(
+        lambda msg: handle_unified_jsonrpc_message(
             msg,
             cfg,
             profiles=profiles,
             default_caller_modalities=default_caller_modalities,
+            ui_html_path=ui_html_path,
         )
-        if resp is not None:
-            sys.stdout.write(json.dumps(resp, ensure_ascii=False) + "\n")
-            sys.stdout.flush()
-    return 0
+    )

@@ -68,15 +68,39 @@ def scan_skipped_media(directory: Path, recursive: bool = False) -> Dict[str, in
     return counts
 
 
-def format_skipped_media_note(skipped: Dict[str, int]) -> str:
-    """スキップされた非テキストメディアがある場合の親切な 1 行案内を返す（0 件時は空文字）。"""
+def format_skipped_media_note(
+    skipped: Dict[str, int],
+    *,
+    include_media_requested: str = "false",
+    decider_multimodal: Optional[bool] = None,
+    skipped_low_resolution: Sequence[str] = (),
+) -> str:
+    """スキップされた非テキストメディアがある場合の親切な状況別案内を返す（0 件時は空文字）。"""
     total = sum(skipped.values())
     if total <= 0:
         return ""
     detail = ", ".join(f"{ext}×{cnt}" for ext, cnt in sorted(skipped.items()))
+    low_res_note = (
+        f"（うち解像度 512px 未満 {len(skipped_low_resolution)} 件は精度保護のため除外）"
+        if skipped_low_resolution
+        else ""
+    )
+    if include_media_requested == "false" and decider_multimodal is True:
+        return (
+            f"※ 画像・PDF・音声等の非テキストファイル {total} 件（{detail}）は、"
+            "現在 `include_media='false'` のためスキップしました"
+            "（`include_media='auto'` を指定すると画像・PDF も直接整理できます。"
+            "添付資料の承認審査は `gate_evaluate` もご利用ください）。"
+        )
+    if skipped_low_resolution and len(skipped_low_resolution) >= total:
+        return (
+            f"※ 画像ファイル {total} 件（{detail}）は長辺 512px 未満のため精度保護でスキップしました"
+            "（高解像度版を用意するか、承認審査は `gate_evaluate` をご利用ください）。"
+        )
     return (
-        f"※ 画像・PDF・音声等の非テキストファイル {total} 件（{detail}）は、"
-        "現在のテキスト専用整理の対象外のためスキップしました（添付資料の承認審査は `gate_evaluate` をご利用ください）。"
+        f"※ 画像・PDF・音声等の非テキストファイル {total} 件（{detail}）{low_res_note}は、"
+        "現在のテキスト専用設定では直接処理できないためスキップしました"
+        "（マルチモーダルモデル＋`include_media='auto'`、ローカル OCR、または添付資料の承認審査 `gate_evaluate` をご利用ください）。"
     )
 
 
@@ -108,7 +132,7 @@ def _media_parts_for_file(
             data = path.read_bytes()
         except OSError:
             return (), "read_error"
-        if ext == ".png":
+        if ext in (".png", ".jpg", ".jpeg"):
             edge = image_long_edge_px(data[:65536])
             if edge and edge < min_image_long_edge_px:
                 return (), "low_resolution"

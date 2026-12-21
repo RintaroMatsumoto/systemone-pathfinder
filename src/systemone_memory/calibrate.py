@@ -375,6 +375,7 @@ def calibrate_memory_gate(
     alpha_s1: Optional[float] = None,
     alpha_s2: Optional[float] = None,
     split_seed: int = 0,
+    channel: str = "mcp",
 ) -> Dict[str, Any]:
     """確認済みラベルから校正 JSON（schema v2）を生成・検証する。"""
     if not (0.0 < float(alpha) < 1.0) or not math.isfinite(float(alpha)):
@@ -609,8 +610,12 @@ def calibrate_memory_gate(
                 f"あと {samples_needed} 件必要です）。ファイルは書き込んでいません。"
             )
             next_hint = (
-                f"curate_memory のプレビュー結果から確認データをあと {samples_needed} 件追加し、"
-                "再度 memory_calibrate（または sys1-memory calibrate）を実行してください。"
+                f"確認データをあと {samples_needed} 件追加し、"
+                + (
+                    "再度 `sys1 memory calibrate` を実行してください。"
+                    if channel == "cli"
+                    else "再度 memory_calibrate を実行してください。"
+                )
             )
         else:
             ux_summary = (
@@ -625,21 +630,37 @@ def calibrate_memory_gate(
         ux_summary = (
             f"✅ 記憶整理の校正ファイルを {out_name} へ保存しました（確認データ {n_cal} 件 / "
             f"実効しきい値 {effective_lambda:.2f}、安全床 {float(max_archive_risk):.2f} 適用、scope={scope}）。"
-            "これで curate_memory / sys1-memory curate に --calibration を渡して L1 運用を開始できます。"
+            + (
+                "これで `sys1 memory curate --calibration` で L1 運用を開始できます。"
+                if channel == "cli"
+                else "これで curate_memory の calibration_path に渡して L1 運用を開始できます。"
+            )
         )
         next_hint = (
-            f"curate_memory(directory=..., calibration_path='{out_name}', dry_run=true) で"
-            "4 区分プレビューを確認してから適用してください。"
+            f"`sys1 memory curate --dir <dir> --calibration {out_name}` で 4 区分プレビューを確認してから適用してください。"
+            if channel == "cli"
+            else (
+                f"curate_memory(directory=..., calibration_path='{out_name}', dry_run=true) で"
+                "4 区分プレビューを確認してから適用してください。"
+            )
         )
     else:
         ux_summary = (
             f"📝 記憶整理の校正プレビューが完了しました（確認データ {n_cal} 件 / 必要 {n_req} 件充足、"
             f"実効しきい値 {effective_lambda:.2f}、scope={scope}、まだファイルは保存していません）。"
-            "問題なければ dry_run=false（CLI は --apply）と out_path を指定して保存してください。"
+            + (
+                "問題なければ `--apply` と `--out` を指定して保存してください。"
+                if channel == "cli"
+                else "問題なければ dry_run=false と out_path を指定して保存してください。"
+            )
         )
         next_hint = (
-            "ユーザーへ件数と実効しきい値を提示し、問題なければ out_path（例: 'memory_calibration.json'）と "
-            "dry_run=false で保存してください。"
+            "内容を確認し、問題なければ `--out memory_calibration.json --apply` で保存してください。"
+            if channel == "cli"
+            else (
+                "ユーザーへ件数と実効しきい値を提示し、問題なければ out_path（例: 'memory_calibration.json'）と "
+                "dry_run=false で保存してください。"
+            )
         )
 
     return {

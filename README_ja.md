@@ -1,4 +1,4 @@
-# System 1 Pathfinder v0.10.0（日本語ガイド）
+# System 1 Pathfinder v0.10.1（日本語ガイド）
 
 [English README](README.md) | [論文1 (DOI: 10.5281/zenodo.24972909)](https://doi.org/10.5281/zenodo.24972909) | [論文2 (DOI: 10.5281/zenodo.25001970)](https://doi.org/10.5281/zenodo.25001970) | [論文3 (DOI: 10.5281/zenodo.25267409)](https://doi.org/10.5281/zenodo.25267409) | [論文4 (DOI: 10.5281/zenodo.25314795)](https://doi.org/10.5281/zenodo.25314795) | [論文5 (DOI: 10.5281/zenodo.25317402)](https://doi.org/10.5281/zenodo.25317402) | [論文6 (DOI: 10.5281/zenodo.25331938)](https://doi.org/10.5281/zenodo.25331938) | [論文7 (DOI: 10.5281/zenodo.25409766)](https://doi.org/10.5281/zenodo.25409766) | [論文8 (DOI: 10.5281/zenodo.25439386)](https://doi.org/10.5281/zenodo.25439386) | [マニュアル＆用語解説](docs/USER_MANUAL_ja.md)
 
@@ -8,7 +8,7 @@
 
 ---
 
-## できること（v0.10.0・統一 CLI `sys1` / 統合 21 ツール MCP `sys1 mcp` / 条件付き記憶＋Hybrid Escalation＋校正 / Plan-Bound 単回トークン）
+## できること（v0.10.1・統一 CLI `sys1` / 統合 21 ツール MCP `sys1 mcp` / プロトコル強化＋条件付き記憶＋Hybrid Escalation＋校正 / Plan-Bound 単回トークン）
 
 ```mermaid
 flowchart LR

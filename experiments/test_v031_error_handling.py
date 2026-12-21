@@ -43,8 +43,12 @@ class TestV031ErrorHandling(unittest.TestCase):
             _cfg(),
         )
         assert resp is not None
-        self.assertIn("error", resp)
-        self.assertIn("Directory not found", resp["error"]["message"])
+        self.assertIn("result", resp)
+        self.assertTrue(resp["result"]["isError"])
+        payload = json.loads(resp["result"]["content"][0]["text"])
+        self.assertFalse(payload["ok"])
+        self.assertIn("Directory not found", payload["error"])
+        self.assertIn("ux_summary", payload)
 
     def test_search_tree_empty_result_includes_bilingual_hint(self) -> None:
         with tempfile.TemporaryDirectory() as td:
@@ -83,10 +87,13 @@ class TestV031ErrorHandling(unittest.TestCase):
             _cfg(),
         )
         assert resp is not None
-        self.assertIn("error", resp)
-        msg = resp["error"]["message"]
+        self.assertIn("result", resp)
+        self.assertTrue(resp["result"]["isError"])
+        payload = json.loads(resp["result"]["content"][0]["text"])
+        msg = payload["error"]
         self.assertIn("指定したファイルが見つかりません", msg)
         self.assertNotIn("Errno 2", msg)
+        self.assertIn("ux_summary", payload)
 
 
 if __name__ == "__main__":

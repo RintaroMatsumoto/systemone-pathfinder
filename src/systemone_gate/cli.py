@@ -85,6 +85,7 @@ def _cmd_init(args: argparse.Namespace) -> int:
         maturity_level=args.maturity,
         out_path=args.out,
         apply=bool(args.apply),
+        channel="cli",
     )
     _emit(res, args.json)
     return 0
@@ -138,6 +139,7 @@ def _cmd_calibrate(args: argparse.Namespace) -> int:
         reject_threshold=args.reject_threshold,
         promote_to_l2=bool(args.promote_to_l2),
         apply=bool(args.apply),
+        channel="cli",
     )
     _emit(res, args.json)
     return 0
@@ -183,7 +185,7 @@ def _cmd_cert(args: argparse.Namespace) -> int:
 
 
 def _cmd_sleep(args: argparse.Namespace) -> int:
-    res = sleep_hygiene(args.store, apply=bool(args.apply), as_of=args.as_of)
+    res = sleep_hygiene(args.store, apply=bool(args.apply), as_of=args.as_of, channel="cli")
     _emit(res, args.json)
     return 0
 
@@ -199,6 +201,7 @@ def _cmd_teach(args: argparse.Namespace) -> int:
         valid_from=args.valid_from,
         supersedes=args.supersedes or [],
         apply=bool(args.apply),
+        channel="cli",
     )
     _emit(res, args.json)
     return 0

@@ -340,6 +340,7 @@ def init_bundle(
     scope: Optional[Dict[str, str]] = None,
     out_path: Optional[str | Path] = None,
     apply: bool = False,
+    channel: str = "mcp",
 ) -> Dict[str, Any]:
     """自然文の承認条件から ``bundle.json`` を作成する（既定 dry-run、``apply=True`` で保存）。"""
     bundle = build_bundle_from_criteria(
@@ -390,10 +391,16 @@ def init_bundle(
         ux_summary = (
             f"📝 承認ゲート設定『{bundle.bundle_id}』のプレビューを作成しました（まだファイルは保存していません）。"
             f"チェック項目 {q_count} 件 / 即時ルール {len(bundle.rules)} 件 / 開始段階: {bundle.maturity.get('level')}。"
-            "内容が良ければ dry_run=false（CLI は --apply）と out_path を指定して保存してください。"
+            + (
+                "内容が良ければ `--apply` と `--out` を指定して保存してください。"
+                if channel == "cli"
+                else "内容が良ければ dry_run=false と out_path を指定して保存してください。"
+            )
         )
         next_hint = (
-            "ユーザーへチェック項目と禁止ルールを見せ、問題なければ dry_run=false と out_path（例: 'gate_bundle.json'）で保存してください。"
+            "内容を確認し、問題なければ `--out gate_bundle.json --apply` で保存してください。"
+            if channel == "cli"
+            else "ユーザーへチェック項目と禁止ルールを見せ、問題なければ dry_run=false と out_path（例: 'gate_bundle.json'）で保存してください。"
         )
 
     return {
@@ -650,6 +657,7 @@ def calibrate_bundle(
     reject_threshold: Optional[float] = None,
     promote_to_l2: bool = False,
     apply: bool = False,
+    channel: str = "mcp",
 ) -> Dict[str, Any]:
     """ラベル付き校正データと記憶ストア赤入れからバンドルを校正・任意で L2 昇格する（既定 dry-run）。"""
     target_path = Path(bundle_path).resolve()
@@ -797,10 +805,16 @@ def calibrate_bundle(
                 f"ラベル付き {len(scores)} 件で安全閾値 {lam_value}（カバレッジ {cov_cal:.0%}）を算出しました。"
                 f"{sync_txt}{promo_txt}"
             )
-            next_hint = (
-                "内容を確認後、dry_run=false（CLI は --apply）でバンドルへ反映してください"
-                + ("（L2 自動承認を有効化する場合は promote_to_l2=true / --promote-to-l2）。" if not promote_to_l2 else "。")
-            )
+            if channel == "cli":
+                next_hint = (
+                    "内容を確認後、`--apply` でバンドルへ反映してください"
+                    + ("（L2 自動承認を有効化する場合は `--promote-to-l2` を併用）。" if not promote_to_l2 else "。")
+                )
+            else:
+                next_hint = (
+                    "内容を確認後、dry_run=false でバンドルへ反映してください"
+                    + ("（L2 自動承認を有効化する場合は promote_to_l2=true を指定）。" if not promote_to_l2 else "。")
+                )
     else:
         sync_txt = f"（赤入れ根拠 {len(synced_teach_ids)} 件のみ同期{'済み' if applied else '候補'}）" if synced_teach_ids else ""
         ux_summary = (
@@ -979,6 +993,7 @@ def teach(
     valid_from: Optional[str] = None,
     supersedes: Optional[Sequence[str]] = None,
     apply: bool = False,
+    channel: str = "mcp",
 ) -> Dict[str, Any]:
     """人間の一言理由付き赤入れを記憶ストアへ記録する（dry-run 既定）。"""
     if not str(text).strip():
@@ -1003,7 +1018,11 @@ def teach(
             "preview": preview,
             "ux_summary": f"📝 赤入れプレビュー（{entry_id}: 「{text[:40]}」 / 理由: {rationale[:40]}）。まだ書き込んでいません。",
             "note": "apply=True でのみ記憶ストアへ書き込みます（undo で巻き戻し可能）。",
-            "next_step_hint": "内容が良ければ dry_run=false（CLI は --apply）で保存してください。",
+            "next_step_hint": (
+                "内容が良ければ `--apply` を付けて保存してください。"
+                if channel == "cli"
+                else "内容が良ければ dry_run=false で保存してください。"
+            ),
         }
     store = FileMemoryStore(store_dir)
     if store.read(entry_id) is not None:
@@ -1023,9 +1042,18 @@ def teach(
         "created": True,
         "preview": preview,
         "applied": applied,
-        "ux_summary": f"✅ 赤入れ『{text[:40]}』を記憶ストアへ保存しました（ID: {entry_id}）。gate_undo で取り消せます。",
-        "undo_hint": "`sys1-gate undo --store <dir>` で巻き戻せます。",
-        "next_step_hint": "次回の gate_calibrate(..., store_dir=...) でバンドルの根拠マニフェストへ自動同期できます。",
+        "ux_summary": f"✅ 赤入れ『{text[:40]}』を記憶ストアへ保存しました（ID: {entry_id}）。"
+        + ("`sys1 gate undo` で取り消せます。" if channel == "cli" else "gate_undo で取り消せます。"),
+        "undo_hint": (
+            "`sys1 gate undo --store <dir>` で巻き戻せます。"
+            if channel == "cli"
+            else "gate_undo(store_dir=...) で巻き戻せます。"
+        ),
+        "next_step_hint": (
+            "次回の `sys1 gate calibrate --store <dir>` でバンドルの根拠マニフェストへ自動同期できます。"
+            if channel == "cli"
+            else "次回の gate_calibrate(..., store_dir=...) でバンドルの根拠マニフェストへ自動同期できます。"
+        ),
     }
 
 
@@ -1034,6 +1062,7 @@ def sleep_hygiene(
     *,
     apply: bool = False,
     as_of: Optional[str] = None,
+    channel: str = "mcp",
 ) -> Dict[str, Any]:
     """記憶ストアの決定論的睡眠整理（重複・空・期限切れの archive/exclude）。"""
     store_dir = Path(store_dir)
@@ -1074,9 +1103,14 @@ def sleep_hygiene(
         result["applied"] = apply_to_store(store, manifest)
         result["ux_summary"] = (
             f"🌙 記憶ストアを睡眠整理しました（全 {len(decisions)} 件: keep {counts.get('keep', 0)} / "
-            f"archive {counts.get('archive', 0)} / exclude {counts.get('exclude', 0)}）。gate_undo で戻せます。"
+            f"archive {counts.get('archive', 0)} / exclude {counts.get('exclude', 0)}）。"
+            + ("`sys1 gate undo` で戻せます。" if channel == "cli" else "gate_undo で戻せます。")
         )
-        result["undo_hint"] = "`sys1-gate undo --store <dir>` で巻き戻せます。"
+        result["undo_hint"] = (
+            "`sys1 gate undo --store <dir>` で巻き戻せます。"
+            if channel == "cli"
+            else "gate_undo(store_dir=...) で巻き戻せます。"
+        )
     else:
         result["ux_summary"] = (
             f"📝 睡眠整理プレビュー（全 {len(decisions)} 件: keep {counts.get('keep', 0)} / "

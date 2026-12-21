@@ -232,6 +232,7 @@ def _calibrate(args: argparse.Namespace) -> int:
         alpha_s1=args.alpha_s1,
         alpha_s2=args.alpha_s2,
         split_seed=args.split_seed,
+        channel="cli",
     )
     if args.json:
         print(json.dumps(result, ensure_ascii=False, indent=2))

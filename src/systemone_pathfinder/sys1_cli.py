@@ -1,4 +1,4 @@
-"""統合 CLI エントリポイント ``sys1``（v0.9.1）。
+"""統合 CLI エントリポイント ``sys1``（v0.10.1）。
 
 単一コマンド ``sys1`` から全機能へ直感的にアクセスできる:
 - ``sys1 doctor`` / ``sys1 capabilities``: 4 象限・能力・安全契約の診断
@@ -62,6 +62,8 @@ def _format_doctor_text(report: dict) -> str:
     ]
     if dec.get("healthy") is not None:
         lines.append(f"Endpoint Health  : {'OK' if dec['healthy'] else 'UNREACHABLE'}")
+    if env.get("local_network_hint"):
+        lines.append(f"Local LAN Hint   : {env['local_network_hint']}")
     vs = report.get("visual_search") or {}
     if vs:
         lines.append(
@@ -145,6 +147,7 @@ def _cmd_mcp(args: argparse.Namespace) -> int:
         cfg,
         profiles=profiles,
         default_caller_modalities=caller_mods,
+        ui_html_path=getattr(args, "ui_html", None),
     )
 
 
@@ -190,6 +193,12 @@ def build_parser() -> argparse.ArgumentParser:
         type=str,
         default="text",
         help="親エージェントの既定モダリティ（例: text または text,image,pdf）",
+    )
+    p_mcp.add_argument(
+        "--ui-html",
+        type=str,
+        default=None,
+        help="任意の MCP Apps 単一 HTML パス（省略時は環境変数 SYS1_UI_HTML_PATH を参照）",
     )
     p_mcp.set_defaults(func=_cmd_mcp)
 

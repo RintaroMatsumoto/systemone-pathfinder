@@ -20,7 +20,7 @@ import systemone_gate
 import systemone_memory
 import systemone_pathfinder
 from systemone_gate.mcp_server import SERVER_INFO as GATE_SERVER_INFO
-from systemone_memory import calibrate_memory_gate, curate_memory, extract_review_template
+from systemone_memory import calibrate_memory_gate, curate_memory
 from systemone_memory.cli import main as memory_cli_main
 from systemone_memory.conditional import DEFAULT_POLICY_V010, compute_scoring_spec_hash
 from systemone_memory.mcp_server import SERVER_INFO as MEMORY_SERVER_INFO
@@ -58,6 +58,9 @@ class TestReleaseParityGate(unittest.TestCase):
         self.assertEqual(MEMORY_SERVER_INFO["version"], ver)
         self.assertEqual(GATE_SERVER_INFO["version"], ver)
         self.assertEqual(UNIFIED_SERVER_INFO["version"], ver)
+        server_json = json.loads((ROOT / "server.json").read_text(encoding="utf-8"))
+        self.assertEqual(server_json["version"], ver)
+        self.assertEqual(server_json["packages"][0]["version"], ver)
 
         cfg = replace(load_config(), provider="mock", model="mock", endpoint="")
         report = build_capability_report(cfg, caller_modalities=("text", "image", "pdf"))
@@ -124,6 +127,22 @@ class TestReleaseParityGate(unittest.TestCase):
                     bool(pspec.get("description")),
                     f"{name}.{pname} is missing inputSchema description",
                 )
+                if pspec.get("type") == "object" and isinstance(pspec.get("properties"), dict):
+                    for sp, sdef in pspec["properties"].items():
+                        self.assertTrue(
+                            bool(sdef.get("description")),
+                            f"{name}.{pname}.{sp} is missing nested inputSchema description",
+                        )
+                if (
+                    pspec.get("type") == "array"
+                    and isinstance(pspec.get("items"), dict)
+                    and isinstance(pspec["items"].get("properties"), dict)
+                ):
+                    for sp, sdef in pspec["items"]["properties"].items():
+                        self.assertTrue(
+                            bool(sdef.get("description")),
+                            f"{name}.{pname}[].{sp} is missing nested inputSchema description",
+                        )
 
         # curate_memory の policy に旧 DEFAULT_POLICY の default が残っていないこと
         curate_tool = next(t for t in tools if t["name"] == "curate_memory")
@@ -197,6 +216,13 @@ class TestReleaseParityGate(unittest.TestCase):
                 len(set(headings)),
                 f"Duplicate headings in {skill_md.relative_to(ROOT)}: {headings}",
             )
+            # 「### 例 N:」見出しが逆順になっていないこと
+            ex_nums = [int(m) for m in re.findall(r"^###\s+例\s+(\d+)[:：]", stripped, re.M)]
+            self.assertEqual(
+                ex_nums,
+                sorted(ex_nums),
+                f"Out-of-order example headings in {skill_md.relative_to(ROOT)}: {ex_nums}",
+            )
 
     def test_env_example_and_user_manual_completeness(self) -> None:
         env_txt = (ROOT / ".env.example").read_text(encoding="utf-8")
@@ -204,6 +230,7 @@ class TestReleaseParityGate(unittest.TestCase):
             "DECIDER_PROVIDER",
             "gemini-decision-2",
             "DECIDER_MODALITIES",
+            "DECIDER_LOCAL_ONLY",
             "SYS1_PLAN_TOKEN_TTL_SEC",
             "SYS1_ALLOW_UNPREVIEWED_APPLY",
             "GATE_SYSTEM2_MODEL",
@@ -216,7 +243,7 @@ class TestReleaseParityGate(unittest.TestCase):
             self.assertIn(key, env_txt, f".env.example missing {key}")
         for prov in ("systemone", "gemini_decision", "mock", "gemini_generate", "openai_compat"):
             self.assertIn(prov, env_txt)
-        self.assertIn("v0.10.0", env_txt)
+        self.assertIn(f"v{_pyproject_version()}", env_txt)
 
         ja_manual = (ROOT / "docs" / "USER_MANUAL_ja.md").read_text(encoding="utf-8").strip()
         self.assertFalse(
@@ -231,7 +258,7 @@ class TestReleaseParityGate(unittest.TestCase):
         self.assertIn("--strict-privacy", ja_manual)
         self.assertIn("permissions", ja_manual)
         self.assertIn("python -c", ja_manual)
-        self.assertIn("v0.10.0", ja_manual)
+        self.assertIn(f"v{_pyproject_version()}", ja_manual)
 
         en_manual = (ROOT / "docs" / "USER_MANUAL_en.md").read_text(encoding="utf-8")
         self.assertIn("memory_calibrate", en_manual)
@@ -241,7 +268,7 @@ class TestReleaseParityGate(unittest.TestCase):
         self.assertIn("--strict-privacy", en_manual)
         self.assertIn("permissions", en_manual)
         self.assertIn("python -c", en_manual)
-        self.assertIn("v0.10.0", en_manual)
+        self.assertIn(f"v{_pyproject_version()}", en_manual)
         self.assertTrue((ROOT / "AGENTS.md").is_file())
 
     def test_sys1_doctor_shows_v091_safety_and_memory_status(self) -> None:

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""systemone-gate の MCP stdio サーバー（6 ツール、TDQS 6 次元準拠、v0.9.0）。
+"""systemone-gate の MCP stdio サーバー（6 ツール、TDQS 6 次元準拠、v0.10.1）。
 
 - gate_init_bundle   : 自然文の承認基準から SHA-256 署名済みバンドル JSON を作成（dry_run 既定）
 - gate_evaluate      : バンドルまたはアドホック自然文 criteria で審査し、ux_summary と Trust Certificate を返す（読み取り専用）
@@ -13,9 +13,15 @@
 
 from __future__ import annotations
 
-import json
-import sys
 from typing import Any, Dict, List, Optional
+
+from systemone_pathfinder.mcp_protocol import (
+    MCP_PROTOCOL_VERSION as MCP_PROTOCOL_VERSION,
+    MCPInvalidParamsError,
+    handle_mcp_jsonrpc_message,
+    require_arg,
+    run_mcp_stdio_loop,
+)
 
 from .ops import (
     GateOpsError,
@@ -30,8 +36,7 @@ from .ops import (
     undo,
 )
 
-MCP_PROTOCOL_VERSION = "2024-11-05"
-SERVER_INFO = {"name": "systemone-gate", "version": "0.10.0"}
+SERVER_INFO = {"name": "systemone-gate", "version": "0.10.1"}
 
 TOOLS_SCHEMA: List[Dict[str, Any]] = [
     {
@@ -164,10 +169,11 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
                     "type": "object",
                     "description": "GateRequest fields: case_id (required), text, attachments (bare file paths or {path, kind?, mime_type?}), evidence_ids, scope, sensitivity, privacy_mode, metadata.",
                     "properties": {
-                        "case_id": {"type": "string"},
-                        "text": {"type": "string"},
+                        "case_id": {"type": "string", "description": "Unique identifier for this review case."},
+                        "text": {"type": "string", "description": "Primary text or summary of the request to evaluate."},
                         "attachments": {
                             "type": "array",
+                            "description": "Optional attached files as path strings (e.g. 'receipt.jpg') or objects {path, kind?, mime_type?}.",
                             "items": {
                                 "anyOf": [
                                     {"type": "string"},
@@ -175,15 +181,30 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
                                 ]
                             },
                         },
-                        "evidence_ids": {"type": "array", "items": {"type": "string"}},
-                        "scope": {"type": "object"},
-                        "sensitivity": {"type": "string", "default": "internal"},
+                        "evidence_ids": {
+                            "type": "array",
+                            "items": {"type": "string"},
+                            "description": "Optional evidence_manifest entry IDs justifying the approval check.",
+                        },
+                        "scope": {
+                            "type": "object",
+                            "description": "Optional maturity scope metadata (document_type, case_category, language, amount_band).",
+                        },
+                        "sensitivity": {
+                            "type": "string",
+                            "description": "Data sensitivity level (public, internal, confidential, or personal; default internal).",
+                            "default": "internal",
+                        },
                         "privacy_mode": {
                             "type": "string",
                             "enum": ["standard", "strict_privacy", "local_only"],
+                            "description": "Privacy boundary mode: standard, strict_privacy (blocks cloud deciders), or local_only.",
                             "default": "standard",
                         },
-                        "metadata": {"type": "object"},
+                        "metadata": {
+                            "type": "object",
+                            "description": "Optional arbitrary key-value metadata recorded in the audit context.",
+                        },
                     },
                     "required": ["case_id"],
                 },
@@ -358,9 +379,13 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: Optional[Any] = None
             scope=arguments.get("scope") if isinstance(arguments.get("scope"), dict) else None,
             out_path=arguments.get("out_path"),
             apply=not dry_run,
+            channel="mcp",
         )
     if name == "gate_evaluate":
-        req = build_request_from_dict(arguments.get("request") or {})
+        raw_req = arguments.get("request")
+        if not isinstance(raw_req, dict):
+            raise MCPInvalidParamsError("Missing or invalid required argument: request (must be an object).")
+        req = build_request_from_dict(raw_req)
         answers = arguments.get("answers") if isinstance(arguments.get("answers"), dict) else None
         live = bool(arguments.get("live", False))
         esc_raw = str(arguments.get("escalation_mode", "caller")).strip().lower()
@@ -396,7 +421,7 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: Optional[Any] = None
         alpha_val = arguments.get("alpha")
         rej_val = arguments.get("reject_threshold")
         return calibrate_bundle(
-            str(arguments["bundle_path"]),
+            str(require_arg(arguments, "bundle_path")),
             samples=samples_list,
             samples_path=arguments.get("samples_path"),
             store_dir=arguments.get("store_dir"),
@@ -404,88 +429,39 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: Optional[Any] = None
             reject_threshold=float(rej_val) if rej_val is not None else None,
             promote_to_l2=bool(arguments.get("promote_to_l2", False)),
             apply=not dry_run,
+            channel="mcp",
         )
     if name == "gate_teach":
         dry_run = bool(arguments.get("dry_run", True))
         return teach(
-            str(arguments["store_dir"]),
-            text=str(arguments["text"]),
-            rationale=str(arguments["rationale"]),
-            source=str(arguments["source"]),
+            str(require_arg(arguments, "store_dir")),
+            text=str(require_arg(arguments, "text")),
+            rationale=str(require_arg(arguments, "rationale")),
+            source=str(require_arg(arguments, "source")),
             topic=str(arguments.get("topic", "")),
             sensitivity=str(arguments.get("sensitivity", "internal")),
             valid_from=arguments.get("valid_from"),
             supersedes=list(arguments.get("supersedes") or []),
             apply=not dry_run,
+            channel="mcp",
         )
     if name == "gate_trust_report":
-        return trust_report(load_bundle(str(arguments["bundle_path"])))
+        return trust_report(load_bundle(str(require_arg(arguments, "bundle_path"))))
     if name == "gate_undo":
-        return undo(str(arguments["store_dir"]))
-    raise ValueError(f"Unknown tool: {name}")
+        return undo(str(require_arg(arguments, "store_dir")))
+    raise MCPInvalidParamsError(f"Unknown tool: {name}")
 
 
-def handle_jsonrpc_message(message: Dict[str, Any], cfg: Optional[Any] = None) -> Optional[Dict[str, Any]]:
+def handle_jsonrpc_message(message: Any, cfg: Optional[Any] = None) -> Optional[Dict[str, Any]]:
     """JSON-RPC メッセージを処理する（通知は None）。"""
-    method = message.get("method")
-    msg_id = message.get("id")
-    if method == "initialize":
-        return {
-            "jsonrpc": "2.0",
-            "id": msg_id,
-            "result": {
-                "protocolVersion": MCP_PROTOCOL_VERSION,
-                "capabilities": {"tools": {}},
-                "serverInfo": SERVER_INFO,
-            },
-        }
-    if method == "notifications/initialized":
-        return None
-    if method == "tools/list":
-        return {"jsonrpc": "2.0", "id": msg_id, "result": {"tools": TOOLS_SCHEMA}}
-    if method == "tools/call":
-        params = message.get("params") or {}
-        try:
-            content = execute_tool(str(params.get("name")), params.get("arguments") or {}, cfg=cfg)
-            return {
-                "jsonrpc": "2.0",
-                "id": msg_id,
-                "result": {"content": [{"type": "text", "text": json.dumps(content, ensure_ascii=False)}]},
-            }
-        except Exception as exc:  # noqa: BLE001
-            return {
-                "jsonrpc": "2.0",
-                "id": msg_id,
-                "error": {"code": -32603, "message": f"{type(exc).__name__}: {exc}"},
-            }
-    if method == "ping":
-        return {"jsonrpc": "2.0", "id": msg_id, "result": {}}
-    return {
-        "jsonrpc": "2.0",
-        "id": msg_id,
-        "error": {"code": -32601, "message": f"Method not found: {method}"},
-    }
+    return handle_mcp_jsonrpc_message(
+        message,
+        server_info=SERVER_INFO,
+        get_tools=lambda: TOOLS_SCHEMA,
+        execute_tool=lambda tool_name, tool_args: execute_tool(tool_name, tool_args, cfg=cfg),
+    )
 
 
 def run_stdio_server(cfg: Optional[Any] = None) -> int:
-    """標準入出力で JSON-RPC を処理する（MCP stdio は UTF-8 固定）。"""
-    for stream in (sys.stdin, sys.stdout, sys.stderr):
-        rec = getattr(stream, "reconfigure", None)
-        if rec is not None:
-            try:
-                rec(encoding="utf-8", errors="replace")
-            except (ValueError, OSError):
-                pass
-    for line in sys.stdin:
-        line = line.strip()
-        if not line:
-            continue
-        try:
-            message = json.loads(line)
-        except json.JSONDecodeError:
-            continue
-        response = handle_jsonrpc_message(message, cfg=cfg)
-        if response is not None:
-            sys.stdout.write(json.dumps(response, ensure_ascii=False) + "\n")
-            sys.stdout.flush()
-    return 0
+    """標準入出力で JSON-RPC を処理する（MCP stdio は UTF-8 固定・異常入力でも無停止）。"""
+    return run_mcp_stdio_loop(lambda msg: handle_jsonrpc_message(msg, cfg=cfg))

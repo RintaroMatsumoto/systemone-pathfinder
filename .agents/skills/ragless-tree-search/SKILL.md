@@ -6,13 +6,13 @@ description: >-
   System 1 decision models via `sys1-find` CLI or the unified MCP server (`sys1 mcp` / `sys1-find mcp`).
 ---
 
-# RAG-less Tree Search & Bisect（`sys1 find` / `sys1-find`・v0.10.0）
+# RAG-less Tree Search & Bisect（`sys1 find` / `sys1-find`・v0.10.1）
 
 インデックスや Vector DB を事前構築せず、ローカル／クラウドのネイティブ System 1 デシジョンモデル（`Strands Decider v2` / `Laya` / `Jev` / `gemini-decision-1` / `gemini-decision-2` / `gpt-6-luna-decision`）と統一尺度 `-log(p)` 経路探索・Burnashev-Zigangirov 二分探索・Beta SPRT を利用するためのスキルです。
 
 ## 対応モダリティと他スキルとの境界
 
-- **本スキルの対象**: テキスト／Markdown／ソースコードの未索引ディレクトリ探索、Git 履歴・CHANGELOG の変化点特定、および **v0.6.1+（現行 v0.10.0）のネイティブ視覚探索**（マルチモーダル Decider 利用時の PNG/PDF 図表・UI スクショ・スキャン文書の Modality-First 探索）。
+- **本スキルの対象**: テキスト／Markdown／ソースコードの未索引ディレクトリ探索、Git 履歴・CHANGELOG の変化点特定、および **v0.6.1+（現行 v0.10.1）のネイティブ視覚探索**（マルチモーダル Decider 利用時の PNG/PDF 図表・UI スクショ・スキャン文書の Modality-First 探索）。
 - **最初に環境確認**: 現在のモデル能力や 4 象限（テキスト専用 vs マルチモーダル）が不明な場合は、先に **`sys1_capabilities`**（または `sys1 doctor`）を呼び出す。ライブ疎通確認が必要なときだけ `health_check`（または `sys1_capabilities(check_health=true)`）を使う。
 - **スキル境界**:
   - フォルダの並び替え・自動仕訳・RAG 構築前のお掃除 → `decision-organizer`

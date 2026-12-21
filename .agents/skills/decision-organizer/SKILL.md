@@ -8,13 +8,13 @@ description: >-
   thresholds, and 1-command Undo via `sys1-sort`, `sys1-triage`, `sys1-curate`, or `sys1 mcp`.
 ---
 
-# Decision Organizer — やさしいファイル整理・本文ソート・RAG お掃除スキル（v0.10.0）
+# Decision Organizer — やさしいファイル整理・本文ソート・RAG お掃除スキル（v0.10.1）
 
 事前のタグ付けやデータベース構築（下ごしらえ）なしで、手元の散らかったファイルを **「本文の中身」** に基づいて安全に並び替え・仕訳・RAG DB 前処理するための親切 UX スキルです。
 
 ## 対応モダリティ・4 象限・他スキルとの境界
 
-- **本スキルの対象**: テキスト系ファイル（`.md` / `.txt` / `.json` / `.csv` / ソースコード等）、および **v0.6.1+（現行 v0.10.0）のネイティブ視覚整理**（マルチモーダル Decider 利用時の PNG/PDF の並び替え・Open-Set 仕訳・視覚改訂版の最新版特定／ノイズ・機密除外）。
+- **本スキルの対象**: テキスト系ファイル（`.md` / `.txt` / `.json` / `.csv` / ソースコード等）、および **v0.6.1+（現行 v0.10.1）のネイティブ視覚整理**（マルチモーダル Decider 利用時の PNG/PDF の並び替え・Open-Set 仕訳・視覚改訂版の最新版特定／ノイズ・機密除外）。
 - **視覚仕訳の自動校正閾値（Paper 5 v1.1）**: `triage_files` / `sys1-triage` で視覚ファイル（PNG/PDF）を読み込んだ場合、検証済み視覚閾値（`tau_accept=0.95 / tau_reject=0.05`）へ自動切替され、正常画像の過剰棄却を防ぎながら不要ファイル誤配置 0% を維持する（テキストのみ時は従来どおり `0.60 / 0.40`）。
 - **v0.8.1 Plan-Bound 単回トークン契約**: MCP `triage_files(apply=false)` は `plan_token` / `plan_hash` / `plan_expires_at_utc` / `ready_to_apply_moves` / `ambiguous_candidate_moves` を返す。ユーザー承認後は `apply_triage_moves(moves, plan_token=...)` へ渡す（`ready_to_apply_moves` の**部分集合**可、曖昧候補は `ambiguous_candidate_moves` に提示したフォルダ範囲のみ）。トークンは既定 900 秒で失効する単回使用で、未提示の移動先・`reject_open_set` 混入・内容改変/symlink 差し替え（TOCTOU）・移動先消失を 1 ファイルも動かさず拒否する。
   - `triage_files(apply=true)` の MCP 一括適用は既定で `UNPREVIEWED_APPLY_DISABLED` を返して拒否する。自動化で必要な場合だけ環境変数 `SYS1_ALLOW_UNPREVIEWED_APPLY=1` を明示設定する。

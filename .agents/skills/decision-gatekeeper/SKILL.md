@@ -1,7 +1,7 @@
 ---
 name: decision-gatekeeper
 description: >-
-  Run the Calibrated Multimodal Decision Gatekeeper (Paper 4, v0.10.0): onboard approval rules from
+  Run the Calibrated Multimodal Decision Gatekeeper (Paper 4, v0.10.1): onboard approval rules from
   plain Japanese/English via `gate_init_bundle` or instant L0 `gate_evaluate(criteria=...)`, evaluate
   multimodal requests (PNG/JPG/WEBP/PDF/WAV/MP3/MP4) with conformal FAR control, Trust Certificates,
   privacy boundaries, 4-quadrant VLM/caller handoff, closed-loop `gate_calibrate` (L1->L2 promotion),
@@ -9,7 +9,7 @@ description: >-
   MCP server (`sys1 mcp`).
 ---
 
-# Decision Gatekeeper — 校正済みマルチモーダル承認ゲートスキル（v0.10.0）
+# Decision Gatekeeper — 校正済みマルチモーダル承認ゲートスキル（v0.10.1）
 
 添付画像（PNG/JPG/WEBP）・PDF・音声（WAV/MP3）・動画を含む申請書・領収書・見積・設計変更を、決定論ガード → 校正済み System 1 → 必要時の上位精査 → 非対称誤承認率ガードの 4 層で判定し、平易な判定要約（`ux_summary`）と監査用 Trust Certificate を返すスキルです。
 

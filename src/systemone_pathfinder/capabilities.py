@@ -8,10 +8,12 @@
 from __future__ import annotations
 
 import importlib.util
+import ipaddress
 import os
 import shutil
 from dataclasses import dataclass
 from typing import Any, Dict, List, Literal, Optional, Sequence, Tuple
+from urllib.parse import urlparse
 
 from .client import ContentPart, content_kinds
 from .config import PathfinderConfig
@@ -114,21 +116,86 @@ class QuadrantProfile:
         }
 
 
+def _extract_endpoint_host(endpoint: str) -> str:
+    """エンドポイント文字列から正規化済みホスト名/IP を取り出す。"""
+    raw = endpoint.strip()
+    if not raw:
+        return ""
+    parsed = urlparse(raw if "://" in raw else f"http://{raw}")
+    host = (parsed.hostname or "").strip().lower().rstrip(".")
+    return host
+
+
+def is_private_lan_endpoint(endpoint: str) -> bool:
+    """ループバック以外のプライベート LAN / Tailscale / `.local` エンドポイントかを判定する。"""
+    host = _extract_endpoint_host(endpoint)
+    if not host or host in ("localhost", "127.0.0.1", "::1"):
+        return False
+    if host.endswith(".local"):
+        return True
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    if ip.is_loopback:
+        return False
+    if ip.is_private or ip.is_link_local:
+        return True
+    # Tailscale / RFC 6598 CGNAT (100.64.0.0/10)
+    if isinstance(ip, ipaddress.IPv4Address) and ip in ipaddress.ip_network("100.64.0.0/10"):
+        return True
+    return False
+
+
+def _read_local_only_override() -> Optional[bool]:
+    """明示的な環境変数 ``DECIDER_LOCAL_ONLY`` を読み取る（未設定時は None）。"""
+    raw = os.getenv("DECIDER_LOCAL_ONLY", "").strip().lower()
+    if not raw:
+        return None
+    if raw in ("1", "true", "yes", "on"):
+        return True
+    if raw in ("0", "false", "no", "off"):
+        return False
+    return None
+
+
 def is_local_endpoint(provider: str, endpoint: str) -> bool:
-    """接続先がローカル閉域（外部送信なし）かを判定する。"""
+    """接続先がローカル閉域（外部送信なし）かを判定する。
+
+    既定では loopback（127.0.0.1 / localhost / ::1）のみを安全側でローカル扱いとする。
+    信頼する LAN / Tailscale マシンをローカル閉域として扱う場合は環境変数
+    ``DECIDER_LOCAL_ONLY=true`` を明示設定する（セキュリティ保護のため、
+    ``DECIDER_LOCAL_ONLY=true`` はプライベート LAN / ``.local`` エンドポイントのみに
+    適用され、公開インターネット上のクラウドホストは常に ``False`` となる）。
+    """
     p = provider.strip().lower()
     if p == "mock":
         return True
+    override = _read_local_only_override()
+    if override is False:
+        return False
     ep = endpoint.strip().lower()
     if not ep:
         return p == "systemone"
-    return (
+    host = _extract_endpoint_host(ep)
+    if host == "localhost":
+        return True
+    try:
+        if host and ipaddress.ip_address(host).is_loopback:
+            return True
+    except ValueError:
+        pass
+    if (
         "://127.0.0.1" in ep
         or "://localhost" in ep
         or "://[::1]" in ep
         or ep.startswith("127.0.0.1")
         or ep.startswith("localhost")
-    )
+    ):
+        return True
+    if override is True and is_private_lan_endpoint(endpoint):
+        return True
+    return False
 
 
 def parse_modalities_csv(raw: Optional[str]) -> Tuple[str, ...]:
@@ -365,24 +432,45 @@ def resolve_quadrant(
         )
 
     if decider_mm and not caller_mm:
-        rec_mode: EscalationRecommendation = "internal" if system2_configured else "caller"
+        if system2_configured:
+            return QuadrantProfile(
+                quadrant="Q3_MM_DECIDER__TEXT_LLM",
+                decider_multimodal=True,
+                caller_multimodal=False,
+                recommended_gate_escalation_mode="internal",
+                strict_privacy_ready=strict_ready,
+                summary_ja=(
+                    "【Q3: マルチモーダル Decider × テキスト専用 LLM】画像・PDF・音声の一次審査は Decider が直接実行。"
+                    "親 LLM は画像を読めないため、要精査時は内部 VLM（escalation_mode='internal'）でテキスト根拠を返すのが推奨です。"
+                ),
+                summary_en=(
+                    "Q3 (Multimodal Decider x Text Caller): Decider screens media directly in Layer 1.5; "
+                    "use escalation_mode='internal' so the configured internal VLM bridges text rationales back to the text caller."
+                ),
+                routing_rules=(
+                    "承認ゲート（gate_evaluate, live=true）は添付 PNG/PDF/WAV をそのまま Layer 1.5 へ渡せる（画像は長辺 512px 以上）。",
+                    "要精査時は設定済みの内部 VLM（escalation_mode='internal'）がテキスト根拠を返す。",
+                    "機密文書は strict_privacy モード＋ローカル閉域設定のみ外部送信ゼロを保証する（クラウド Decider は自動遮断）。",
+                ),
+            )
         return QuadrantProfile(
             quadrant="Q3_MM_DECIDER__TEXT_LLM",
             decider_multimodal=True,
             caller_multimodal=False,
-            recommended_gate_escalation_mode=rec_mode,
+            recommended_gate_escalation_mode="none",
             strict_privacy_ready=strict_ready,
             summary_ja=(
-                "【Q3: マルチモーダル Decider × テキスト専用 LLM】画像・PDF・音声の一次審査は Decider が直接実行。"
-                "親 LLM は画像を読めないため、要精査時は内部 VLM（escalation_mode='internal'）でテキスト根拠を返すのが推奨です。"
+                "【Q3: マルチモーダル Decider × テキスト専用 LLM（内部 VLM 未設定）】画像・PDF・音声の一次審査は Decider が直接実行。"
+                "親 LLM は画像を読めず内部 VLM も未設定のため、escalation_mode='none'（要精査時は安全側 DEFER で人間確認）を推奨します。"
             ),
             summary_en=(
-                "Q3 (Multimodal Decider x Text Caller): Decider screens media directly in Layer 1.5; "
-                "use escalation_mode='internal' when an internal VLM is configured so text rationales bridge back to the text caller."
+                "Q3 (Multimodal Decider x Text Caller, no internal VLM): Decider screens media directly in Layer 1.5; "
+                "use escalation_mode='none' (fail-closed DEFER to human review) or configure GATE_SYSTEM2_* to enable 'internal'."
             ),
             routing_rules=(
                 "承認ゲート（gate_evaluate, live=true）は添付 PNG/PDF/WAV をそのまま Layer 1.5 へ渡せる（画像は長辺 512px 以上）。",
-                "要精査時は内部 VLM（GATE_SYSTEM2_* 設定時）がテキスト根拠を返す。未設定なら DEFER して人間確認へ回す。",
+                "内部 VLM（GATE_SYSTEM2_*）が未設定のため escalation_mode='none' で要精査案件を安全側 DEFER（人間確認）へ回す。",
+                "内部 VLM を自動連携したい場合は .env に GATE_SYSTEM2_ENDPOINT / GATE_SYSTEM2_MODEL を設定する。",
                 "機密文書は strict_privacy モード＋ローカル閉域設定のみ外部送信ゼロを保証する（クラウド Decider は自動遮断）。",
             ),
         )
@@ -427,6 +515,15 @@ def build_capability_report(
     )
     ocr_engine = detect_local_ocr_engine()
     sys2_configured = is_internal_system2_configured()
+    private_lan = is_private_lan_endpoint(cfg.endpoint)
+    local_override = _read_local_only_override()
+    local_network_hint = (
+        "LAN / プライベートアドレス上のエンドポイントを検知しました。"
+        "信頼する自前マシンであれば .env に DECIDER_LOCAL_ONLY=true を設定すると"
+        "ローカル閉域（local_only=True / strict_privacy）として認識されます。"
+        if (private_lan and not decider_caps.local_only and local_override is None)
+        else ""
+    )
     quadrant = resolve_quadrant(
         decider_caps,
         caller_modalities=caller_modalities,
@@ -437,6 +534,8 @@ def build_capability_report(
         "decider": {
             **decider_caps.to_dict(),
             "healthy": healthy,
+            "private_lan_detected": private_lan,
+            "local_only_override": local_override,
         },
         "stage3_hybrid": {
             "enabled": stage3_caps is not None,
@@ -448,21 +547,23 @@ def build_capability_report(
             "local_ocr_engine": ocr_engine or None,
             "internal_system2_configured": sys2_configured,
             "loaded_mcp_profiles": list(loaded_profiles),
+            "private_lan_detected": private_lan,
+            "local_network_hint": local_network_hint or None,
         },
         "routing": quadrant.to_dict(),
         "tool_boundaries": {
             "search_and_bisect": (
-                "ragless-tree-search (v0.10.0: unindexed text & native visual PNG/PDF leaf search via "
+                "ragless-tree-search (v0.10.1: unindexed text & native visual PNG/PDF leaf search via "
                 "include_media='auto' with automatic leaf-only visual SPRT; natural-language git/log bisect)"
             ),
             "sort_triage_prerag": (
-                "decision-organizer (v0.10.0: content-based sort + A-vs-B wizard, Open-Set visual/text triage "
+                "decision-organizer (v0.10.1: content-based sort + A-vs-B wizard, Open-Set visual/text triage "
                 "with Plan-Bound Single-Use Token + TOCTOU checks via triage_files(apply=false) -> "
                 "apply_triage_moves(plan_token=...), RLock atomic single-use claim, apply=true disabled by default, "
                 "1-command Undo, Pre-RAG curation, and shell mv/Move-Item deny first-line guidance)"
             ),
             "agent_memory": (
-                "memory-hygiene (v0.10.0: conditional_v010 Stage 2 purification + topic-disjoint/anchor-disjoint batching, "
+                "memory-hygiene (v0.10.1: conditional_v010 Stage 2 purification + topic-disjoint/anchor-disjoint batching, "
                 "asymmetric Conformal Selective Archiving with max_archive_risk=0.50 safety floor & L0 fail-closed, "
                 "Hybrid Conformal Escalation (keep_only monotone preservation / full_archive_calibrated E2E single "
                 "calibration / full_archive_alpha_split research control) via EscalationClient, confidential cloud-S2 "
@@ -470,13 +571,13 @@ def build_capability_report(
                 "irreversible derived_from DAG purge_memory)"
             ),
             "multimodal_approval_gate": (
-                "decision-gatekeeper (v0.10.0: PNG/JPG/PDF/audio/video approval gate with ad-hoc L0 criteria preview via "
+                "decision-gatekeeper (v0.10.1: PNG/JPG/PDF/audio/video approval gate with ad-hoc L0 criteria preview via "
                 "gate_evaluate(criteria=...), natural-language bundle init via gate_init_bundle, Conformal "
                 "calibration & L2 promotion via gate_calibrate, Trust Certificates, and reversible gate_teach/gate_undo)"
             ),
         },
         "triage_safety": {
-            "version": "0.10.0",
+            "version": "0.10.1",
             "plan_bound_single_use_token": True,
             "toctou_checks": True,
             "unpreviewed_apply_disabled_default": True,
@@ -485,7 +586,7 @@ def build_capability_report(
             "default_token_ttl_sec": 900,
         },
         "memory_hygiene": {
-            "version": "0.10.0",
+            "version": "0.10.1",
             "conditional_curation": True,
             "default_policy_mode": "conditional_v010",
             "supported_policy_modes": ["legacy_v080", "conditional_v090", "conditional_v010"],
@@ -537,7 +638,7 @@ def build_capability_report(
             ),
         },
         "visual_search": {
-            "version": "0.10.0",
+            "version": "0.10.1",
             "decider_native_vision": decider_caps.supports("image") and decider_caps.supports("pdf"),
             "image_min_long_edge_px": decider_caps.min_image_long_edge_px,
             "visual_triage_thresholds": {"tau_accept": 0.95, "tau_reject": 0.05},

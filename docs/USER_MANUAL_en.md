@@ -1,4 +1,4 @@
-# User Manual — System 1 Pathfinder (`v0.10.0`)
+# User Manual — System 1 Pathfinder (`v0.10.1`)
 
 **System 1 Pathfinder** is a zero-dependency Python library, unified CLI (`sys1` with `find/sort/triage/curate/undo/memory/gate/doctor/mcp`, plus backward-compatible `sys1-*` commands), 4 harmonized Agent Skills, and a unified **21-tool MCP stdio gateway** (`sys1 mcp`) powered by calibrated **System 1 decision models**—with zero Vector DBs, zero external runtime dependencies, and uniform **dry-run-by-default + Undo** safety.
 
@@ -16,7 +16,7 @@
 | :--- | :--- | :--- |
 | **1. Vectorless Search & Natural-Language Git Bisect** | `sys1 find tree` / `bisect` (`sys1-find`)<br>MCP: `search_tree`, `bisect_history` | `-log(p)` tree search (including Modality-First PNG/PDF leaves with automatic leaf-only visual SPRT) and O(log N) change-point localization (`--mode transition`, `--reprobe-votes`, `--symmetric-confirm`). |
 | **2. Content Sort, Open-Set Triage & Pre-RAG Cleaning** | `sys1 sort`, `sys1 triage`, `sys1 curate`, `sys1 undo`<br>MCP: `sort_documents`, `suggest_criterion_questions`, `triage_files`, `apply_triage_moves`, `undo_triage`, `curate_for_rag` | Sort date-free files by body causality (with 2–3 question A-vs-B wizard), file unsorted inbox items with auto-calibrated visual thresholds (`0.95/0.05` visual vs `0.60/0.40` text) + 0-call apply + 1-command Undo, and clean noisy/stale files before RAG ingestion. MCP preview issues a plan-bound single-use `plan_token` that blocks destination substitution, TOCTOU, and replay. |
-| **3. Condition-Aware Sleep-Time Memory Hygiene & DAG Purge** | `sys1 memory curate` / `calibrate` / `manifest` / `undo` / `purge`<br>MCP: `curate_memory`, `memory_calibrate`, `memory_manifest`, `undo_memory`, `purge_memory` | Deduplicate and clean text + screenshot/PDF agent memory while preserving conditional coexistence and temporary overrides (`conditional_v090`, `max_archive_risk=0.50` safety floor, L0 fail-closed), build calibration files with `memory_calibrate`, preview before mutating `store_dir`, and irreversibly purge sensitive entries plus all `derived_from` DAG descendants. |
+| **3. Condition-Aware Sleep-Time Memory Hygiene & DAG Purge** | `sys1 memory curate` / `calibrate` / `manifest` / `undo` / `purge`<br>MCP: `curate_memory`, `memory_calibrate`, `memory_manifest`, `undo_memory`, `purge_memory` | Deduplicate and clean text + screenshot/PDF agent memory while preserving conditional coexistence and temporary overrides (`conditional_v010`, optional Hybrid Conformal Escalation, `max_archive_risk=0.50` safety floor, L0 fail-closed), build calibration files with `memory_calibrate`, preview before mutating `store_dir`, and irreversibly purge sensitive entries plus all `derived_from` DAG descendants. |
 | **4. Calibrated Multimodal Approval Gatekeeper** | `sys1-gate evaluate` / `init` / `calibrate` / `teach` / `shadow` / `trust-report` / `undo`<br>MCP: `gate_init_bundle`, `gate_evaluate`, `gate_calibrate`, `gate_teach`, `gate_trust_report`, `gate_undo` | Instant L0 ad-hoc check with plain-language `criteria` + bare file paths (`["receipt.jpg"]`), natural-language SHA-256 bundle builder (`gate_init_bundle`), RART corrections (`gate_teach`), and closed-loop Conformal calibration + L2 promotion (`gate_calibrate`). |
 
 ---
@@ -49,6 +49,8 @@ Copy `.env.example` to `.env` and pick one backend:
    DECIDER_ENDPOINT=http://127.0.0.1:8001
    DECIDER_MODEL=strands-decider-e2b
    DECIDER_API_KEY=
+   # Set DECIDER_LOCAL_ONLY=true only when pointing to a trusted LAN / Tailscale host
+   # DECIDER_LOCAL_ONLY=true
    ```
 3. **OpenCode Go / Cloud `/v1/systemone` (`gemini-decision-2`, `gpt-6-luna-decision`, `jev-v1`)**:
    ```ini

@@ -1,4 +1,4 @@
-# ユーザーマニュアル — System 1 Pathfinder (`v0.10.0`)
+# ユーザーマニュアル — System 1 Pathfinder (`v0.10.1`)
 
 **System 1 Pathfinder（システムワン・パスファインダー）** は、事前のデータベース構築やインデックス作成を行わずに、手元のフォルダ・画像/PDF・履歴・長期記憶・承認審査を **System 1 デシジョンモデル** で安全に処理するための Python ライブラリ／統一 CLI（`sys1` および互換の `sys1-*` 6 コマンド）／4 スキル／統合 MCP サーバー（21 ツール）です。
 
@@ -67,6 +67,8 @@ DECIDER_PROVIDER=systemone
 DECIDER_ENDPOINT=http://127.0.0.1:8001
 DECIDER_MODEL=strands-decider-e2b
 DECIDER_API_KEY=
+# LAN / Tailscale 上の信頼する自前マシンを使う場合のみ明示設定（既定は loopback のみローカル判定）
+# DECIDER_LOCAL_ONLY=true
 ```
 
 ### パターン③：OpenCode Go / クラウド `/v1/systemone`（`gemini-decision-2` / `gpt-6-luna-decision` / `jev-v1`）

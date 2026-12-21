@@ -74,7 +74,7 @@ from .ops import (
     init_bundle,
 )
 
-__version__ = "0.10.0"
+__version__ = "0.10.1"
 
 __all__ = [
     "AuditDriftMonitor",

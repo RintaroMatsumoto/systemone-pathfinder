@@ -4,11 +4,11 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "systemone-pathfinder"
-version = "0.10.0"
+version = "0.10.1"
 description = "Zero-dependency System 1 decision model toolkit: RAG-less search, content-based sort, Open-Set triage, Pre-RAG curation, sleep-time memory hygiene, calibrated multimodal approval gatekeeper, and unified MCP gateway."
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "MIT" }
+license = "MIT"
 authors = [
     { name = "Rintaro Matsumoto" }
 ]
@@ -26,7 +26,6 @@ classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Science/Research",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",

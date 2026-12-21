@@ -1,4 +1,4 @@
-"""外部依存ゼロの組み込み MCP (Model Context Protocol) stdio サーバー（v0.9.0、TDQS 6 次元準拠）。
+"""外部依存ゼロの組み込み MCP (Model Context Protocol) stdio サーバー（v0.10.1、TDQS 6 次元準拠）。
 
 Claude Code / Cursor / OpenCode / Antigravity 等の MCP クライアントから
 `sys1-find mcp` として起動し、以下の 9 ツールを JSON-RPC 2.0 (stdio) で提供する
@@ -20,10 +20,8 @@ Claude Code / Cursor / OpenCode / Antigravity 等の MCP クライアントか�
 
 from __future__ import annotations
 
-import json
 import re
 import subprocess
-import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -34,6 +32,14 @@ from .config import PathfinderConfig, load_stage3_config, load_stage3_options
 from .criterion_elicitor import CriterionElicitor
 from .decision_filing import DecisionFiler, FolderTreeAdapter
 from .decision_sort import DecisionSorter
+from .mcp_protocol import (
+    MCP_PROTOCOL_VERSION as MCP_PROTOCOL_VERSION,
+    MCPInvalidParamsError,
+    force_utf8_stdio as _force_utf8_stdio,  # noqa: F401
+    handle_mcp_jsonrpc_message,
+    require_arg,
+    run_mcp_stdio_loop,
+)
 from .plan_tokens import (
     UNPREVIEWED_APPLY_DISABLED,
     PlanTokenError,
@@ -56,8 +62,7 @@ from .ux_ops import (
     undo_last_transaction,
 )
 
-MCP_PROTOCOL_VERSION = "2024-11-05"
-SERVER_INFO = {"name": "systemone-pathfinder", "version": "0.10.0"}
+SERVER_INFO = {"name": "systemone-pathfinder", "version": "0.10.1"}
 
 DEFAULT_TEXT_TAU_ACCEPT = 0.60
 DEFAULT_TEXT_TAU_REJECT = 0.40
@@ -391,8 +396,14 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
                     "items": {
                         "type": "object",
                         "properties": {
-                            "src": {"type": "string"},
-                            "dst_dir": {"type": "string"},
+                            "src": {
+                                "type": "string",
+                                "description": "Source file path exactly as returned in the preview plan.",
+                            },
+                            "dst_dir": {
+                                "type": "string",
+                                "description": "Approved existing destination directory path from the preview.",
+                            },
                         },
                         "required": ["src", "dst_dir"],
                     },
@@ -492,9 +503,18 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
                     "items": {
                         "type": "object",
                         "properties": {
-                            "pair_id": {"type": "string"},
-                            "question": {"type": "string"},
-                            "answer_yes": {"type": "boolean"},
+                            "pair_id": {
+                                "type": "string",
+                                "description": "Stable pair identifier returned as next_pair_id by the previous wizard turn.",
+                            },
+                            "question": {
+                                "type": "string",
+                                "description": "Legacy question string fallback when pair_id is omitted.",
+                            },
+                            "answer_yes": {
+                                "type": "boolean",
+                                "description": "True if the user answered Yes to the comparison question, else False.",
+                            },
                         },
                         "required": ["answer_yes"],
                     },
@@ -634,7 +654,7 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
         }
 
     if name == "search_tree":
-        query = str(arguments["query"])
+        query = str(require_arg(arguments, "query"))
         root = Path(str(arguments.get("root", "."))).resolve()
         if not root.is_dir():
             raise ValueError(f"Directory not found: {root}")
@@ -719,7 +739,7 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
         return payload
 
     if name == "bisect_history":
-        query = str(arguments["query"])
+        query = str(require_arg(arguments, "query"))
         file_path = str(arguments.get("file_path", "")).strip()
         git_repo = str(arguments.get("git_repo", "")).strip()
         max_commits = int(arguments.get("max_commits", 50))
@@ -774,8 +794,8 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
         }
 
     if name == "sort_documents":
-        directory = Path(str(arguments["directory"])).resolve()
-        criterion = str(arguments["criterion"])
+        directory = Path(str(require_arg(arguments, "directory"))).resolve()
+        criterion = str(require_arg(arguments, "criterion"))
         recursive = bool(arguments.get("recursive", False))
         max_files = int(arguments.get("max_files", 30))
 
@@ -788,7 +808,12 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
             capabilities=caps,
         )
         skipped_media = media_report["skipped_media"]
-        skipped_note = format_skipped_media_note(skipped_media)
+        skipped_note = format_skipped_media_note(
+            skipped_media,
+            include_media_requested=str(media_report.get("include_media_requested", "false")),
+            decider_multimodal=media_report.get("decider_multimodal"),
+            skipped_low_resolution=media_report.get("skipped_low_resolution") or (),
+        )
         if not sort_items:
             summary = f"対象ディレクトリに並び替え可能なテキストファイルが見つかりませんでした: {directory}"
             if skipped_note:
@@ -821,8 +846,8 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
         return out
 
     if name == "triage_files":
-        inbox_dir = Path(str(arguments["inbox_dir"])).resolve()
-        target_root = Path(str(arguments["target_root"])).resolve()
+        inbox_dir = Path(str(require_arg(arguments, "inbox_dir"))).resolve()
+        target_root = Path(str(require_arg(arguments, "target_root"))).resolve()
         criterion = str(
             arguments.get(
                 "criterion",
@@ -849,7 +874,12 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
             capabilities=caps,
         )
         skipped_media = media_report["skipped_media"]
-        skipped_note = format_skipped_media_note(skipped_media)
+        skipped_note = format_skipped_media_note(
+            skipped_media,
+            include_media_requested=str(media_report.get("include_media_requested", "false")),
+            decider_multimodal=media_report.get("decider_multimodal"),
+            skipped_low_resolution=media_report.get("skipped_low_resolution") or (),
+        )
         if not triage_items:
             issued_empty = issue_plan_token(approved_ready_moves=[], ambiguous_allowed_targets=[])
             summary = f"仕訳対象のファイルが見つかりませんでした: {inbox_dir}"
@@ -980,7 +1010,7 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
                 for m in move_summary.moves
             ],
             "ux_summary": (
-                f"🚚 仕訳を適用しました（移動: {move_summary.moved_count} 件 / 復元コマンド: sys1-find undo）"
+                f"🚚 仕訳を適用しました（移動: {move_summary.moved_count} 件 / undo_triage で元に戻せます）"
                 if move_summary.moved_count
                 else "🚚 移動できるファイルがありませんでした（パスをご確認ください）。"
             ),
@@ -990,7 +1020,7 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
         }
 
     if name == "curate_for_rag":
-        directory = Path(str(arguments["directory"])).resolve()
+        directory = Path(str(require_arg(arguments, "directory"))).resolve()
         policy = str(
             arguments.get(
                 "policy",
@@ -1010,7 +1040,12 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
             capabilities=caps,
         )
         skipped_media = media_report["skipped_media"]
-        skipped_note = format_skipped_media_note(skipped_media)
+        skipped_note = format_skipped_media_note(
+            skipped_media,
+            include_media_requested=str(media_report.get("include_media_requested", "false")),
+            decider_multimodal=media_report.get("decider_multimodal"),
+            skipped_low_resolution=media_report.get("skipped_low_resolution") or (),
+        )
         if not curate_items:
             summary = f"対象ディレクトリに文書が見つかりませんでした: {directory}"
             if skipped_note:
@@ -1056,7 +1091,7 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
         return out
 
     if name == "suggest_criterion_questions":
-        directory = Path(str(arguments["directory"])).resolve()
+        directory = Path(str(require_arg(arguments, "directory"))).resolve()
         raw_answers = arguments.get("answers") or []
         sample_items = load_directory_items(directory, recursive=False, max_files=12)
         if len(sample_items) < 2:
@@ -1128,91 +1163,19 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: PathfinderConfig) ->
             ),
         }
 
-    raise ValueError(f"Unknown tool: {name}")
+    raise MCPInvalidParamsError(f"Unknown tool: {name}")
 
 
-def handle_jsonrpc_message(msg: Dict[str, Any], cfg: PathfinderConfig) -> Dict[str, Any] | None:
+def handle_jsonrpc_message(msg: Any, cfg: PathfinderConfig) -> Dict[str, Any] | None:
     """単一の JSON-RPC 2.0 リクエストを処理し、レスポンス辞書（通知時は None）を返す。"""
-    req_id = msg.get("id")
-    method = msg.get("method", "")
-    params = msg.get("params") or {}
-
-    if method == "notifications/initialized" or req_id is None:
-        return None
-
-    try:
-        result: Dict[str, Any]
-        if method == "initialize":
-            result = {
-                "protocolVersion": MCP_PROTOCOL_VERSION,
-                "capabilities": {"tools": {}},
-                "serverInfo": SERVER_INFO,
-            }
-        elif method == "tools/list":
-            result = {"tools": TOOLS_SCHEMA}
-        elif method == "tools/call":
-            tool_name = str(params.get("name", ""))
-            tool_args = params.get("arguments") or {}
-            tool_out = execute_tool(tool_name, tool_args, cfg)
-            result = {
-                "content": [
-                    {
-                        "type": "text",
-                        "text": json.dumps(tool_out, ensure_ascii=False, indent=2),
-                    }
-                ],
-                "isError": False,
-            }
-        elif method == "ping":
-            result = {}
-        else:
-            return {
-                "jsonrpc": "2.0",
-                "id": req_id,
-                "error": {"code": -32601, "message": f"Method not found: {method}"},
-            }
-        return {"jsonrpc": "2.0", "id": req_id, "result": result}
-    except Exception as exc:  # noqa: BLE001
-        return {
-            "jsonrpc": "2.0",
-            "id": req_id,
-            "error": {"code": -32000, "message": str(exc)},
-        }
-
-
-def _force_utf8_stdio() -> None:
-    """MCP (JSON-RPC over stdio) は UTF-8 固定のため、OS のコードページを無視する。
-
-    Windows の cp932 コンソールでも日本語・絵文字の読み書きでクラッシュしない。
-    `reconfigure` を持たないストリーム(テスト用 io.StringIO 等)は安全にスキップする。
-    """
-    for stream in (sys.stdin, sys.stdout, sys.stderr):
-        reconfigure = getattr(stream, "reconfigure", None)
-        if reconfigure is None:
-            continue
-        try:
-            reconfigure(encoding="utf-8", errors="replace")
-        except (ValueError, OSError):
-            pass
+    return handle_mcp_jsonrpc_message(
+        msg,
+        server_info=SERVER_INFO,
+        get_tools=lambda: TOOLS_SCHEMA,
+        execute_tool=lambda tool_name, tool_args: execute_tool(tool_name, tool_args, cfg),
+    )
 
 
 def run_stdio_server(cfg: PathfinderConfig) -> int:
-    """改行区切り JSON-RPC 2.0 over stdio で MCP サーバーを起動する。"""
-    _force_utf8_stdio()
-    for raw_line in sys.stdin:
-        line = raw_line.strip()
-        if not line:
-            continue
-        try:
-            msg = json.loads(line)
-        except json.JSONDecodeError:
-            err = {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "Parse error"}}
-            sys.stdout.write(json.dumps(err, ensure_ascii=False) + "\n")
-            sys.stdout.flush()
-            continue
-
-        resp = handle_jsonrpc_message(msg, cfg)
-        if resp is not None:
-            sys.stdout.write(json.dumps(resp, ensure_ascii=False) + "\n")
-            sys.stdout.flush()
-    return 0
+    """改行区切り JSON-RPC 2.0 over stdio で MCP サーバーを起動する（異常入力でも無停止）。"""
+    return run_mcp_stdio_loop(lambda msg: handle_jsonrpc_message(msg, cfg))

@@ -1,7 +1,7 @@
 ---
 name: memory-hygiene
 description: >-
-  Keep long-running agent memory clean and trustworthy (v0.10.0 conditional memory): deduplicate,
+  Keep long-running agent memory clean and trustworthy (v0.10.1 conditional memory): deduplicate,
   filter junk/confidential locally, distinguish true revisions from conditional coexistence and
   temporary overrides via System 1 relation probes plus calibrated asymmetric Conformal Selective
   Archiving (max_archive_risk=0.50 safety floor, L0 fail-closed hold-review onboarding, 4-category
@@ -12,7 +12,7 @@ description: >-
   `sys1-memory` or the unified 21-tool MCP server (`sys1 mcp` / `sys1-memory mcp`).
 ---
 
-# Memory Hygiene — エージェント記憶の条件付き睡眠キュレーションスキル（v0.10.0）
+# Memory Hygiene — エージェント記憶の条件付き睡眠キュレーションスキル（v0.10.1）
 
 エージェントがセッションをまたいで記憶を溜めると、同じ事実の旧版・矛盾・ゴミで膨らみ、回答精度が急落します（MemoryAgentBench 追記型 QA 26.0% → 整理後 100.0%）。このスキルは記憶を **既定 dry-run（非破壊プレビュー）** で点検し、「真の改訂」と「条件違いの併存／期間限定例外」を見分けながら、監査可能なマニフェスト（keep / archive / exclude）と 1 コマンド Undo で安全に運用するためのものです。
 
@@ -41,7 +41,7 @@ description: >-
 
 ## 最重要の使い分け：`temporal_mode`（`legacy_v080` 回帰時）
 
-`conditional_v090` ではメタデータ付き双方向関係 probe が動く。研究・回帰用の `legacy_v080` を使う場合のみ、日時・到着順が信頼できる追記ログには `metadata_only`、順序が壊れた移行アーカイブには `content_only` を選ぶ。
+`conditional_v010`（既定）および `conditional_v090` ではメタデータ付き双方向関係 probe が動く。研究・回帰用の `legacy_v080` を使う場合のみ、日時・到着順が信頼できる追記ログには `metadata_only`、順序が壊れた移行アーカイブには `content_only` を選ぶ。
 
 ## 具体的な会話例（そのまま真似できるフロー）
 
@@ -54,7 +54,7 @@ description: >-
      {
        "directory": "./agent_memory",
        "store_dir": "./memory_store",
-       "curation_policy_mode": "conditional_v090",
+       "curation_policy_mode": "conditional_v010",
        "conformal_alpha": 0.05,
        "max_archive_risk": 0.50,
        "include_media": "auto",
@@ -70,19 +70,19 @@ description: >-
 2. ユーザーが `still_valid` に `true`（残すべき）/`false`（古い版）を 19 件以上記入。
 3. 校正プレビュー→保存: `memory_calibrate(manifest_path="./manifest.json", labels_path="./review_labels.json", out_path="./memory_calibration.json", dry_run=true)` → 確認後 `dry_run=false`。
 
-### 例 4: 保留が多いときに Keep-Only で人間確認だけを減らす（v0.10.0）
+### 例 3: 保留が多いときに Keep-Only で人間確認だけを減らす（v0.10+）
 - **ユーザー**: 「自動で消すのは怖いけど、確認待ちが多すぎる。消さずに確認済みにできるものだけ減らして」
 - **エージェント**:
   1. `curate_memory(directory="./agent_memory", curation_policy_mode="conditional_v010", escalation_mode="keep_only", calibration_path="./calibration.json", dry_run=true)` を呼ぶ（S2 は `MEMORY_ESCALATION_*` またはローカル `EscalationClient`）。
   2. 「追加の確認モデルで確認待ち X 件を確認済みにしました。新たにアーカイブしたものはありません」と 4 区分を提示。
   3. 機密・`strict_privacy` で保留になった項目があれば「クラウド確認モデルへは送らず保留しました」と伝える。
 
-### 例 3: 機密が映り込んだスクショと派生要約を完全に消す（DAG パージ）
+### 例 4: 機密が映り込んだスクショと派生要約を完全に消す（DAG パージ）
 1. 必ず dry-run から: `purge_memory(store_dir="./memory_store", entry_id="screen_secret_001", dry_run=true)`。
 2. `ux_summary` と `descendant_ids` を見せ、「実行すると復元不能（`undo_memory` 不可）ですが本当に削除してよいですか？」と明示確認。
 3. 承認後のみ `purge_memory(store_dir="./memory_store", entry_id="screen_secret_001", dry_run=false)` を実行。
 
-## 安全ルール・禁止事項（v0.10.0 統一規約）
+## 安全ルール・禁止事項（v0.10.1 統一規約）
 
 - **全書込みツールが既定 `dry_run=true`**: `curate_memory` / `memory_calibrate` / `purge_memory` は承認後にだけ `dry_run=false`（CLI: `--apply`）を明示指定する。
 - **`rm` / `del` で直接削除しない**: 必ずマニフェストまたは `purge_memory` 経由で処理する。
@@ -97,7 +97,7 @@ description: >-
 | やりたいこと | ツール | ポイント |
 | :--- | :--- | :--- |
 | 能力・プライバシー状態を確認 | `sys1_capabilities` | ローカル閉域（`local_only`）とマルチモーダル対応を確認 |
-| 記憶を条件対応で整理する | `curate_memory` | 既定 `dry_run=true`、`conditional_v090`、`max_archive_risk=0.50`、4 区分 UX |
+| 記憶を条件対応で整理する | `curate_memory` | 既定 `dry_run=true`、`conditional_v010`、`max_archive_risk=0.50`、4 区分 UX |
 | 確認データから校正ファイルを作る | `memory_calibrate` | 既定 `dry_run=true`。確認シート出力（`export_template=true`）＋`scoring_spec_hash` 自動刻印校正 |
 | マニフェストを確認する | `memory_manifest` | アクション別件数・4 区分・`hold_review` を集計（読み取り専用） |
 | 適用を戻す | `undo_memory` | `store_dir` の直近適用を巻き戻す（物理削除は戻せない） |

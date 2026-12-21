@@ -1,4 +1,4 @@
-# System 1 Pathfinder (`v0.10.0`)
+# System 1 Pathfinder (`v0.10.1`)
 
 <!-- mcp-name: io.github.RintaroMatsumoto/systemone-pathfinder -->
 
@@ -22,7 +22,7 @@
 
 ## What It Does — Zero Indexes, Zero Rules, Zero External Dependencies
 
-Instead of asking a slow generative LLM (System 2) to write prose, System 1 decision models return **calibrated probabilities with 0 output tokens**. `systemone-pathfinder v0.10.0` embeds those probabilities inside classical algorithms—with 4-quadrant (Decider × Caller LLM) capability routing, uniform dry-run-by-default + Undo safety across all **21 MCP tools**, a **plan-bound single-use token contract** with RLock atomic claim for file triage, and **condition-aware Conformal sleep-time memory curation** (Stage 2 purification `conditional_v010`, optional Hybrid Conformal Escalation via `EscalationClient`, schema v2 calibration).
+Instead of asking a slow generative LLM (System 2) to write prose, System 1 decision models return **calibrated probabilities with 0 output tokens**. `systemone-pathfinder v0.10.1` embeds those probabilities inside classical algorithms—with 4-quadrant (Decider × Caller LLM) capability routing, hardened MCP JSON-RPC stdio servers (protocol negotiation `2025-06-18`/`2025-03-26`/`2024-11-05`, `structuredContent`, `isError`, crash-proof malformed-input guards), uniform dry-run-by-default + Undo safety across all **21 MCP tools**, a **plan-bound single-use token contract** with RLock atomic claim for file triage, and **condition-aware Conformal sleep-time memory curation** (Stage 2 purification `conditional_v010`, optional Hybrid Conformal Escalation via `EscalationClient`, schema v2 calibration).
 
 | Capability | Unified CLI / MCP Tools | Highlights |
 | :--- | :--- | :--- |

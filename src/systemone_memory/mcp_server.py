@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""systemone-memory の MCP stdio サーバー（5 ツール、TDQS 6 次元準拠、v0.10.0）。
+"""systemone-memory の MCP stdio サーバー（5 ツール、TDQS 6 次元準拠、v0.10.1）。
 
 - curate_memory    : 記憶ディレクトリを条件対応で整理し、監査可能なマニフェストを返す（dry_run 既定）
 - memory_calibrate : 確認済みラベルから校正 JSON を生成・検証（または確認シート出力、dry_run 既定）
@@ -13,9 +13,16 @@
 from __future__ import annotations
 
 import json
-import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+
+from systemone_pathfinder.mcp_protocol import (
+    MCP_PROTOCOL_VERSION as MCP_PROTOCOL_VERSION,
+    MCPInvalidParamsError,
+    handle_mcp_jsonrpc_message,
+    require_arg,
+    run_mcp_stdio_loop,
+)
 
 from .calibrate import calibrate_memory_gate, extract_review_template
 from .conditional import (
@@ -42,8 +49,7 @@ from .escalation import create_escalator_from_env, read_strict_privacy_env
 from .loaders import load_directory_entries
 from .store import FileMemoryStore, purge
 
-MCP_PROTOCOL_VERSION = "2024-11-05"
-SERVER_INFO = {"name": "systemone-memory", "version": "0.10.0"}
+SERVER_INFO = {"name": "systemone-memory", "version": "0.10.1"}
 
 TOOLS_SCHEMA: List[Dict[str, Any]] = [
     {
@@ -82,8 +88,9 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
                 "policy": {
                     "type": "string",
                     "description": (
-                        "Optional custom keep/reject policy. Omit to auto-select DEFAULT_POLICY_V090 in "
-                        "conditional_v090 mode (keeps temporary business exceptions) or legacy policy in legacy_v080."
+                        "Optional custom keep/reject policy. Omit to auto-select DEFAULT_POLICY_V010 in "
+                        "conditional_v010 (default; preserves old/new business records for Stage 3), "
+                        "DEFAULT_POLICY_V090 in conditional_v090, or legacy policy in legacy_v080."
                     ),
                 },
                 "recursive": {"type": "boolean", "description": "Include subdirectories.", "default": True},
@@ -168,9 +175,9 @@ TOOLS_SCHEMA: List[Dict[str, Any]] = [
                 "calibration_path": {
                     "type": "string",
                     "description": (
-                        "Optional local calibration JSON path (schema_version='1', alpha, matching "
-                        "scoring_spec_hash, records [{id, risk_score, still_valid}]). Omit for L0 fail-closed "
-                        "(no automatic archive; held for review)."
+                        "Optional local calibration JSON path (schema_version='2' with calibration_scope and matching "
+                        "scoring_spec_hash; schema_version='1' remains backward-compatible for s1_single). "
+                        "Omit for L0 fail-closed (no automatic archive; held for review)."
                     ),
                 },
                 "cluster_linkage": {
@@ -388,7 +395,7 @@ def _capabilities(cfg: Optional[Any] = None) -> Any:
 def execute_tool(name: str, arguments: Dict[str, Any], cfg: Optional[Any] = None) -> Dict[str, Any]:
     """ツールを実行して構造化結果を返す。``cfg`` 指定時はそのプロバイダ設定を引き継ぐ。"""
     if name == "curate_memory":
-        directory = Path(str(arguments["directory"])).resolve()
+        directory = Path(str(require_arg(arguments, "directory"))).resolve()
         if not directory.is_dir():
             raise ValueError(f"Directory not found: {directory}")
         caps = _capabilities(cfg)
@@ -546,15 +553,17 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: Optional[Any] = None
             alpha_s1=arguments.get("alpha_s1"),
             alpha_s2=arguments.get("alpha_s2"),
             split_seed=int(arguments.get("split_seed", 0) or 0),
+            channel="mcp",
         )
 
     if name == "memory_manifest":
-        raw = json.loads(Path(str(arguments["path"])).read_text(encoding="utf-8"))
+        raw = json.loads(Path(str(require_arg(arguments, "path"))).read_text(encoding="utf-8"))
         data = raw.get("manifest", raw)
         counts: Dict[str, int] = {}
         decisions = data.get("decisions", []) or []
         for d in decisions:
-            counts[d["action"]] = counts.get(d["action"], 0) + 1
+            action = str(d.get("action", "unknown")) if isinstance(d, dict) else "unknown"
+            counts[action] = counts.get(action, 0) + 1
         total = sum(counts.values())
         categories = curation_category_counts(decisions)
         summary_parts = ", ".join(f"{k}: {v}" for k, v in sorted(counts.items())) or "なし"
@@ -574,7 +583,7 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: Optional[Any] = None
         }
 
     if name == "undo_memory":
-        store = FileMemoryStore(Path(str(arguments["store_dir"])))
+        store = FileMemoryStore(Path(str(require_arg(arguments, "store_dir"))))
         res_undo = dict(store.undo_last_apply())
         restored = int(res_undo.get("restored", 0))
         res_undo["ux_summary"] = (
@@ -585,8 +594,8 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: Optional[Any] = None
         return res_undo
 
     if name == "purge_memory":
-        store = FileMemoryStore(Path(str(arguments["store_dir"])))
-        entry_id = str(arguments["entry_id"])
+        store = FileMemoryStore(Path(str(require_arg(arguments, "store_dir"))))
+        entry_id = str(require_arg(arguments, "entry_id"))
         is_dry = bool(arguments.get("dry_run", True))
         res_purge = dict(purge(store, entry_id, dry_run=is_dry))
         desc_n = len(res_purge.get("descendant_ids") or [])
@@ -607,66 +616,19 @@ def execute_tool(name: str, arguments: Dict[str, Any], cfg: Optional[Any] = None
             )
         return res_purge
 
-    raise ValueError(f"Unknown tool: {name}")
+    raise MCPInvalidParamsError(f"Unknown tool: {name}")
 
 
-def handle_jsonrpc_message(message: Dict[str, Any], cfg: Optional[Any] = None) -> Optional[Dict[str, Any]]:
+def handle_jsonrpc_message(message: Any, cfg: Optional[Any] = None) -> Optional[Dict[str, Any]]:
     """JSON-RPC メッセージを処理する（通知は None）。"""
-    method = message.get("method")
-    msg_id = message.get("id")
-    if method == "initialize":
-        return {
-            "jsonrpc": "2.0",
-            "id": msg_id,
-            "result": {
-                "protocolVersion": MCP_PROTOCOL_VERSION,
-                "capabilities": {"tools": {}},
-                "serverInfo": SERVER_INFO,
-            },
-        }
-    if method == "notifications/initialized":
-        return None
-    if method == "tools/list":
-        return {"jsonrpc": "2.0", "id": msg_id, "result": {"tools": TOOLS_SCHEMA}}
-    if method == "tools/call":
-        params = message.get("params") or {}
-        try:
-            content = execute_tool(str(params.get("name")), params.get("arguments") or {}, cfg=cfg)
-            return {
-                "jsonrpc": "2.0",
-                "id": msg_id,
-                "result": {"content": [{"type": "text", "text": json.dumps(content, ensure_ascii=False)}]},
-            }
-        except Exception as exc:  # noqa: BLE001
-            return {
-                "jsonrpc": "2.0",
-                "id": msg_id,
-                "error": {"code": -32603, "message": f"{type(exc).__name__}: {exc}"},
-            }
-    if method == "ping":
-        return {"jsonrpc": "2.0", "id": msg_id, "result": {}}
-    return {"jsonrpc": "2.0", "id": msg_id, "error": {"code": -32601, "message": f"Method not found: {method}"}}
+    return handle_mcp_jsonrpc_message(
+        message,
+        server_info=SERVER_INFO,
+        get_tools=lambda: TOOLS_SCHEMA,
+        execute_tool=lambda tool_name, tool_args: execute_tool(tool_name, tool_args, cfg=cfg),
+    )
 
 
 def run_stdio_server(cfg: Optional[Any] = None) -> int:
-    """標準入出力で JSON-RPC を処理する（MCP stdio は UTF-8 固定）。"""
-    for stream in (sys.stdin, sys.stdout, sys.stderr):
-        rec = getattr(stream, "reconfigure", None)
-        if rec is not None:
-            try:
-                rec(encoding="utf-8", errors="replace")
-            except (ValueError, OSError):
-                pass
-    for line in sys.stdin:
-        line = line.strip()
-        if not line:
-            continue
-        try:
-            message = json.loads(line)
-        except json.JSONDecodeError:
-            continue
-        response = handle_jsonrpc_message(message, cfg=cfg)
-        if response is not None:
-            sys.stdout.write(json.dumps(response, ensure_ascii=False) + "\n")
-            sys.stdout.flush()
-    return 0
+    """標準入出力で JSON-RPC を処理する（MCP stdio は UTF-8 固定・異常入力でも無停止）。"""
+    return run_mcp_stdio_loop(lambda msg: handle_jsonrpc_message(msg, cfg=cfg))
