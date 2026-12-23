@@ -12,6 +12,7 @@
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25409766.svg)](https://doi.org/10.5281/zenodo.25409766)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25439386.svg)](https://doi.org/10.5281/zenodo.25439386)
 [![Glama MCP Server](https://glama.ai/mcp/servers/RintaroMatsumoto/systemone-pathfinder/badges/score.svg)](https://glama.ai/mcp/servers/RintaroMatsumoto/systemone-pathfinder)
+[![M8ven Score](https://m8ven.ai/badge/mcp/rintaromatsumoto/systemone-pathfinder-sp3yj4?v=b2a00980c052e467e987089dc887dbc0)](https://m8ven.ai/mcp/rintaromatsumoto/systemone-pathfinder-sp3yj4?s=readme)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 **Zero-dependency Python library, unified CLI (`sys1 find|sort|triage|curate|undo|memory|gate|doctor|mcp` plus backward-compatible `sys1-*` commands), 4 harmonized Agent Skills, and a unified 21-tool MCP stdio gateway (`sys1 mcp`) for local & cloud native System 1 decision models (`Strands Decider v2`, `Jev`, `Laya`, Google `gemini-decision-1` / `gemini-decision-2`, `gpt-6-luna-decision`).**
