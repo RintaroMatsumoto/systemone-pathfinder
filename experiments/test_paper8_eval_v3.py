@@ -107,6 +107,10 @@ def _make_runner(
     return runner, meter, budget, tr
 
 
+@unittest.skipUnless(
+    h.DATA_PATH.exists(),
+    "Paper 8 v3 dataset not present in this checkout (gitignored local artifact)",
+)
 class TestDatasetV3(unittest.TestCase):
     def test_self_check_and_approval_hashes(self) -> None:
         data, info = h.load_dataset_v3()
